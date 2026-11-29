@@ -41,15 +41,15 @@
         <svg aria-hidden="true" class="w-5 h-5 group-aria-expanded:hidden" fill="none" viewBox="0 0 17 14" xmlns="http://www.w3.org/2000/svg"><path d="M1 1h15M1 7h15M1 13h15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
         <svg class="w-6 h-6 hidden group-aria-expanded:block" fill="none" mlns="http://www.w3.org/2000/svg" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6l12 12" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </button>
-    <div class="hidden peer-aria-expanded:block nav-desktop:flex flex-col nav-desktop:flex-row absolute top-full left-0 nav-desktop:relative bg-white w-full shadow-sm nav-desktop:shadow-none">
+    <div class="hidden max-[850px]:peer-aria-expanded:block nav-desktop:flex flex-col nav-desktop:flex-row absolute top-full left-0 nav-desktop:relative bg-white w-full shadow-sm nav-desktop:shadow-none">
         <div class="relative cursor-pointer flex flex-col nav-desktop:flex-row nav-desktop:items-center">
-            <div class="peer hover:bg-gray-100 h-full flex items-center px-4">
+            <button type="button" class="navbar-dropdown-toggle peer hover:bg-gray-100 h-full flex items-center px-4" aria-expanded="false">
                     <span class="cursor-pointer py-1.5">
                         About
                     </span>
                 <svg class="size-5 ml-1.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </div>
-            <div class="block nav-desktop:hidden peer-hover:block hover:block relative nav-desktop:absolute bg-white top-full left-0 rounded-b-sm nav-desktop:shadow-sm nav-desktop:border py-2.5 font-light text-sm">
+            </button>
+            <div class="block nav-desktop:hidden peer-hover:block hover:block nav-desktop:peer-aria-expanded:block relative nav-desktop:absolute bg-white top-full left-0 rounded-b-sm nav-desktop:shadow-sm nav-desktop:border py-2.5 font-light text-sm">
                 <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full" href="https://github.com/nxt3AT/sankeydiagram.net" rel="noopener noreferrer" target="_blank">GitHub</a>
                 <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full" href="https://jonasdoesthings.com/" target="_blank">@JonasDoesThings</a>
                 <hr class="navbar-divider hidden nav-desktop:block">
@@ -58,13 +58,13 @@
             </div>
         </div>
         <div class="relative cursor-pointer flex flex-col nav-desktop:flex-row nav-desktop:items-center">
-            <div class="peer hover:bg-gray-100 h-full flex items-center px-4">
+            <button type="button" class="navbar-dropdown-toggle peer hover:bg-gray-100 h-full flex items-center px-4" aria-expanded="false">
                     <span class="cursor-pointer py-1.5">
                         How To
                     </span>
                 <svg class="size-5 ml-1.5 text-accent" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="m19.5 8.25-7.5 7.5-7.5-7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            </div>
-                <div class="block nav-desktop:hidden peer-hover:block hover:block relative nav-desktop:absolute bg-white top-full left-0 rounded-b-sm nav-desktop:shadow-sm nav-desktop:border py-2.5 font-light text-sm">
+            </button>
+                <div class="block nav-desktop:hidden peer-hover:block hover:block nav-desktop:peer-aria-expanded:block relative nav-desktop:absolute bg-white top-full left-0 rounded-b-sm nav-desktop:shadow-sm nav-desktop:border py-2.5 font-light text-sm">
                     <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full text-nowrap" href="./what-is-a-sankey-diagram">What is a Sankey Diagram?</a>
                     <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full text-nowrap" href="./create-a-sankey-diagram">How To create a Sankey Diagram</a>
                     <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full text-nowrap" href="./example-sankey-diagrams">Example Sankey Diagram Visualisations</a>
