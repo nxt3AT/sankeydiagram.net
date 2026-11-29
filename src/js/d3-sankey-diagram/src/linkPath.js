@@ -80,6 +80,13 @@ export default function sankeyLink() {
     const Rlim = radiusBounds(d),
           defaultRadius = Math.max(Rlim[0], Math.min(Rlim[1], (x1 - x0)/3));
 
+    // Use a cubic ribbon when the circular bends cannot fit its thickness.
+    if (x1 > x0 && Rlim[1] < h) {
+      const mid = (x0 + x1) / 2;
+      return `M${x0},${y0-h} C${mid},${y0-h} ${mid},${y1-h} ${x1},${y1-h}` +
+        ` L${x1},${y1+h} C${mid},${y1+h} ${mid},${y0+h} ${x0},${y0+h} Z`;
+    }
+
     let r0 = Math.max(Rlim[0], Math.min(Rlim[1], (d.r0 || defaultRadius))),
         r1 = Math.max(Rlim[0], Math.min(Rlim[1], (d.r1 || defaultRadius)));
 
