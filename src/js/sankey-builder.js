@@ -168,6 +168,7 @@ function parseInputToSankey(input) {
   const nodeKeys = [];
   const nodesList = [];
   const linksList = [];
+  const linkCounts = new Map();
 
   const precision = sankeyPrecisionSetting.value;
 
@@ -218,7 +219,12 @@ function parseInputToSankey(input) {
       value = parseSankeyLineValue(value);
     }
 
+    const pair = JSON.stringify([source, target]);
+    const occurrence = linkCounts.get(pair) ?? 0;
+    linkCounts.set(pair, occurrence + 1);
+
     linksList.push({
+      'id': `${pair}:${occurrence}`,
       'source': source,
       'target': target,
       'value': parseFloatWithPrecision(value, precision, sankeyHideZerosSetting.checked),

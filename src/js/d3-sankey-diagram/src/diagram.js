@@ -126,7 +126,7 @@ export default function sankeyDiagram () {
     var linkSel = sankey
         .select('.links')
         .selectAll('.link')
-        .data(edges, d => d.source.id + '-' + d.target.id + '-' + d.type)
+        .data(edges, d => d.id ?? (d.source.id + '-' + d.target.id + '-' + d.type))
 
     // EXIT
 
