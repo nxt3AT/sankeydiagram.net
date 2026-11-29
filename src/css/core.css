@@ -1,6 +1,8 @@
 @import "./fonts.css";
 @import "tailwindcss";
 
+@custom-variant nav-desktop (@media (width >= theme(--breakpoint-md)) and (hover: hover));
+
 @theme {
     --color-dark: var(--color-neutral-800);
     --color-accent: #0369a1;
