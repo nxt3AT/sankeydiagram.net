@@ -24,7 +24,7 @@
     <link rel="icon" type="image/png" href="../static/favicon.png">
 </head>
 <body class="min-w-full bg-neutral-100">
-<nav class="bg-white flex flex-row items-stretch px-6 gap-5 min-w-full relative drop-shadow z-10" role="navigation" aria-label="Hauptnavigation">
+<nav class="bg-white flex flex-row items-stretch px-6 gap-5 min-w-full relative drop-shadow-sm z-10" role="navigation" aria-label="Hauptnavigation">
     <a class="flex flex-row flex-nowrap items-center py-1.5" href="/">
         <picture class="h-7 aspect-square mr-1">
             <source srcset="../logo.png?as=webp" type="image/webp">
@@ -32,36 +32,36 @@
         </picture>
         <span class="font-semibold">SankeyDiagram.net</span>
     </a>
-    <button type="button" class="navbar-burger peer group -mr-6 ml-auto inline-flex w-11 items-center justify-center text-sm text-gray-500 md:hidden aria-expanded:bg-neutral-200" aria-controls="navbar-default" aria-expanded="false">
+    <button type="button" class="navbar-burger peer group -mr-6 ml-auto inline-flex w-11 items-center justify-center text-sm text-gray-500 nav-desktop:hidden aria-expanded:bg-neutral-200" aria-controls="navbar-default" aria-expanded="false">
         <span class="sr-only">Hauptmenü öffnen</span>
         <svg class="w-5 h-5 group-aria-expanded:hidden" aria-hidden="true" xxmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h15M1 7h15M1 13h15"/></svg>
         <svg class="w-6 h-6 hidden group-aria-expanded:block" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
     </button>
-    <div id="navbar-default" class="hidden peer-aria-expanded:block md:flex flex-col md:flex-row absolute top-full left-0 md:relative bg-white w-full shadow md:shadow-none">
-        <div class="relative cursor-pointer flex flex-col md:flex-row md:items-center">
-            <div class="peer hover:bg-gray-100 h-full flex items-center px-4">
+    <div id="navbar-default" class="hidden max-[850px]:peer-aria-expanded:block nav-desktop:flex flex-col nav-desktop:flex-row absolute top-full left-0 nav-desktop:relative bg-white w-full shadow-sm nav-desktop:shadow-none">
+        <div class="relative cursor-pointer flex flex-col nav-desktop:flex-row nav-desktop:items-center">
+            <button type="button" class="navbar-dropdown-toggle peer hover:bg-gray-100 h-full flex items-center px-4" aria-expanded="false">
                     <span class="cursor-pointer py-1.5">
                         About
                     </span>
                 <svg xxmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-5 ml-1.5 text-accent"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
-            </div>
-            <div class="block md:hidden peer-hover:block hover:block relative md:absolute bg-white top-full left-0 rounded-b md:shadow md:border py-2.5 font-light text-sm">
+            </button>
+            <div class="block nav-desktop:hidden peer-hover:block hover:block nav-desktop:peer-aria-expanded:block relative nav-desktop:absolute bg-white top-full left-0 rounded-b-sm nav-desktop:shadow-sm nav-desktop:border py-2.5 font-light text-sm">
                 <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full" href="https://github.com/nxt3AT/sankeydiagram.net" target="_blank" rel="noopener noreferrer">GitHub</a>
                 <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full" href="https://github.com/nxt3AT/sankeydiagram.net/releases" rel="noopener noreferrer" target="_blank">Changelog</a>
                 <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full" href="https://jonasdoesthings.com/" target="_blank">@JonasDoesThings</a>
-                <hr class="navbar-divider hidden md:block">
+                <hr class="navbar-divider hidden nav-desktop:block">
                 <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full" href="mailto:jonas@jonasdoesthings.com">E-Mail</a>
                 <a class="text-gray-400 p-2 px-6 hover:bg-gray-100 inline-block w-full" href="../privacypolicy.html" target="_blank" rel="nofollow">Privacy Policy</a>
             </div>
         </div>
-        <div class="relative cursor-pointer flex flex-col md:flex-row md:items-center">
-            <div class="peer hover:bg-gray-100 h-full flex items-center px-4">
+        <div class="relative cursor-pointer flex flex-col nav-desktop:flex-row nav-desktop:items-center">
+            <button type="button" class="navbar-dropdown-toggle peer hover:bg-gray-100 h-full flex items-center px-4" aria-expanded="false">
                     <span class="cursor-pointer py-1.5">
                         How To
                     </span>
                 <svg xxmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="size-5 ml-1.5 text-accent"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
-            </div>
-                <div class="block md:hidden peer-hover:block hover:block relative md:absolute bg-white top-full left-0 rounded-b md:shadow md:border py-2.5 font-light text-sm">
+            </button>
+                <div class="block nav-desktop:hidden peer-hover:block hover:block nav-desktop:peer-aria-expanded:block relative nav-desktop:absolute bg-white top-full left-0 rounded-b-sm nav-desktop:shadow-sm nav-desktop:border py-2.5 font-light text-sm">
                     <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full text-nowrap" href="./what-is-a-sankey-diagram">What is a Sankey Diagram?</a>
                     <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full text-nowrap" href="./create-a-sankey-diagram">How To create a Sankey Diagram</a>
                     <a class="p-2 px-6 hover:bg-gray-100 inline-block w-full text-nowrap" href="./sankey-diagramm-erstellen" lang="de" aria-current="page">Sankey-Diagramm erstellen (Deutsch)</a>
@@ -71,7 +71,7 @@
         </div>
         <div class="py-1.5 px-3 flex items-center">
             <button
-                class="border border-transparent hover:border-black rounded py-1.5 px-3 transition-all duration-300 flex items-center"
+                class="border border-transparent hover:border-black rounded-sm py-1.5 px-3 transition-all duration-300 flex items-center"
                 data-tinydialog-openwidget="019561c6-c9da-7b1c-b1a4-d96e99694a64"
             >
                 <span class="mr-1">
@@ -81,7 +81,7 @@
             </button>
         </div>
         <div class="py-1.5 px-3 flex items-center">
-            <a class="py-1.5 px-3 rounded buy-me-a-coffee-button font-bold" href="https://www.buymeacoffee.com/jonasdoesthings" target="_blank" rel="nofollow" title="Support my Work">
+            <a class="py-1.5 px-3 rounded-sm buy-me-a-coffee-button font-bold" href="https://www.buymeacoffee.com/jonasdoesthings" target="_blank" rel="nofollow" title="Support my Work">
                 <span class="mr-2">🍵</span>Buy Me A Coffee
             </a>
         </div>
@@ -93,11 +93,11 @@
         <header class="space-y-4">
             <h1 class="text-3xl font-bold md:text-4xl">Sankey-Diagramm kostenlos online erstellen</h1>
             <p class="max-w-prose">Erstelle ein Sankey-Diagramm direkt im Browser, kostenlos und ohne Anmeldung. Öffne das Beispiel für ein Monatsbudget, ersetze die Beträge durch deine eigenen Zahlen und lade das fertige Diagramm als PNG oder SVG herunter.</p>
-            <a class="inline-block rounded bg-dark px-4 py-2 font-semibold text-white" href="/?content=OIUwFghgNgLgBAbQMwCYAMaC6cCyB7AOwhgGcAjAVwBMBzEGAKADkQyQCArPMxJDbfEVKVa9BoOLlqdeAgCM6LHADqeMAXbjCkkTMQAWAKxKAMq3YkAtgEsYMEFC1Cpo2UmMDu1qLYAnjCWFpekRjJQAxACcQawAvGIDtINdEADZ%2BOAAlAB%2BAYwBrKAg6AicdYNl9DIBlQhIYazoSIA%3D&amp;sankey-settings-canvas-width=1000&amp;sankey-settings-canvas-height=480&amp;sankey-settings-font-size=23&amp;sankey-settings-suffix=+%E2%82%AC">Beispiel im Generator bearbeiten</a>
+            <a class="inline-block rounded-sm bg-dark px-4 py-2 font-semibold text-white" href="/?content=OIUwFghgNgLgBAbQMwCYAMaC6cCyB7AOwhgGcAjAVwBMBzEGAKADkQyQCArPMxJDbfEVKVa9BoOLlqdeAgCM6LHADqeMAXbjCkkTMQAWAKxKAMq3YkAtgEsYMEFC1Cpo2UmMDu1qLYAnjCWFpekRjJQAxACcQawAvGIDtINdEADZ%2BOAAlAB%2BAYwBrKAg6AicdYNl9DIBlQhIYazoSIA%3D&amp;sankey-settings-canvas-width=1000&amp;sankey-settings-canvas-height=480&amp;sankey-settings-font-size=23&amp;sankey-settings-suffix=+%E2%82%AC">Beispiel im Generator bearbeiten</a>
         </header>
 
         <figure class="space-y-2">
-            <img class="h-auto w-full rounded border border-neutral-300 bg-white" src="./sankey-diagramm-monatsbudget.png" width="1000" height="480" alt="Sankey-Diagramm eines Monatsbudgets mit 3.500 Euro Einnahmen, aufgeteilt auf Wohnen, Lebensmittel, Mobilität, Freizeit, Rücklagen und Sonstiges">
+            <img class="h-auto w-full rounded-sm border border-neutral-300 bg-white" src="./sankey-diagramm-monatsbudget.png" width="1000" height="480" alt="Sankey-Diagramm eines Monatsbudgets mit 3.500 Euro Einnahmen, aufgeteilt auf Wohnen, Lebensmittel, Mobilität, Freizeit, Rücklagen und Sonstiges">
             <figcaption class="text-sm text-neutral-700">So verteilen sich 3.500 € im Beispiel. Je höher der Betrag, desto breiter ist der zugehörige Fluss.</figcaption>
         </figure>
 
@@ -105,7 +105,7 @@
             <h2 class="text-2xl font-bold" id="daten-vorbereiten">1. Daten als Quelle, Wert und Ziel vorbereiten</h2>
             <p>Jede Zeile beschreibt einen Fluss. Links steht die Quelle, in eckigen Klammern der Betrag und rechts das Ziel. Zum Beispiel fließen mit <code>Gehalt [3200] Monatsbudget</code> 3.200 € vom Gehalt ins Monatsbudget.</p>
             <p>Verwende für alle Flüsse dieselbe Einheit. Gib Beträge ohne Währungszeichen und Tausendertrennzeichen ein und verwende für Nachkommastellen einen Punkt, etwa <code>3200.50</code>.</p>
-            <pre class="overflow-x-auto rounded border border-neutral-300 bg-white p-4 text-sm"><code>Gehalt [3200] Monatsbudget
+            <pre class="overflow-x-auto rounded-sm border border-neutral-300 bg-white p-4 text-sm"><code>Gehalt [3200] Monatsbudget
 Nebenjob [300] Monatsbudget
 Monatsbudget [1200] Wohnen
 Monatsbudget [450] Lebensmittel

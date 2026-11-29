@@ -1,4 +1,4 @@
-@import "core.css";
+@import "./core.css";
 
 :root {
     --node-width: 10px;

@@ -15,6 +15,15 @@ addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  const dropdownToggles = document.querySelectorAll('.navbar-dropdown-toggle');
+  document.addEventListener('click', (event) => {
+    const clickedToggle = event.target.closest('.navbar-dropdown-toggle');
+    dropdownToggles.forEach((toggle) => {
+      const shouldOpen = toggle === clickedToggle && toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(shouldOpen));
+    });
+  });
+
   document.getElementById('sankey-input-tabs')?.addEventListener('click', function(e) {
     if (e.target.tagName.toLowerCase() !== 'button') {
       return;
