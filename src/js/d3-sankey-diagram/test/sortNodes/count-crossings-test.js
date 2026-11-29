@@ -20,6 +20,17 @@ tape('countBetweenCrossings', test => {
   test.end()
 })
 
+tape('countBetweenCrossings includes named links once per node pair', test => {
+  const G = new Graph({ directed: true, multigraph: true })
+  G.setEdge('a', 'd', {}, 'a-d:0')
+  G.setEdge('d', 'a', {}, 'd-a:0')
+  G.setEdge('c', 'b', {}, 'c-b:0')
+  G.setEdge('a', 'd', {}, 'a-d:1')
+
+  test.equal(countBetweenCrossings(G, ['a', 'b'], ['c', 'd']), 1)
+  test.end()
+})
+
 tape('countLoopCrossings', test => {
   const {G, order} = exampleTwoLevelWithLoops()
 
