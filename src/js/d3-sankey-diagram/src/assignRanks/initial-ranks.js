@@ -4,9 +4,6 @@ import { set } from 'd3-collection'
  * Take an acyclic graph and assign initial ranks to the nodes
  */
 export default function assignInitialRanks (G) {
-  // Place nodes on queue when they have no unmarked in-edges. Initially, this
-  // means sources.
-  const queue = G.sources()
   const seen = set()
   const marked = set()
 
@@ -14,6 +11,10 @@ export default function assignInitialRanks (G) {
   G.edges().forEach(e => {
     if (e.v === e.w) marked.add(edgeIdString(e))
   })
+
+  // A node with only self-loops can also start the queue.
+  const hasUnmarkedIncoming = v => G.inEdges(v).some(e => !marked.has(edgeIdString(e)))
+  const queue = G.nodes().filter(v => !hasUnmarkedIncoming(v))
 
   G.nodes().forEach(v => {
     G.node(v).rank = 0
@@ -29,6 +30,7 @@ export default function assignInitialRanks (G) {
     // Set rank to minimum of incoming edges
     V.rank = 0
     G.inEdges(v).forEach(e => {
+      if (e.v === v) return
       const delta = G.edge(e).delta === undefined ? 1 : G.edge(e).delta
       V.rank = Math.max(V.rank, G.node(e.v).rank + delta)
     })
@@ -41,7 +43,7 @@ export default function assignInitialRanks (G) {
     // Add nodes to queue when they have no unmarked in-edges.
     G.nodes().forEach(n => {
       if (queue.indexOf(n) < 0 && !seen.has(n) &&
-          !G.inEdges(n).some(e => !marked.has(edgeIdString(e)))) {
+          !hasUnmarkedIncoming(n)) {
         queue.push(n)
       }
     })

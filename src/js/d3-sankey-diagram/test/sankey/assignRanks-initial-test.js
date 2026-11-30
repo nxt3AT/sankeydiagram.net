@@ -51,3 +51,17 @@ tape('rank assignment: assignInitialRanks with loop', test => {
 
   test.end()
 })
+
+tape('rank assignment starts from a source with a self-loop', test => {
+  const G = new Graph({directed: true})
+  G.setNode('a', {})
+  G.setNode('b', {})
+  G.setNode('c', {})
+  G.setEdge('a', 'a', {})
+  G.setEdge('a', 'b', {})
+  G.setEdge('b', 'c', {})
+  assignInitialRanks(G)
+
+  test.deepEqual(G.nodes().map(u => G.node(u).rank), [0, 1, 2], 'node ranks')
+  test.end()
+})
