@@ -1,0 +1,12 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn",
+    "perf": "warn"
+  },
+  "rules": {
+    "no-underscore-dangle": "off"
+  },
+  "ignorePatterns": ["/src/routeTree.gen.ts", "/.content-collections/"]
+}

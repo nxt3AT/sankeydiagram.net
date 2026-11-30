@@ -1,0 +1,10 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "jsxSingleQuote": true,
+  "bracketSpacing": false,
+  "quoteProps": "preserve",
+  "proseWrap": "never",
+  "sortPackageJson": false,
+  "ignorePatterns": ["/src/routeTree.gen.ts", "/.content-collections/"]
+}

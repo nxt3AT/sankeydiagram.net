@@ -1,0 +1,13 @@
+root = true
+
+[*]
+end_of_line = lf
+insert_final_newline = true
+
+[*.{js,ts,mjs,tsx,jsx,css,json,yml}]
+charset = utf-8
+indent_style = space
+indent_size = 2
+
+[*.mdx]
+trim_trailing_whitespace = false
