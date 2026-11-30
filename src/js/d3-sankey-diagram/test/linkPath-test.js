@@ -84,6 +84,24 @@ tape('sankeyLink() default link shape has two adjacent circular arcs', test => {
   test.end()
 })
 
+tape('sankeyLink() keeps thick steep bends between their endpoints', test => {
+  const link = {
+    points: [
+      {x: 0, y: 0, ro: 54},
+      {x: 96, y: 162, ri: 54}
+    ],
+    dy: 108
+  }
+
+  test.equal(sankeyLink()(link),
+    'M0,-54 C48,-54 48,108 96,108 L96,216 C48,216 48,54 0,54 Z')
+
+  link.points[1].y = -162
+  test.equal(sankeyLink()(link),
+    'M0,-54 C48,-54 48,-216 96,-216 L96,-108 C48,-108 48,54 0,54 Z')
+  test.end()
+})
+
 tape('sankeyLink() reduces to straight line', test => {
   const link = {
     points: [

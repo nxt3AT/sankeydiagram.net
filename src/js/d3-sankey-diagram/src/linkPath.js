@@ -109,6 +109,16 @@ export default function sankeyLink() {
       hc = h;
     }
 
+    // A bend past 90 degrees doubles back, as does a reversed join between the bends.
+    const tolerance = 1e-8;
+    const foldsBack = Math.abs(theta) > Math.PI / 2 + tolerance ||
+        x2 > x3 + tolerance;
+    if (x1 > x0 && (Rlim[1] < h || foldsBack)) {
+      const mid = (x0 + x1) / 2;
+      return `M${x0},${y0-h} C${mid},${y0-h} ${mid},${y1-h} ${x1},${y1-h}` +
+        ` L${x1},${y1+h} C${mid},${y1+h} ${mid},${y0+h} ${x0},${y0+h} Z`;
+    }
+
     function arc(dir, r) {
       var f = ( dir * (y1-y0) > 0) ? 1 : 0,
           rr = (fx * dir * (y1-y0) > 0) ? (r + h) : (r - h);
