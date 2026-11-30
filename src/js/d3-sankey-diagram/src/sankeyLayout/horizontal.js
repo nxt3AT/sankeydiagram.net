@@ -42,8 +42,8 @@ export default function positionHorizontally (G, width, nodeWidth, nodeTitleWith
   const sankeyNodeTextPlacementSetting = document.getElementById('sankey-settings-node-text-placement').value;
   const sankeySvg = document.querySelector('.nodes text');
   const maxLabelWidthInRank = {
-    0: 50 + Math.max(...Object.values(G._nodes).filter(n => n.rank === 0).map(n => measureTextWidth(nodeTitleWithPreAndSuffix ? nodeTitleWithPreAndSuffix(n) : n.data.id, sankeySvg))),
-    [maxRank]: Math.max(...Object.values(G._nodes).filter(n => n.rank === maxRank).map(n => measureTextWidth(nodeTitleWithPreAndSuffix ? nodeTitleWithPreAndSuffix(n) : n.data.id, sankeySvg))),
+    0: 50 + Math.max(...Object.values(G._nodes).filter(n => n.data && n.rank === 0).map(n => measureTextWidth(nodeTitleWithPreAndSuffix ? nodeTitleWithPreAndSuffix(n) : n.data.id, sankeySvg))),
+    [maxRank]: Math.max(...Object.values(G._nodes).filter(n => n.data && n.rank === maxRank).map(n => measureTextWidth(nodeTitleWithPreAndSuffix ? nodeTitleWithPreAndSuffix(n) : n.data.id, sankeySvg))),
   };
   const scaleFactor =  sankeyNodeTextPlacementSetting === 'outside' ? 1 - (maxLabelWidthInRank[0] + maxLabelWidthInRank[maxRank])/width : 1;
   let dx = ((width - nodeWidth) / (maxRank)) * scaleFactor;
@@ -52,15 +52,16 @@ export default function positionHorizontally (G, width, nodeWidth, nodeTitleWith
     const node = G.node(u)
 
     if(sankeyNodeTextPlacementSetting === 'outside') {
-      const isBeginning = node.data.incoming?.length === 0;
-      const isEnd = node.data.outgoing?.length === 0;
+      // dummy nodes (added for links skipping columns) have no data and no label
+      const isBeginning = node.data?.incoming?.length === 0;
+      const isEnd = node.data?.outgoing?.length === 0;
       node.x0 = (maxLabelWidthInRank[0] + dx/(1+(0.01)) * (node.rank || 0));
 
       if(isBeginning) {
-        if(!maxLabelWidthInRank[node.rank]) maxLabelWidthInRank[node.rank] = 1.75 * Math.max(...Object.values(G._nodes).filter(n => n.rank === node.rank).map(n => measureTextWidth(n.data.id)))
+        if(!maxLabelWidthInRank[node.rank]) maxLabelWidthInRank[node.rank] = 1.75 * Math.max(...Object.values(G._nodes).filter(n => n.data && n.rank === node.rank).map(n => measureTextWidth(n.data.id)))
       }
       if(isEnd) {
-        if(!maxLabelWidthInRank[node.rank]) maxLabelWidthInRank[node.rank] = 3 * Math.max(...Object.values(G._nodes).filter(n => n.rank === node.rank).map(n => measureTextWidth(n.data.id)))
+        if(!maxLabelWidthInRank[node.rank]) maxLabelWidthInRank[node.rank] = 3 * Math.max(...Object.values(G._nodes).filter(n => n.data && n.rank === node.rank).map(n => measureTextWidth(n.data.id)))
       }
     } else {
       node.x0 = dx/(1+(0.01)) * (node.rank || 0);
