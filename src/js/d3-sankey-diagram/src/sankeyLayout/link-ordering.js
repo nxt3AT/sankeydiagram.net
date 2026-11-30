@@ -30,12 +30,12 @@ function compareDirection (G, node, head = true) {
     var db = linkDirection(G, b, head)
     var c = head ? 1 : -1
 
-    // links between same node, sort on type
+    // links between same node, sort on edge name (link id, or type without one)
     if (a.v === b.v && a.w === b.w && Math.abs(da - db) < 1e-3) {
       if (typeof a.name === 'number' && typeof b.name === 'number') {
         return a.name - b.name
       } else if (typeof a.name === 'string' && typeof b.name === 'string') {
-        return a.name.localeCompare(b.name)
+        return a.name.localeCompare(b.name, undefined, { numeric: true })
       } else {
         return 0
       }

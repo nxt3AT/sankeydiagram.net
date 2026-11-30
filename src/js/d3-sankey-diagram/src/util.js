@@ -32,7 +32,7 @@ export function buildGraph (graph, nodeId, nodeBackwards, sourceId, targetId, li
     }
     if (!G.hasNode(v.id)) throw new Error('missing: ' + v.id)
     if (!G.hasNode(w.id)) throw new Error('missing: ' + w.id)
-    G.setEdge(v.id, w.id, label, linkType(link, i))
+    G.setEdge(v.id, w.id, label, link.id ?? label.type)
   })
 
   G.setGraph({})
