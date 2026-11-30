@@ -1,23 +1,4 @@
-import {scaleOrdinal} from 'd3-scale';
-
-export const paletteDefault = scaleOrdinal([
-  '#17becf',
-  '#1f77b4',
-  '#ff7f0e',
-  '#2ca02c',
-  '#d62728',
-  '#9467bd',
-  '#8c564b',
-  '#e377c2',
-  '#7f7f7f',
-  '#bcbd22',
-]);
-
-export const VALID_COLOR_PALETTES = {
-  'default': paletteDefault,
-};
-
-export const CSS3_NAMES_TO_HEX = {
+export const CSS3_NAMES_TO_HEX: Record<string, string> = {
   'aliceblue': '#f0f8ff',
   'antiquewhite': '#faebd7',
   'aqua': '#00ffff',
@@ -165,18 +146,14 @@ export const CSS3_NAMES_TO_HEX = {
   'whitesmoke': '#f5f5f5',
   'yellow': '#ffff00',
   'yellowgreen': '#9acd32',
-  'rebeccapurple': '#663399', // non-standard
+  'rebeccapurple': '#663399',
 };
 
-export function getColorForKey(
-  keyName: string,
-  colorPaletteSettings: keyof typeof VALID_COLOR_PALETTES,
-  sankeyColorFlowsBasedOnFirstWordSetting?: boolean,
-) {
-  // cut the first non-empty word of the string out and use as key if setting is enabled
-  const key = sankeyColorFlowsBasedOnFirstWordSetting
-    ? (keyName.match(/\b\w+\b/)?.[0] ?? '')
-    : keyName;
+const HEX_COLOR = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 
-  return VALID_COLOR_PALETTES[colorPaletteSettings](key);
+/** Resolves a CSS colour name (any case) or a 3/4/6/8 digit `#hex` code to lowercase hex. */
+export function parseColor(input: string): string | undefined {
+  const value = input.trim().toLowerCase();
+  if (HEX_COLOR.test(value)) return value;
+  return Object.hasOwn(CSS3_NAMES_TO_HEX, value) ? CSS3_NAMES_TO_HEX[value] : undefined;
 }

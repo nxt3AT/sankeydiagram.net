@@ -6,5 +6,5 @@
   "quoteProps": "preserve",
   "proseWrap": "never",
   "sortPackageJson": false,
-  "ignorePatterns": ["/src/routeTree.gen.ts", "/.content-collections/"]
+  "ignorePatterns": ["/src/routeTree.gen.ts", "/.content-collections/", "/content/"]
 }

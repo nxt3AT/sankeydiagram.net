@@ -1,0 +1,103 @@
+---
+title: Example Sankey Diagram Visualisations
+description: What can Sankey Diagrams be used for? Check out sankey chart examples and find out how to easily present data.
+published: 2024-08-30
+nav:
+  label: Example Sankey Diagram Visualisations
+  order: 3
+---
+
+# Example Sankey Diagram Data-Visualisations
+
+To better understand use-cases and possibilities of visualisations with Sankey Diagrams, this page has some different examples of data that can be visualized with Sankey Diagrams / Sankey Charts.
+
+See [How To Create a Sankey Diagram](/how-to/create-a-sankey-diagram) to unlock the potential and storytell with your data by creating easy to understand Sankey-Visualisations, making your complex data more accessible and engaging.
+
+## Example Personal-Finance Income Budget Sankey Diagram
+
+This sankey-visualization depicts an annual personal-finance budget. You can als use it as a sankey chart template and adjust it with your values.
+It uses features like [auto-calculating flow amounts ([?] operator)](/how-to/create-a-sankey-diagram#auto-calculating-flow-amounts) and [custom flow-colors](/how-to/create-a-sankey-diagram#custom-colors).
+
+<SankeyExample
+  input={`// Example Personal Finance Diagram
+Wage [75000] Taxable Income [lightgreen]
+Taxable Income [20886] Taxes [red]
+Taxable Income [54114] Net Income [lightgreen]
+
+Misc [500] Net Income [lightgreen]
+Dividends + Interest [1000] Net Income [lightgreen]
+
+Net Income [?] Living Expenses
+Living Expenses [13500] Rent
+Living Expenses [2000] Utilities
+Living Expenses [5800] Car
+Living Expenses [1000] Transport
+Living Expenses [4800] Groceries
+Living Expenses [500] Phone
+Living Expenses  [1200] Self-Care
+
+Net Income [?] Leisure
+Leisure [4000] Travel
+Leisure [4000] Shopping
+Leisure [1200] Eating Out
+Leisure [800] Going Out
+Leisure [350] Gym
+Leisure [750] Streaming
+Leisure [1000] Furniture & Decor
+
+Net Income [12000] Savings & Stocks
+Net Income [2000] Random Stuff`}
+  settings={{
+    colorScheme: 'set3',
+    separators: true,
+    suffix: '$',
+    flowOpacity: 45,
+    sortNodesByLineNumber: true,
+    canvasWidth: 2300,
+    canvasHeight: 1150,
+  }}
+  image="/images/how-to/example-sankey-chart-simple-personalfinance-budget-visualisation.png"
+  alt="example sankey diagram depicting a yearly personal finance budget visualization"
+  width={4600}
+  height={2300}
+  editLabel="Edit This Diagram"
+/>
+
+## Example USA Federal Budget 2023 Sankey Diagram
+
+This sankey plot shows the United States of America's federal budget in fiscal year 2023.
+The example has customizations like custom flow colors, custom font size, and activated node-label background. The raw data is taken from Wikipedia/Congressional Budget Office: ["Government spending in the United States"](https://en.wikipedia.org/wiki/Government_spending_in_the_United_States).
+
+<SankeyExample
+  input={`Individual Income Taxes [2200] Federal Budget 2023 [#65a30d]
+Payroll Taxes [1600] Federal Budget 2023 [#65a30d]
+Corporate Income Taxes [420] Federal Budget 2023 [#65a30d]
+Other [229] Federal Budget 2023 [#65a30d]
+
+Federal Budget 2023 [?] Mandatory Spending [#ef4444]
+Mandatory Spending [1300] Social Security
+Mandatory Spending [839] Medicare
+Mandatory Spending [616] Medicaid
+Mandatory Spending [448] Income Security Programs
+Mandatory Spending [502] Other Mandatory
+
+Federal Budget 2023 [?] Discretionary Spending [#ef4444]
+Discretionary Spending [917] Nondefense
+Discretionary Spending [805] Defense
+
+Federal Budget 2023 [659] Net Interest [#ef4444]`}
+  settings={{
+    colorScheme: 'set2',
+    suffix: ' Billion USD',
+    flowOpacity: 60,
+    nodeTextBackgroundOpacity: 75,
+    canvasWidth: 2200,
+    canvasHeight: 1150,
+    fontSize: 18,
+  }}
+  image="/images/how-to/example-sankey-diagram-united-states-america-federal-budget-fiscal-year-2023.png"
+  alt="sankey plot example, depicting the federal budget of the united states of america in the fiscal year of 2023"
+  width={4400}
+  height={2300}
+  editLabel="Edit This Diagram"
+/>

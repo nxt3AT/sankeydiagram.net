@@ -2,10 +2,11 @@ import {useState} from 'react';
 import {Copy, Download, Link, Image} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {useSankey} from '@/lib/sankey-context';
-import {exportAsPNG, exportAsSVG, exportAsTextFile, generateShareLink} from '@/lib/sankey-export';
+import {exportAsPNG, exportAsSVG, exportAsTextFile} from '@/lib/sankey/download';
+import {buildShareUrl} from '@/lib/sankey/share-link';
 
 export function ExportTab() {
-  const {input, settings, svgRef} = useSankey();
+  const {input, settings, nodePositions, diagram, svgRef} = useSankey();
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
 
   async function handleExportPNG() {
@@ -25,8 +26,12 @@ export function ExportTab() {
   }
 
   async function handleShareLink() {
-    const url = generateShareLink(input, settings);
-    await navigator.clipboard.writeText(url);
+    const names = new Set(diagram.flows.flatMap((flow) => [flow.source, flow.target]));
+    const positions = Object.fromEntries(
+      Object.entries(nodePositions).filter(([name]) => names.has(name)),
+    );
+    const url = new URL(buildShareUrl(input, settings, positions), window.location.origin);
+    await navigator.clipboard.writeText(url.href);
     setShareLinkCopied(true);
     setTimeout(() => setShareLinkCopied(false), 2000);
   }

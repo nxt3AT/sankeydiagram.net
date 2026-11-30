@@ -5,21 +5,14 @@ import {Button} from '@/components/ui/button';
 import {useSankey} from '@/lib/sankey-context';
 
 export function InputTab() {
-  const {input, setInput} = useSankey();
+  const {input, setInput, diagram} = useSankey();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   function handleFileImport(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const text = e.target?.result;
-      if (typeof text === 'string') {
-        setInput(text);
-      }
-    };
-    reader.readAsText(file);
+    void file.text().then(setInput);
 
     // Reset the input so the same file can be re-imported
     event.target.value = '';
@@ -34,6 +27,16 @@ export function InputTab() {
         className='min-h-0 flex-1 resize-none font-mono text-xs leading-relaxed'
         spellCheck={false}
       />
+
+      {diagram.issues.length > 0 && (
+        <ul className='text-destructive max-h-32 shrink-0 space-y-0.5 overflow-y-auto text-xs'>
+          {diagram.issues.map((issue, index) => (
+            <li key={index}>
+              Line {issue.line}: {issue.message}
+            </li>
+          ))}
+        </ul>
+      )}
 
       <input
         ref={fileInputRef}

@@ -1,0 +1,143 @@
+import type {LayerEdge, LayerGraph, LayerNode} from '@/lib/sankey/layout/graph';
+import {loopReach} from '@/lib/sankey/layout/path';
+import type {LayoutLink, LayoutNode, LayoutOptions, SankeyLayout} from '@/lib/sankey/layout/types';
+
+/** Gaps next to dummy nodes of long links are this fraction of the gap between real nodes. */
+const DUMMY_GAP = 0.35;
+/** Columns never spend more than this share of the height on gaps. */
+const MAX_GAP_SHARE = 0.5;
+const LANE_GAP = 6;
+const RELAX_ITERATIONS = 24;
+
+/** Turns an ordered layer graph into pixel positions: one scale for nodes and links, relaxed y positions. */
+export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLayout {
+  const {columns, links} = graph;
+  const {padding, nodeWidth} = options;
+  const top = padding.top;
+  const height = Math.max(0, options.height - padding.top - padding.bottom);
+
+  const backLinks = links.filter((link) => link.back);
+  const laneGap = Math.min(LANE_GAP, (0.1 * height) / (backLinks.length + 1));
+  const laneGaps = backLinks.length > 0 ? laneGap * (backLinks.length + 1) : 0;
+  const backValue = backLinks.reduce((sum, link) => sum + link.flow.value, 0);
+
+  const crowding = Math.max(1, ...columns.map(gapUnits));
+  const gap = Math.min(options.nodeGap, (MAX_GAP_SHARE * height) / crowding);
+  let scale = Infinity;
+  for (const column of columns) {
+    const total = column.reduce((sum, node) => sum + node.size, 0) + backValue;
+    if (total > 0) scale = Math.min(scale, (height - laneGaps - gap * gapUnits(column)) / total);
+  }
+  scale = Number.isFinite(scale) ? Math.max(0, scale) : 0;
+
+  const laneStart = top + height - backValue * scale - laneGaps;
+  arrange(columns, scale, gap, top, laneStart - top);
+
+  const maxBackWidth = Math.max(0, ...backLinks.map((link) => link.flow.value * scale));
+  const margin = backLinks.length > 0 ? loopReach(maxBackWidth) + maxBackWidth / 2 : 0;
+  const left = padding.left + margin;
+  const span = Math.max(0, options.width - padding.left - padding.right - 2 * margin - nodeWidth);
+  const columnX = (column: number) =>
+    left + (columns.length > 1 ? (span * column) / (columns.length - 1) : 0);
+
+  const nodes = graph.nodes.map((node): LayoutNode => ({
+    name: graph.names[node.id],
+    line: node.line,
+    column: node.column,
+    value: node.size,
+    inflow: graph.inflow[node.id],
+    outflow: graph.outflow[node.id],
+    x: columnX(node.column),
+    y: node.y,
+    height: node.size * scale,
+  }));
+
+  let laneY = laneStart + laneGap;
+  const layoutLinks = links.map((link): LayoutLink => {
+    const width = link.flow.value * scale;
+    const layoutLink: LayoutLink = {
+      index: link.index,
+      source: link.source.id,
+      target: link.target.id,
+      value: link.flow.value,
+      width,
+      color: link.flow.color,
+      via: link.dummies.map((dummy) => ({
+        x: columnX(dummy.column) + nodeWidth / 2,
+        y: dummy.y + (dummy.size * scale) / 2,
+      })),
+    };
+    if (link.back) {
+      layoutLink.lane = laneY + width / 2;
+      laneY += width + laneGap;
+    }
+    return layoutLink;
+  });
+
+  return {nodes, links: layoutLinks, nodeWidth};
+}
+
+function gapWeight(a: LayerNode, b: LayerNode): number {
+  return a.id >= 0 && b.id >= 0 ? 1 : DUMMY_GAP;
+}
+
+/** Total gap of a column in units of the real-node gap. */
+function gapUnits(column: LayerNode[]): number {
+  let units = 0;
+  for (let i = 1; i < column.length; i++) units += gapWeight(column[i - 1], column[i]);
+  return units;
+}
+
+/** Stacks each column centred, then pulls nodes towards their neighbours without changing their order. */
+function arrange(columns: LayerNode[][], scale: number, gap: number, top: number, height: number) {
+  const heightOf = (node: LayerNode) => node.size * scale;
+  const gapBefore = (column: LayerNode[], i: number) =>
+    i > 0 ? gap * gapWeight(column[i - 1], column[i]) : 0;
+
+  /** Pushes nodes apart top-down, then back up from the bottom edge. */
+  const settle = (column: LayerNode[]) => {
+    let y = top;
+    column.forEach((node, i) => {
+      node.y = Math.max(node.y, y + gapBefore(column, i));
+      y = node.y + heightOf(node);
+    });
+    let limit = top + height;
+    for (let i = column.length - 1; i >= 0; i--) {
+      column[i].y = Math.min(column[i].y, limit - heightOf(column[i]));
+      limit = column[i].y - gapBefore(column, i);
+    }
+  };
+
+  for (const column of columns) {
+    const used = column.reduce((sum, node, i) => sum + heightOf(node) + gapBefore(column, i), 0);
+    let y = top + Math.max(0, (height - used) / 2);
+    column.forEach((node, i) => {
+      y += gapBefore(column, i);
+      node.y = y;
+      y += heightOf(node);
+    });
+  }
+
+  const target = (node: LayerNode, edges: LayerEdge[]) => {
+    let weighted = 0;
+    let weights = 0;
+    for (const edge of edges) {
+      const neighbor = edge.from === node ? edge.to : edge.from;
+      weighted += (neighbor.y + heightOf(neighbor) / 2) * edge.value;
+      weights += edge.value;
+    }
+    return weights > 0 ? weighted / weights - heightOf(node) / 2 : node.y;
+  };
+
+  for (let i = 0; i < RELAX_ITERATIONS; i++) {
+    const strength = 1 - (0.7 * i) / RELAX_ITERATIONS;
+    for (let c = 1; c < columns.length; c++) {
+      for (const node of columns[c]) node.y += (target(node, node.ins) - node.y) * strength;
+      settle(columns[c]);
+    }
+    for (let c = columns.length - 2; c >= 0; c--) {
+      for (const node of columns[c]) node.y += (target(node, node.outs) - node.y) * strength;
+      settle(columns[c]);
+    }
+  }
+}

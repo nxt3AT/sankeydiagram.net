@@ -1,0 +1,316 @@
+import {describe, expect, it} from 'vitest';
+import {layoutSankey, placeLayout} from '@/lib/sankey/layout';
+import type {LayoutOptions, PlacedLink, SankeyGraph} from '@/lib/sankey/layout';
+import {parseDiagram} from '@/lib/sankey/parser';
+
+const options: LayoutOptions = {
+  width: 1200,
+  height: 800,
+  padding: {top: 30, right: 60, bottom: 30, left: 60},
+  nodeWidth: 10,
+  nodeGap: 30,
+  sortByLine: false,
+};
+
+function layout(input: string, overrides: Partial<LayoutOptions> = {}) {
+  return layoutSankey(parseDiagram(input).flows, {...options, ...overrides});
+}
+
+function graph(input: string, overrides: Partial<LayoutOptions> = {}) {
+  return placeLayout(layout(input, overrides));
+}
+
+const EPSILON = 1e-6;
+
+function pathPoints(path: string): [number, number][] {
+  return [...path.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map((match) => [
+    Number(match[1]),
+    Number(match[2]),
+  ]);
+}
+
+function randomFlows(count: number, nodes: number, seed = 1): string {
+  let state = seed;
+  const next = () => (state = (state * 48271) % 2147483647) / 2147483647;
+  return Array.from({length: count}, () => {
+    const from = Math.floor(next() * nodes);
+    const to = from + 1 + Math.floor(next() * 4);
+    return `n${from} [${1 + Math.floor(next() * 50)}] n${to}`;
+  }).join('\n');
+}
+
+/** Checks the invariants every layout has to satisfy, including links flush on both sides. */
+function expectConsistent(result: SankeyGraph, canvas = options) {
+  const scale = result.nodes.find((node) => node.value > 0 && node.height > 0);
+  const pixelsPerValue = scale ? scale.height / scale.value : 0;
+
+  const byColumn = Map.groupBy(result.nodes, (node) => node.column);
+  for (const nodes of byColumn.values()) {
+    const sorted = nodes.toSorted((a, b) => a.y - b.y);
+    sorted.slice(1).forEach((node, i) => {
+      expect(node.y).toBeGreaterThanOrEqual(sorted[i].y + sorted[i].height - EPSILON);
+    });
+  }
+
+  for (const node of result.nodes) {
+    expect(node.height).toBeCloseTo(node.value * pixelsPerValue, 6);
+    expect(node.y).toBeGreaterThanOrEqual(canvas.padding.top - EPSILON);
+    expect(node.y + node.height).toBeLessThanOrEqual(
+      canvas.height - canvas.padding.bottom + EPSILON,
+    );
+    expect(node.x).toBeGreaterThanOrEqual(canvas.padding.left - EPSILON);
+    expect(node.x + canvas.nodeWidth).toBeLessThanOrEqual(
+      canvas.width - canvas.padding.right + EPSILON,
+    );
+
+    for (const [side, total, slot] of [
+      ['source', node.outflow, (link: PlacedLink) => link.sourceY],
+      ['target', node.inflow, (link: PlacedLink) => link.targetY],
+    ] as const) {
+      const links = result.links
+        .filter((link) => link[side].name === node.name)
+        .toSorted((a, b) => slot(a) - slot(b));
+      let expectedY = node.y;
+      for (const link of links) {
+        expect(slot(link)).toBeCloseTo(expectedY, 6);
+        expect(link.width).toBeCloseTo(link.value * pixelsPerValue, 6);
+        expectedY += link.width;
+      }
+      expect(expectedY - node.y).toBeCloseTo(total * pixelsPerValue, 6);
+    }
+  }
+
+  for (const link of result.links) {
+    for (const [x, y] of pathPoints(link.path)) {
+      expect(x).toBeGreaterThanOrEqual(canvas.padding.left - 0.1);
+      expect(x).toBeLessThanOrEqual(canvas.width - canvas.padding.right + 0.1);
+      expect(y).toBeGreaterThanOrEqual(canvas.padding.top - 0.1);
+      expect(y).toBeLessThanOrEqual(canvas.height - canvas.padding.bottom + 0.1);
+    }
+  }
+}
+
+const crossings = (result: SankeyGraph) => {
+  const links = result.links.map((link) => [link.source.y, link.target.y]);
+  return links.flatMap((first, i) =>
+    links.slice(i + 1).filter((second) => (first[0] - second[0]) * (first[1] - second[1]) < 0),
+  ).length;
+};
+
+describe('layoutSankey', () => {
+  it('handles an empty diagram', () => {
+    expect(layout('')).toEqual({nodes: [], links: [], nodeWidth: 10});
+  });
+
+  it('lays out a single flow', () => {
+    const result = graph('a [10] b');
+    expect(result.nodes.map((node) => node.column)).toEqual([0, 1]);
+    expect(result.nodes[0].height).toBeCloseTo(result.nodes[1].height);
+    expectConsistent(result);
+  });
+
+  it('uses one scale and keeps balanced nodes flush with their links', () => {
+    const result = graph('a [30] b\na [10] c\nb [20] d\nb [10] e\nc [10] e');
+    expectConsistent(result);
+    const [a, b] = result.nodes;
+    expect(a.height).toBeCloseTo((40 / 30) * b.height);
+  });
+
+  it('supports multiple roots and unbalanced nodes', () => {
+    const result = graph('a [10] c\nb [5] c\nc [20] d\nd [3] e');
+    expectConsistent(result);
+    expect(result.nodes.find((node) => node.name === 'c')).toMatchObject({
+      inflow: 15,
+      outflow: 20,
+      value: 20,
+    });
+  });
+
+  it('moves a root next to the first node it feeds', () => {
+    const result = graph('a [10] b\nb [10] c\nc [10] d\nbonus [5] d');
+    const columns = Object.fromEntries(result.nodes.map((node) => [node.name, node.column]));
+    expect(columns).toEqual({a: 0, b: 1, c: 2, d: 3, bonus: 2});
+  });
+
+  it('draws links that skip columns around the nodes in between', () => {
+    const result = graph('a [10] b\nb [10] c\nc [10] d\na [10] d\nx [10] c');
+    expectConsistent(result);
+    const long = layout('a [10] b\nb [10] c\nc [10] d\na [10] d\nx [10] c').links[3];
+    expect(long.via).toHaveLength(2);
+    const nodes = result.nodes.filter((node) => node.column > 0 && node.column < 3);
+    for (const point of long.via) {
+      for (const node of nodes) {
+        if (Math.abs(node.x + 5 - point.x) < 1) {
+          expect(point.y < node.y || point.y > node.y + node.height).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('orders long links consistently on both ends', () => {
+    const result = graph('a [10] z\na [10] m\nm [5] z\nb [10] z');
+    expectConsistent(result);
+  });
+
+  it('terminates on cycles and routes back links below the nodes', () => {
+    const input = 'a [10] b\nb [10] c\nc [4] a\nc [6] d';
+    const result = graph(input);
+    expectConsistent(result);
+    const back = layout(input).links[2];
+    expect(back.lane).toBeDefined();
+    const lowestNode = Math.max(...result.nodes.map((node) => node.y + node.height));
+    expect(back.lane! - back.width / 2).toBeGreaterThanOrEqual(lowestNode - EPSILON);
+  });
+
+  it('terminates on a flow of equal size in both directions', () => {
+    const result = graph('a [10] b\nb [10] a');
+    expectConsistent(result);
+  });
+
+  it('terminates on tangled cycles and self-contained loops', () => {
+    expectConsistent(graph('a [1] b\nb [1] c\nc [1] a\nb [1] a\nc [1] b\nd [1] d2\nd2 [1] d'));
+  });
+
+  it('keeps zero-value flows and nodes valid', () => {
+    const result = graph('a [0] b\na [5] c\nz [0] y');
+    expectConsistent(result);
+    expect(result.links.every((link) => !link.path.includes('NaN'))).toBe(true);
+  });
+
+  it('survives a diagram where every flow is zero', () => {
+    const result = graph('a [0] b');
+    expect(result.nodes.every((node) => node.height === 0 && Number.isFinite(node.y))).toBe(true);
+    expect(result.links[0].path).not.toContain('NaN');
+  });
+
+  it('copes with canvases smaller than the paddings', () => {
+    const result = graph('a [10] b\nb [5] c', {width: 50, height: 40});
+    for (const node of result.nodes) {
+      expect(
+        Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.height),
+      ).toBe(true);
+    }
+  });
+
+  it('is deterministic', () => {
+    const input = randomFlows(80, 12);
+    expect(layout(input)).toEqual(layout(input));
+  });
+
+  it('handles 300+ flows with the invariants intact', () => {
+    const result = graph(randomFlows(320, 40, 3), {width: 2400, height: 1600});
+    expectConsistent(result, {...options, width: 2400, height: 1600});
+    expect(result.links).toHaveLength(320);
+  });
+
+  it('keeps crowded columns inside the canvas by shrinking gaps', () => {
+    const input = Array.from({length: 60}, (_, i) => `src [1] t${i}`).join('\n');
+    expectConsistent(graph(input, {height: 400}), {...options, height: 400});
+  });
+
+  it('reduces crossings compared to input order', () => {
+    const input = 'x [1] t2\ns1 [1] t1\ns2 [1] t2';
+    expect(crossings(graph(input))).toBe(0);
+    expect(crossings(graph(input, {sortByLine: true}))).toBeGreaterThan(0);
+  });
+
+  it('keeps strict input order per column with sortByLine', () => {
+    const result = graph('z [5] q\ny [5] p\nx [5] o\nw [5] n', {sortByLine: true});
+    const column = (index: number) =>
+      result.nodes
+        .filter((node) => node.column === index)
+        .toSorted((a, b) => a.y - b.y)
+        .map((node) => node.name);
+    expect(column(0)).toEqual(['z', 'y', 'x', 'w']);
+    expect(column(1)).toEqual(['q', 'p', 'o', 'n']);
+  });
+
+  it('keeps strict input order with long links in the mix', () => {
+    const result = graph('a [5] b\nb [5] c\nc [5] d\na [2] d\ne [3] d', {sortByLine: true});
+    expectConsistent(result);
+    const last = result.nodes.filter((node) => node.column === 3).toSorted((a, b) => a.y - b.y);
+    expect(last.map((node) => node.name)).toEqual(['d']);
+  });
+});
+
+const slotOf = (result: SankeyGraph, target: string) =>
+  result.links.find((link) => link.target.name === target)!.sourceY;
+
+describe('placeLayout', () => {
+  const input = 'a [10] b\na [5] c\nb [8] d\nc [5] d';
+
+  it('leaves the layout alone without overrides', () => {
+    const base = layout(input);
+    expect(placeLayout(base).nodes).toEqual(base.nodes);
+  });
+
+  it('moves a node to its manual position and attaches its links there', () => {
+    const base = layout(input);
+    const before = placeLayout(base);
+    const after = placeLayout(base, {b: {x: 500, y: 600}});
+
+    const moved = after.nodes.find((node) => node.name === 'b')!;
+    expect(moved).toMatchObject({x: 500, y: 600});
+    expect(after.nodes.find((node) => node.name === 'a')).toEqual(
+      before.nodes.find((node) => node.name === 'a'),
+    );
+
+    const incoming = after.links.find((link) => link.target.name === 'b')!;
+    const outgoing = after.links.find((link) => link.source.name === 'b')!;
+    expect(incoming.targetY).toBeCloseTo(600);
+    expect(outgoing.sourceY).toBeCloseTo(600);
+    const endOfIncoming = pathPoints(incoming.path).reduce((best, point) =>
+      point[0] > best[0] ? point : best,
+    );
+    expect(endOfIncoming[0]).toBeCloseTo(500, 0);
+  });
+
+  it('restacks links in the order of where they lead to', () => {
+    const base = layout('s [5] x\ns [5] y');
+    const [x, y] = ['x', 'y'].map((name) =>
+      placeLayout(base).nodes.find((node) => node.name === name)!,
+    );
+
+    const swapped = placeLayout(base, {x: {x: x.x, y: y.y + 100}, y: {x: y.x, y: x.y}});
+    expect(slotOf(swapped, 'y')).toBeLessThan(slotOf(swapped, 'x'));
+    const normal = placeLayout(base);
+    expect(slotOf(normal, 'x') < slotOf(normal, 'y')).toBe(x.y < y.y);
+  });
+
+  it('ignores positions of nodes that do not exist', () => {
+    const base = layout(input);
+    expect(placeLayout(base, {gone: {x: 1, y: 1}, constructor: {x: 1, y: 1}}).nodes).toEqual(
+      base.nodes,
+    );
+  });
+
+  it('is cheap enough to run on every drag frame', () => {
+    const base = layout(randomFlows(300, 40, 5), {width: 2400, height: 1600});
+    const start = performance.now();
+    for (let frame = 0; frame < 20; frame++) placeLayout(base, {n3: {x: 400 + frame, y: 300}});
+    expect((performance.now() - start) / 20).toBeLessThan(50);
+  });
+});
+
+describe('link paths', () => {
+  it('is a compact closed polygon of constant thickness', () => {
+    const link = graph('a [10] b').links[0];
+    expect(link.path.length).toBeLessThan(120);
+    expect(link.path).toMatch(/^M[\d.,-]+L[\d., -]+Z$/);
+  });
+
+  it('keeps steep links as thick as flat ones, perpendicular to the curve', () => {
+    const base = layout('a [10] b');
+    const steep = placeLayout(base, {b: {x: base.nodes[1].x, y: 1500}}).links[0];
+    const points = pathPoints(steep.path);
+    const half = points.length / 2;
+    const upper = points.slice(0, half);
+    const lower = points.slice(half).toReversed();
+    const middleIndex = Math.floor(half / 2);
+    const distance = Math.hypot(
+      upper[middleIndex][0] - lower[middleIndex][0],
+      upper[middleIndex][1] - lower[middleIndex][1],
+    );
+    expect(distance).toBeCloseTo(steep.width, 0);
+  });
+});

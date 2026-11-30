@@ -4,46 +4,25 @@ import {select} from 'd3-selection';
 import {RotateCcw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {useSankey} from '@/lib/sankey-context';
-import {getColorForKey} from '@/lib/colors';
-import {computeSankeyLayout, generateLinkPath} from '@/lib/d3-sankey';
-import type {SankeyNode, SankeySettings} from '@/lib/sankey-types';
-
-// ---------------------------------------------------------------------------
-// Value formatting
-// ---------------------------------------------------------------------------
-
-function formatValue(value: number, settings: SankeySettings): string {
-  if (settings.hideNumbers) return '';
-
-  let formatted = value.toFixed(settings.precision);
-
-  // Hide trailing zeros: "100.0" -> "100"
-  if (settings.hideZeros && formatted.includes('.')) {
-    formatted = formatted.replace(/\.?0+$/, '');
-  }
-
-  // Add thousands separators
-  if (settings.separators) {
-    const parts = formatted.split('.');
-    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-    formatted = parts.join(',');
-  }
-
-  return `${settings.prefix}${formatted}${settings.suffix}`;
-}
+import {colorKey, paletteColor} from '@/lib/sankey/palettes';
+import {diagramTotal, formatValue} from '@/lib/sankey/format';
+import {layoutSankey, placeLayout} from '@/lib/sankey/layout';
+import type {LayoutNode, LayoutOptions} from '@/lib/sankey/layout';
+import type {Flow} from '@/lib/sankey/parser';
+import type {SankeySettings} from '@/lib/sankey/settings';
 
 // ---------------------------------------------------------------------------
 // Node label positioning
 // ---------------------------------------------------------------------------
 
 function getNodeLabelAnchor(
-  node: SankeyNode,
+  node: LayoutNode,
   maxDepth: number,
   placement: SankeySettings['nodeTextPlacement'],
   nodeWidth: number,
 ): {x: number; textAnchor: 'start' | 'end' | 'middle'; dy: number} {
-  const isLeftEdge = node.depth === 0;
-  const isRightEdge = node.depth === maxDepth;
+  const isLeftEdge = node.column === 0;
+  const isRightEdge = node.column === maxDepth;
 
   const labelPadding = 8;
 
@@ -94,47 +73,53 @@ function measureTextWidth(text: string, fontSize: number): number {
   return ctx.measureText(text).width;
 }
 
-// ---------------------------------------------------------------------------
-// SankeyDiagram component
-// ---------------------------------------------------------------------------
+function layoutOptions(flows: Flow[], settings: SankeySettings): LayoutOptions {
+  let horizontal = 40;
+  if (settings.nodeTextPlacement === 'outside') {
+    const longestName = Math.max(
+      0,
+      ...flows.map((flow) => Math.max(flow.source.length, flow.target.length)),
+    );
+    horizontal = Math.max(horizontal, longestName * settings.fontSize * 0.65 + 16);
+  }
+  return {
+    width: settings.canvasWidth,
+    height: settings.canvasHeight,
+    padding: {top: 30, bottom: 30, left: horizontal, right: horizontal},
+    nodeWidth: settings.nodeWidth,
+    nodeGap: 40,
+    sortByLine: settings.sortNodesByLineNumber,
+  };
+}
 
 export function SankeyDiagram() {
-  const {
-    flows,
-    settings,
-    nodePositions,
-    setNodePosition,
-    resetNodePositions,
-    hasManualPositions,
-    svgRef,
-  } = useSankey();
+  const {diagram, settings, nodePositions, setNodePosition, resetNodePositions, svgRef} =
+    useSankey();
+  const {flows} = diagram;
+  const hasManualPositions = Object.keys(nodePositions).length > 0;
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const dragInitialized = useRef(false);
 
-  // Compute the layout
-  const graph = useMemo(
-    () => computeSankeyLayout(flows, settings, nodePositions),
-    [flows, settings, nodePositions],
+  const layout = useMemo(
+    () => layoutSankey(flows, layoutOptions(flows, settings)),
+    [flows, settings],
   );
+  const graph = useMemo(() => placeLayout(layout, nodePositions), [layout, nodePositions]);
+  const total = useMemo(() => diagramTotal(flows), [flows]);
 
   const maxDepth = useMemo(
-    () => (graph.nodes.length > 0 ? Math.max(...graph.nodes.map((n) => n.depth)) : 0),
+    () => graph.nodes.reduce((max, node) => Math.max(max, node.column), 0),
     [graph.nodes],
   );
 
-  // Map each node to the color key of its first incoming flow's source.
-  // Nodes with no incoming flows (source nodes) fall back to their own name.
+  // Targets are colored like the source of their first incoming flow.
   const nodeColorKeys = useMemo(() => {
     const map = new Map<string, string>();
-    const sortedLinks = [...graph.links].sort((a, b) => a.index - b.index);
-    for (const link of sortedLinks) {
-      if (!map.has(link.target.name)) {
-        map.set(link.target.name, link.source.name);
-      }
+    for (const flow of flows) {
+      if (!map.has(flow.target)) map.set(flow.target, flow.source);
     }
     return map;
-  }, [graph.links]);
+  }, [flows]);
 
   // Set up D3 drag behavior on node rects (imperatively, for 60fps dragging)
   useEffect(() => {
@@ -190,7 +175,6 @@ export function SankeyDiagram() {
       });
 
     nodeElements.call(dragBehavior);
-    dragInitialized.current = true;
 
     return () => {
       nodeElements.on('.drag', null);
@@ -218,16 +202,15 @@ export function SankeyDiagram() {
           {graph.links.map((link) => {
             const color =
               link.color ??
-              getColorForKey(
-                link.source.name,
+              paletteColor(
                 settings.colorScheme,
-                settings.flowColorBasedOnFirstWord,
+                colorKey(link.source.name, settings.flowColorBasedOnFirstWord),
               );
 
             return (
               <path
-                key={`link-${link.index}`}
-                d={generateLinkPath(link, settings.nodeWidth)}
+                key={link.index}
+                d={link.path}
                 fill={color}
                 fillOpacity={settings.flowOpacity / 100}
                 stroke='none'
@@ -242,9 +225,15 @@ export function SankeyDiagram() {
         {/* Nodes */}
         <g data-slot='nodes'>
           {graph.nodes.map((node) => {
-            const colorKey = nodeColorKeys.get(node.name) ?? node.name;
             const color = settings.nodeUseColors
-              ? getColorForKey(colorKey, settings.colorScheme, settings.flowColorBasedOnFirstWord)
+              ? (diagram.nodeColors.get(node.name) ??
+                paletteColor(
+                  settings.colorScheme,
+                  colorKey(
+                    nodeColorKeys.get(node.name) ?? node.name,
+                    settings.flowColorBasedOnFirstWord,
+                  ),
+                ))
               : '#000000';
 
             const label = getNodeLabelAnchor(
@@ -254,7 +243,7 @@ export function SankeyDiagram() {
               settings.nodeWidth,
             );
 
-            const formattedValue = formatValue(node.value, settings);
+            const formattedValue = formatValue(node.value, settings, total, 'en-US');
             const labelText = node.name + (formattedValue ? ` ${formattedValue}` : '');
             const textWidth = measureTextWidth(labelText, settings.fontSize);
             const bgPadding = 4;
