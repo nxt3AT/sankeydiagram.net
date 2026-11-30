@@ -3,6 +3,7 @@ import {TanStackRouterDevtoolsPanel} from '@tanstack/react-router-devtools';
 import {TanStackDevtools} from '@tanstack/react-devtools';
 
 import appCss from '../styles.css?url';
+import {SITE_TITLE} from '@/lib/site';
 import {NavigationBar} from '@/components/NavigationBar.tsx';
 
 const THEME_INIT_SCRIPT =
@@ -19,7 +20,7 @@ export const Route = createRootRoute({
         content: 'width=device-width, initial-scale=1',
       },
       {
-        title: 'TanStack Start Starter',
+        title: SITE_TITLE,
       },
     ],
     links: [

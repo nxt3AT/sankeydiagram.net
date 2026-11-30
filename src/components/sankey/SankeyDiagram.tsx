@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef} from 'react';
-import * as d3 from 'd3';
+import {drag, type D3DragEvent} from 'd3-drag';
+import {select} from 'd3-selection';
 import {RotateCcw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {useSankey} from '@/lib/sankey-context';
@@ -140,7 +141,7 @@ export function SankeyDiagram() {
     const svg = svgRef.current;
     if (!svg) return;
 
-    const nodeElements = d3.select(svg).selectAll<SVGRectElement, unknown>('[data-node-name]');
+    const nodeElements = select(svg).selectAll<SVGRectElement, unknown>('[data-node-name]');
 
     // Track the pointer position at drag start so we can compute
     // absolute deltas. Using incremental event.dx/dy is unreliable
@@ -150,15 +151,14 @@ export function SankeyDiagram() {
     let dragStartX = 0;
     let dragStartY = 0;
 
-    const dragBehavior = d3
-      .drag<SVGRectElement, unknown>()
+    const dragBehavior = drag<SVGRectElement, unknown>()
       .container(svg)
-      .on('start', function (event: d3.D3DragEvent<SVGRectElement, unknown, unknown>) {
-        d3.select(this).attr('data-dragging', 'true');
+      .on('start', function (event: D3DragEvent<SVGRectElement, unknown, unknown>) {
+        select(this).attr('data-dragging', 'true');
         dragStartX = event.x;
         dragStartY = event.y;
       })
-      .on('drag', function (event: d3.D3DragEvent<SVGRectElement, unknown, unknown>) {
+      .on('drag', function (event: D3DragEvent<SVGRectElement, unknown, unknown>) {
         const nodeGroup = this.parentElement as SVGGElement | null;
         if (!nodeGroup) return;
 
@@ -166,8 +166,8 @@ export function SankeyDiagram() {
         const dy = event.y - dragStartY;
         nodeGroup.setAttribute('transform', `translate(${dx}, ${dy})`);
       })
-      .on('end', function (event: d3.D3DragEvent<SVGRectElement, unknown, unknown>) {
-        d3.select(this).attr('data-dragging', null);
+      .on('end', function (event: D3DragEvent<SVGRectElement, unknown, unknown>) {
+        select(this).attr('data-dragging', null);
 
         const nodeName = this.getAttribute('data-node-name');
         if (!nodeName) return;

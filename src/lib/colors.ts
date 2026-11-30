@@ -1,6 +1,6 @@
-import * as d3 from 'd3';
+import {scaleOrdinal} from 'd3-scale';
 
-export const paletteDefault = d3.scaleOrdinal([
+export const paletteDefault = scaleOrdinal([
   '#17becf',
   '#1f77b4',
   '#ff7f0e',

@@ -1,5 +1,17 @@
 # SankeyDiagram.net (Experimental Rewrite)
 
-This is an experimental and highly-work-in-progress rewrite of SankeyDiagram.net, tackling many of the existing issues and missing features.
+An experimental, work-in-progress rewrite of [SankeyDiagram.net](https://sankeydiagram.net): a client-only webapp that generates Sankey diagrams from a plaintext syntax.
 
-The rewrite is still in its early stages, and is not yet ready for production use. It is fully type-safe and uses React + TanStack Router (client-only).
+Built with TanStack Start (client-only), React 19, TypeScript, D3, Tailwind CSS v4 and shadcn/ui (Base UI).
+
+## Development
+
+```bash
+pnpm install
+pnpm dev        # http://localhost:3000
+pnpm check      # typecheck + lint fixes
+pnpm test
+pnpm build
+```
+
+See `AGENTS.md` for the input syntax, settings and code conventions.
