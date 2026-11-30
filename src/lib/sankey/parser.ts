@@ -82,9 +82,16 @@ export function parseDiagram(input: string): ParsedDiagram {
     }
   }
 
-  const {values, circular} = resolveAmounts(drafts);
+  const {values, circular, sharedTarget} = resolveAmounts(drafts);
   for (const index of circular) {
     issues.push({line: drafts[index].line, message: 'Circular [?] / [fill] dependency'});
+  }
+  for (const index of sharedTarget) {
+    const {line, target} = drafts[index];
+    issues.push({
+      line,
+      message: `Several [?] flows enter "${target}", so its amount is split evenly`,
+    });
   }
   const sources = new Set(drafts.map((draft) => draft.source));
   for (const draft of drafts) {

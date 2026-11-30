@@ -15,13 +15,21 @@ nav:
 
 Due to their easy-to-understand visualization, they became a widely used model to represent different types of data in engineering, physics, and other fields of science.
 
-<img
-  src='/images/how-to/create-a-sankey-diagram-example-automatic-calculation.png'
-  alt='example sankey diagram'
-  width={1920}
-  height={1080}
-  loading='lazy'
-  decoding='async'
+<SankeyExample
+  input={`// Example: Monthly Budget
+Salary [1500] Budget
+Freelance [500] Budget
+Budget [800] Rent
+Budget [?] Groceries
+Budget [?] Entertainment
+Budget [fill] Savings
+Rent [800] Landlord
+Groceries [300] Supermarket
+Groceries [100] Farmers Market
+Entertainment [100] Streaming
+Entertainment [200] Dining Out
+Savings [fill] Investment Account`}
+  alt='Sankey diagram of a monthly budget: salary and freelance income flow into a budget that pays rent, groceries, entertainment and savings'
 />
 
 You can also check out [the chart-examples page](/how-to/example-sankey-diagrams) for inspiration.

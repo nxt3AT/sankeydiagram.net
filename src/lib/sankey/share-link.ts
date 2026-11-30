@@ -1,9 +1,4 @@
-import {
-  compressToBase64,
-  compressToEncodedURIComponent,
-  decompressFromBase64,
-  decompressFromEncodedURIComponent,
-} from 'lz-string';
+import LZString from 'lz-string';
 import type {NodePositionOverrides} from '@/lib/sankey/layout';
 import {sanitizePositions} from '@/lib/sankey/positions';
 import {
@@ -29,7 +24,7 @@ export function buildShareUrl(
   settings: Partial<SankeySettings> = {},
   nodePositions: NodePositionOverrides = {},
 ): string {
-  const params = [`content=${encodeURIComponent(compressToBase64(input))}`];
+  const params = [`content=${encodeURIComponent(LZString.compressToBase64(input))}`];
 
   const changed = nonDefaultSettings(settings);
   for (const key of settingKeys) {
@@ -44,7 +39,9 @@ export function buildShareUrl(
       name,
       {x: Math.round(x), y: Math.round(y)},
     ]);
-    const packed = compressToEncodedURIComponent(JSON.stringify(Object.fromEntries(rounded)));
+    const packed = LZString.compressToEncodedURIComponent(
+      JSON.stringify(Object.fromEntries(rounded)),
+    );
     params.push(`${POSITIONS_PARAM}=${encodeURIComponent(packed)}`);
   }
   return `/?${params.join('&')}`;
@@ -72,7 +69,7 @@ export function readShareUrl(search: string): SharedDiagram | undefined {
   const content = params.get('content');
   if (content === undefined) return undefined;
   // Base64 never contains spaces, so one that survived decoding was a `+` turned into a space.
-  const input = decompressFromBase64(decode(content).replace(/ /g, '+'));
+  const input = LZString.decompressFromBase64(decode(content).replace(/ /g, '+'));
   if (input === null) return undefined;
 
   const settings: Partial<SankeySettings> = {};
@@ -89,7 +86,9 @@ export function readShareUrl(search: string): SharedDiagram | undefined {
 
 function readPositions(packed: string | undefined): unknown {
   try {
-    return packed ? JSON.parse(decompressFromEncodedURIComponent(decode(packed))) : undefined;
+    return packed
+      ? JSON.parse(LZString.decompressFromEncodedURIComponent(decode(packed)))
+      : undefined;
   } catch {
     return undefined;
   }

@@ -2,26 +2,20 @@ import {describe, expect, it} from 'vitest';
 import {colorKey, paletteColor, paletteNames, palettes} from '@/lib/sankey/palettes';
 
 describe('paletteColor', () => {
-  it('is pure: same key, same color, in any order and any number of calls', () => {
-    const keys = ['Salary', 'Rent', 'Groceries', 'Savings', 'x'];
-    const first = keys.map((key) => paletteColor('default', key));
-    const reversed = keys.toReversed().map((key) => paletteColor('default', key));
-    expect(reversed.toReversed()).toEqual(first);
-    expect(keys.map((key) => paletteColor('default', key))).toEqual(first);
-  });
-
-  it('only returns colors of the palette and uses many of them', () => {
+  it('walks through the palette and starts over after its last color', () => {
     for (const name of paletteNames) {
-      const used = new Set(Array.from({length: 400}, (_, i) => paletteColor(name, `node ${i}`)));
-      for (const color of used) expect(palettes[name]).toContain(color);
-      expect(used.size).toBe(palettes[name].length);
+      const colors = palettes[name];
+      expect(paletteColor(name, 0)).toBe(colors[0]);
+      expect(paletteColor(name, colors.length - 1)).toBe(colors.at(-1));
+      expect(paletteColor(name, colors.length)).toBe(colors[0]);
     }
   });
 
-  it('has all v1 palettes with valid hex colors', () => {
+  it('has the v1 palettes next to the new default, all with valid hex colors', () => {
     expect(paletteNames).toEqual(
       expect.arrayContaining([
         'default',
+        'classic',
         'accent',
         'paired',
         'set2',
@@ -34,6 +28,11 @@ describe('paletteColor', () => {
     for (const name of paletteNames) {
       for (const color of palettes[name]) expect(color).toMatch(/^#[\da-f]{6}$/);
     }
+  });
+
+  it('has a default palette of distinct colors', () => {
+    expect(palettes.default.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(palettes.default).size).toBe(palettes.default.length);
   });
 });
 

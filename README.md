@@ -2,7 +2,7 @@
 
 An experimental, work-in-progress rewrite of [SankeyDiagram.net](https://sankeydiagram.net): a webapp that generates Sankey diagrams from a plaintext syntax.
 
-Built with TanStack Start (prerendered to static files), React 19, TypeScript, D3, Tailwind CSS v4 and shadcn/ui (Base UI).
+Built with TanStack Start (prerendered to static files), React 19, TypeScript, Tailwind CSS v4 and shadcn/ui (Base UI).
 
 ## Development
 

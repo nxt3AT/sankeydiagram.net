@@ -1,67 +1,54 @@
 import {Link} from '@tanstack/react-router';
+import {ChevronDown} from 'lucide-react';
+import {BuyMeACoffeeButton} from '@/components/BuyMeACoffeeButton';
+import {ThemeToggle} from '@/components/ThemeToggle';
+import {Button} from '@/components/ui/button';
 import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from '@/components/ui/navigation-menu.tsx';
-import {Separator} from '@/components/ui/separator';
-import {BuyMeACoffeeButton} from '@/components/BuyMeACoffeeButton.tsx';
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {navMenus} from '@/content/pages';
-import {CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
 
 export function NavigationBar() {
   return (
-    <nav className='relative flex min-w-full flex-row items-center gap-2 bg-background px-4 py-2 drop-shadow sm:gap-5 sm:px-6'>
-      <Link to='/' className='flex flex-row items-center gap-1' aria-label='SankeyDiagram.net'>
-        <img className='aspect-square h-7' src='/logo.png' alt='' width={28} height={28} />
-        <span className='hidden font-semibold sm:inline'>SankeyDiagram.net</span>
+    <header className='bg-card relative z-20 flex h-12 shrink-0 items-center gap-1 border-b px-3 sm:px-4'>
+      <Link
+        to='/'
+        className='focus-visible:ring-ring/50 mr-2 flex items-center gap-2 rounded-md outline-none focus-visible:ring-3'
+        aria-label='SankeyDiagram.net'
+      >
+        <img className='size-7' src='/logo.png' alt='' width={28} height={28} />
+        <span className='hidden text-[0.95rem] font-semibold tracking-tight sm:inline'>
+          SankeyDiagram.net
+        </span>
       </Link>
-      <NavigationMenu>
-        <NavigationMenuList>
-          <NavigationMenuItem>
-            <NavigationMenuTrigger>About</NavigationMenuTrigger>
-            <NavigationMenuContent className={'[&_a]:px-4'}>
-              <NavigationMenuLink render={<a href={REPOSITORY_URL} target='_blank' />}>
-                GitHub
-              </NavigationMenuLink>
-              <NavigationMenuLink
-                render={<a href={`${REPOSITORY_URL}/releases`} target='_blank' />}
-              >
-                Changelog
-              </NavigationMenuLink>
-              <NavigationMenuLink
-                render={<a href='https://jonasdoesthings.com/' target='_blank' />}
-              >
-                @JonasDoesThings
-              </NavigationMenuLink>
-              <Separator />
-              <NavigationMenuLink render={<a href={`mailto:${CONTACT_EMAIL}`} />}>
-                E-Mail
-              </NavigationMenuLink>
-            </NavigationMenuContent>
-          </NavigationMenuItem>
-          {navMenus.map((menu) => (
-            <NavigationMenuItem key={menu.path}>
-              <NavigationMenuTrigger>{menu.label}</NavigationMenuTrigger>
-              <NavigationMenuContent className='[&_a]:px-4'>
-                {menu.items.map((item) => (
-                  <NavigationMenuLink
-                    key={item.path}
-                    lang={item.lang}
-                    render={<Link to='/$' params={{_splat: item.path.slice(1)}} />}
-                  >
-                    {item.label}
-                  </NavigationMenuLink>
-                ))}
-              </NavigationMenuContent>
-            </NavigationMenuItem>
-          ))}
-        </NavigationMenuList>
-      </NavigationMenu>
-      <BuyMeACoffeeButton className='ml-auto' />
-    </nav>
+      <nav aria-label='Guides' className='flex'>
+        {navMenus.map((menu) => (
+          <DropdownMenu key={menu.path}>
+            <DropdownMenuTrigger render={<Button variant='ghost' />}>
+              {menu.label}
+              <ChevronDown className='text-muted-foreground' />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className='w-auto min-w-64'>
+              {menu.items.map((item) => (
+                <DropdownMenuItem
+                  key={item.path}
+                  lang={item.lang}
+                  render={<Link to='/$' params={{_splat: item.path.slice(1)}} />}
+                >
+                  {item.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ))}
+      </nav>
+      <div className='ml-auto flex items-center gap-1'>
+        <ThemeToggle />
+        <BuyMeACoffeeButton />
+      </div>
+    </header>
   );
 }

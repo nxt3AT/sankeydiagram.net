@@ -4,14 +4,16 @@
 
 Important notes:
 
-- The basic syntax for a flow is `SOURCE [AMOUNT] TARGET`, with one flow per line.
-- There cannot be multiple flows with the exact same source and target.
-- The color of a flow can optionally be specified with the syntax `SOURCE [AMOUNT] TARGET [#COLOR_HEX_CODE]`.
-- Using the `[?]` operator as amount, all outgoing flows are summed-up for a value
-- A concrete example flow would look like this: `salary [20] budget`
-- Flows going back to previous nodes are allowed
-- Amounts cannot be negative
-- Lines starting with `// ` are treated as comments
+- The basic syntax for a flow is `SOURCE [AMOUNT] TARGET`, with one flow per line. A concrete example: `salary [20] budget`
+- The same source and target may appear on several lines; each line is its own flow.
+- A flow color is optional: `SOURCE [AMOUNT] TARGET [#E11D48]` (hex code) or `SOURCE [AMOUNT] TARGET [red]` (CSS color name). It also colors the target node.
+- A line with only a node and a color colors that node, e.g. `budget [#2563EB]`; flows leaving it use that color.
+- `[?]` as amount is what the target still needs: the sum of its outgoing flows minus its other incoming flows. It chains. Several `[?]` flows into one node split the need evenly and are reported as an issue.
+- `[fill]` as amount is whatever is left of the source's incoming value after its other outgoing flows. At most one `[fill]` per source.
+- Math is allowed in parentheses with `+ - * /`, e.g. `[(3*250)]`. A currency symbol ($€£₽¥) after the amount is ignored.
+- Amounts cannot be negative. A node cannot flow into itself. Flows going back to previous nodes (loops) are allowed.
+- Lines starting with `//` are comments.
+- Values can be shown as absolute numbers, percentages or both (setting "Show values as"). Nodes can be dragged; flows are gradients by default.
 
 ## Docs
 
@@ -19,34 +21,33 @@ Important notes:
 
 ## Examples
 
-### Basic Budget Sankey Diagram Example
+### Monthly budget with [?] and [fill]
 ```
-salary [20] budget
-// the "?" operator automatically sums-up all outgoing values
-budget [?] groceries
-groceries [3] vegetables
-groceries [?] fruits
-fruits [10] apples
-fruits [5] bananas
+Salary [2900] Income
+Freelance [(3*250)] Income
+Income [1500] Housing
+Income [?] Living
+Income [420] Transport
+Income [fill] Savings
+Housing [1250] Rent
+Housing [250] Utilities
+Living [520] Groceries
+Living [260] Eating out
+Living [190] Fun
+Transport [240] Car
+Transport [180] Public transport
+Savings [fill] Emergency fund
+Income [#2563eb]
 ```
 
-### USA Federal Budget Sankey Visualisation Example
+### Job search funnel with colors
 ```
-Individual Income Taxes [2200] Federal Budget 2023 [#65a30d]
-Payroll Taxes [1600] Federal Budget 2023 [#65a30d]
-Corporate Income Taxes [420] Federal Budget 2023 [#65a30d]
-Other [229] Federal Budget 2023 [#65a30d]
-
-Federal Budget 2023 [?] Mandatory Spending [#ef4444]
-Mandatory Spending [1300] Social Security
-Mandatory Spending [839] Medicare
-Mandatory Spending [616] Medicaid
-Mandatory Spending [448] Income Security Programs
-Mandatory Spending [502] Other Mandatory
-
-Federal Budget 2023 [?] Discretionary Spending [#ef4444]
-Discretionary Spending [917] Nondefense
-Discretionary Spending [805] Defense
-
-Federal Budget 2023 [659] Net Interest [#ef4444]
+Job boards [60] Applications
+Referrals [15] Applications
+Applications [22] Rejected [#ef4444]
+Applications [30] Phone screen
+Applications [fill] No response [#9ca3af]
+Phone screen [12] Rejected
+Phone screen [fill] Interview
+Interview [fill] Offer
 ```

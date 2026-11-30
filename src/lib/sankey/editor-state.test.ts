@@ -2,7 +2,9 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {
   defaultEditorState,
   defaultInput,
+  initialBackup,
   initialEditorState,
+  saveBackup,
   saveEditorState,
 } from '@/lib/sankey/editor-state';
 import {buildShareUrl} from '@/lib/sankey/share-link';
@@ -98,5 +100,43 @@ describe('saveEditorState', () => {
     } finally {
       Storage.prototype.setItem = original;
     }
+  });
+});
+
+const open = (input: string) =>
+  window.history.replaceState(null, '', buildShareUrl(input, {valueMode: 'percent'}));
+
+describe('initialBackup', () => {
+  const work = {...defaultEditorState, input: 'mine [1] work', nodePositions: {mine: {x: 1, y: 2}}};
+
+  it('keeps the saved diagram a share link replaces', () => {
+    saveEditorState(work);
+    open('shared [2] diagram');
+    expect(initialBackup()).toEqual({message: 'Opened a shared diagram.', state: work});
+  });
+
+  it('has nothing to back up when the saved diagram was untouched or empty', () => {
+    open('shared [2] diagram');
+    expect(initialBackup()).toBeUndefined();
+    saveEditorState({...defaultEditorState, input: '  '});
+    expect(initialBackup()).toBeUndefined();
+  });
+
+  it('has nothing to back up when the link is the saved diagram', () => {
+    saveEditorState({...work, input: 'same [1] diagram'});
+    open('same [1] diagram');
+    expect(initialBackup()).toBeUndefined();
+  });
+
+  it('restores a backup from an earlier session until it is cleared', () => {
+    saveBackup({message: 'Loaded an example.', state: work});
+    expect(initialBackup()).toEqual({message: 'Loaded an example.', state: work});
+    saveBackup(undefined);
+    expect(initialBackup()).toBeUndefined();
+  });
+
+  it('ignores a corrupt backup', () => {
+    localStorage.setItem('sankeydiagram.net:backup:v1', '{"message":1}');
+    expect(initialBackup()).toBeUndefined();
   });
 });

@@ -292,25 +292,109 @@ describe('placeLayout', () => {
   });
 });
 
+const edges = (path: string) => pathPoints(path).map(([x, y]) => `${x},${y}`);
+
+const heightOf = (path: string) => {
+  const ys = pathPoints(path).map(([, y]) => y);
+  return Math.max(...ys) - Math.min(...ys);
+};
+
 describe('link paths', () => {
-  it('is a compact closed polygon of constant thickness', () => {
+  it('is a compact closed outline', () => {
     const link = graph('a [10] b').links[0];
-    expect(link.path.length).toBeLessThan(120);
-    expect(link.path).toMatch(/^M[\d.,-]+L[\d., -]+Z$/);
+    expect(link.loop).toBe(false);
+    expect(link.path.length).toBeLessThan(200);
+    expect(link.path).toMatch(/^M[\d.,-]+(C[\d., -]+)+L[\d.,-]+(C[\d., -]+)+Z$/);
   });
 
-  it('keeps steep links as thick as flat ones, perpendicular to the curve', () => {
-    const base = layout('a [10] b');
-    const steep = placeLayout(base, {b: {x: base.nodes[1].x, y: 1500}}).links[0];
-    const points = pathPoints(steep.path);
-    const half = points.length / 2;
-    const upper = points.slice(0, half);
-    const lower = points.slice(half).toReversed();
-    const middleIndex = Math.floor(half / 2);
-    const distance = Math.hypot(
-      upper[middleIndex][0] - lower[middleIndex][0],
-      upper[middleIndex][1] - lower[middleIndex][1],
+  it('leaves and enters nodes horizontally, flush with the link slot', () => {
+    const base = layout('a [10] b\na [10] c');
+    const link = placeLayout(base, {b: {x: 900, y: 700}}).links[0];
+    const points = pathPoints(link.path);
+    expect(points[0][1]).toBeCloseTo(link.sourceY, 0);
+    expect(points[1][1]).toBeCloseTo(points[0][1], 0);
+    expect(points[0][0]).toBeCloseTo(link.source.x + base.nodeWidth, 0);
+  });
+
+  it('tiles sibling ribbons exactly, however steep they are', () => {
+    const base = layout('a [4] b\na [6] b\na [2] c');
+    const result = placeLayout(base, {b: {x: base.nodes[1].x, y: 750}});
+    const [first, second] = result.links;
+    const [upper, lower] = [first, second].toSorted((a, b) => a.sourceY - b.sourceY);
+    expect(upper.sourceY + upper.width).toBeCloseTo(lower.sourceY, 6);
+    expect(upper.targetY + upper.width).toBeCloseTo(lower.targetY, 6);
+    const lowerEdgeOfUpper = new Set(edges(upper.path).slice(-4));
+    const upperEdgeOfLower = edges(lower.path).slice(0, 4);
+    expect(upperEdgeOfLower.filter((point) => lowerEdgeOfUpper.has(point)).length).toBeGreaterThan(
+      0,
     );
-    expect(distance).toBeCloseTo(steep.width, 0);
+    expect(heightOf(result.links[0].path)).toBeGreaterThan(400);
+  });
+
+  it('keeps the thickness of a ribbon at its slot size on both ends, however steep it is', () => {
+    const base = layout('a [10] b');
+    const steep = placeLayout(base, {b: {x: base.nodes[1].x, y: 700}}).links[0];
+    const [topStart, , , topEnd, bottomEnd, , , bottomStart] = pathPoints(steep.path);
+    expect(bottomStart[1] - topStart[1]).toBeCloseTo(steep.width, 0);
+    expect(bottomEnd[1] - topEnd[1]).toBeCloseTo(steep.width, 0);
+  });
+
+  it('draws tiny flows at least a pixel thick but keeps the layout proportional', () => {
+    const base = layout('Big [100000] x\nBig [1] y');
+    const tiny = placeLayout(base).links[1];
+    expect(tiny.width).toBeLessThan(0.1);
+    expect(tiny.drawnWidth).toBe(1);
+    expect(heightOf(tiny.path)).toBeGreaterThanOrEqual(1);
+    expect(placeLayout(layout('a [0] b')).links[0].drawnWidth).toBe(0);
+  });
+
+  it('draws links against the flow as loops below the nodes', () => {
+    const result = graph('a [10] b\nb [10] c\nc [4] a\nc [6] d');
+    const loops = result.links.filter((link) => link.loop);
+    expect(loops).toHaveLength(1);
+    expect(loops[0].path).not.toContain('NaN');
+  });
+
+  it('nests loops so that the one reaching over fewer columns runs closer to the nodes', () => {
+    const base = layout('a [5] b\nb [5] c\nc [5] d\nd [2] c\nd [3] a');
+    const lane = (source: string) =>
+      base.links.find((link) => base.nodes[link.source].name === source && link.lane)?.lane;
+    const [short, long] = [base.links[3], base.links[4]].map((link) => link.lane!);
+    expect(short).toBeLessThan(long);
+    expect(lane('d')).toBeDefined();
+  });
+
+  it('orders the slots of nested loops so that they never cross: the outer loop takes the upper slot', () => {
+    const base = layout('a [5] b\nb [5] c\nc [5] d\nd [2] c\nd [3] a');
+    const result = placeLayout(base);
+    const [short, long] = [result.links[3], result.links[4]];
+    expect(short.loop && long.loop).toBe(true);
+    expect(long.sourceY).toBeLessThan(short.sourceY);
+    const innerReach = base.links[3].reach!;
+    expect(base.links[4].reach!).toBeGreaterThan(innerReach + base.links[3].width);
+  });
+
+  it('turns a link into a loop when its target is dragged behind its source', () => {
+    const base = layout('a [10] b');
+    const moved = placeLayout(base, {b: {x: base.nodes[0].x - 80, y: 300}}).links[0];
+    expect(moved.loop).toBe(true);
+    expect(moved.path).not.toContain('NaN');
+  });
+
+  it('moves the waypoints of links that skip columns along with a dragged end', () => {
+    const input = 'a [10] b\nb [10] c\nc [10] d\na [10] d\nx [10] c';
+    const base = layout(input);
+    const long = base.links[3];
+    const [a, d] = [base.nodes[0], base.nodes[3]];
+    const shift = 300;
+    const moved = placeLayout(base, {d: {x: d.x, y: d.y + shift}}).links[3];
+    const [via] = long.via;
+    const t = (via.x - a.x - base.nodeWidth) / (d.x - a.x - base.nodeWidth);
+    const expected = via.y + shift * t;
+    const window = 0.45 * (via.x - a.x - base.nodeWidth);
+    const gaps = pathPoints(moved.path)
+      .filter(([x]) => Math.abs(x - via.x) < window)
+      .map(([, y]) => Math.abs(y - expected));
+    expect(Math.min(...gaps)).toBeLessThan(long.width);
   });
 });

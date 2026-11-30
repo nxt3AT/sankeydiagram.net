@@ -1,56 +1,90 @@
-const LOOP_RADIUS = 28;
+import type {Point} from '@/lib/sankey/layout/types';
 
-/** Horizontal reach of the hairpin turns of a ribbon running against the flow; wide ribbons need wide turns. */
-export const loopReach = (width: number) => LOOP_RADIUS + width;
-const CURVATURE = 0.4;
-
-/** A point of a link's centre line; `dir` is the horizontal direction the line travels through it. */
-export interface Knot {
-  x: number;
-  y: number;
-  dir: 1 | -1;
-}
+/** Share of a segment's width the curve stays horizontal for at each end; steep segments get less. */
+const FLAT_HANDLE = 0.5;
+const STEEP_HANDLE = 0.3;
 
 const round = (value: number) => Math.round(value * 10) / 10;
+const pair = (x: number, y: number) => `${round(x)},${round(y)}`;
+
+interface Knot extends Point {
+  /** Slope dy/dx of the curve. */
+  slope: number;
+}
+
+/** Slopes for a smooth curve: flat at both ends, and flat at turning points to avoid overshoot. */
+function withSlopes(points: readonly Point[]): Knot[] {
+  return points.map((point, k) => {
+    const before = points[k - 1];
+    const after = points[k + 1];
+    if (!before || !after) return {...point, slope: 0};
+    const down = (after.y - point.y) / (after.x - point.x);
+    const up = (point.y - before.y) / (point.x - before.x);
+    const slope = down * up > 0 ? (down + up) / 2 : 0;
+    const limit = 2 * Math.min(Math.abs(down), Math.abs(up));
+    return {...point, slope: Math.sign(slope) * Math.min(Math.abs(slope), limit)};
+  });
+}
+
+/** Control points and end of the cubic from one knot to the next, keeping both slopes. */
+function segment(from: Knot, to: Knot): [string, string, string] {
+  const dx = to.x - from.x;
+  const steepness = Math.min(1, Math.abs(to.y - from.y) / dx / 2);
+  const handle = dx * (FLAT_HANDLE + (STEEP_HANDLE - FLAT_HANDLE) * steepness);
+  return [
+    pair(from.x + handle, from.y + from.slope * handle),
+    pair(to.x - handle, to.y - to.slope * handle),
+    pair(to.x, to.y),
+  ];
+}
 
 /**
- * Filled outline of a ribbon that follows a smooth curve through the knots (horizontal tangent at each)
- * and keeps a constant thickness measured perpendicular to the curve. A ribbon running left to right
- * is cut off at its first and last knot, so steep wide ribbons do not poke into the nodes.
+ * Filled outline of a ribbon flowing through the points, flat at its first and last point. The top and
+ * bottom edges are the same curve shifted by the width, so ribbons stacked on a node tile exactly.
  */
-export function ribbonPath(knots: readonly Knot[], width: number): string {
+export function ribbonPath(points: readonly Point[], width: number): string {
+  const centre = withSlopes(points);
   const half = width / 2;
-  const first = knots[0];
-  const last = knots[knots.length - 1];
-  const leftToRight = last.x > first.x && knots.every((knot) => knot.dir === 1);
-  const minX = leftToRight ? first.x : -Infinity;
-  const maxX = leftToRight ? last.x : Infinity;
-  const point = (x: number, y: number) => `${round(Math.min(maxX, Math.max(minX, x)))},${round(y)}`;
-  const upper: string[] = [];
-  const lower: string[] = [];
+  const shifted = (dy: number): Knot[] => centre.map(({x, y, slope}) => ({x, y: y + dy, slope}));
+  const top = shifted(-half);
+  const bottom = shifted(half);
 
-  for (let k = 0; k + 1 < knots.length; k++) {
-    const from = knots[k];
-    const to = knots[k + 1];
-    const forward = from.dir === 1 && to.dir === 1 && to.x > from.x;
-    const handle = forward ? (to.x - from.x) * CURVATURE : loopReach(width);
-    const c1x = from.x + from.dir * handle;
-    const c2x = to.x - to.dir * handle;
-    const steps = forward ? Math.min(20, Math.ceil(Math.abs(to.y - from.y) / 8) || 1) : 14;
-
-    for (let i = k === 0 ? 0 : 1; i <= steps; i++) {
-      const t = i / steps;
-      const u = 1 - t;
-      const x = u * u * u * from.x + 3 * u * u * t * c1x + 3 * u * t * t * c2x + t * t * t * to.x;
-      const y = (u * u * u + 3 * u * u * t) * from.y + (3 * u * t * t + t * t * t) * to.y;
-      const dx = 3 * u * u * (c1x - from.x) + 6 * u * t * (c2x - c1x) + 3 * t * t * (to.x - c2x);
-      const dy = 6 * u * t * (to.y - from.y);
-      const length = Math.hypot(dx, dy) || 1;
-      const nx = (dy / length) * half;
-      const ny = (-dx / length) * half;
-      upper.push(point(x + nx, y + ny));
-      lower.push(point(x - nx, y - ny));
-    }
+  let path = `M${pair(top[0].x, top[0].y)}`;
+  for (let k = 1; k < top.length; k++) path += `C${segment(top[k - 1], top[k]).join(' ')}`;
+  const last = bottom[bottom.length - 1];
+  path += `L${pair(last.x, last.y)}`;
+  for (let k = bottom.length - 1; k > 0; k--) {
+    const [first, second] = segment(bottom[k - 1], bottom[k]);
+    path += `C${second} ${first} ${pair(bottom[k - 1].x, bottom[k - 1].y)}`;
   }
-  return `M${upper[0]}L${upper.slice(1).join(' ')} ${lower.toReversed().join(' ')}Z`;
+  return `${path}Z`;
+}
+
+/** Quarter turn from `from` around `corner` to `to`. */
+const turn = (from: Point, corner: Point, to: Point) => {
+  const k = 0.55;
+  const control = (a: Point) => pair(a.x + (corner.x - a.x) * k, a.y + (corner.y - a.y) * k);
+  return `C${control(from)} ${control(to)} ${pair(to.x, to.y)}`;
+};
+
+/**
+ * Centre line of a ribbon running against the flow: it leaves its source to the right, runs in a lane
+ * below the diagram and returns to the target from the left, with rounded corners of radius `reach`
+ * (the sideways distance of its vertical runs from the nodes). Meant to be stroked with the link width.
+ */
+export function loopPath(start: Point, end: Point, lane: number, reach: number): string {
+  const out = Math.max(0, Math.min(reach, (lane - start.y) / 2));
+  const back = Math.max(0, Math.min(reach, (lane - end.y) / 2));
+  const right = start.x + out;
+  const left = end.x - back;
+  return (
+    `M${pair(start.x, start.y)}` +
+    turn(start, {x: right, y: start.y}, {x: right, y: start.y + out}) +
+    `L${pair(right, lane - out)}` +
+    turn({x: right, y: lane - out}, {x: right, y: lane}, {x: start.x, y: lane}) +
+    `L${pair(end.x, lane)}` +
+    turn({x: end.x, y: lane}, {x: left, y: lane}, {x: left, y: lane - back}) +
+    `L${pair(left, end.y + back)}` +
+    turn({x: left, y: end.y + back}, {x: left, y: end.y}, end)
+  );
 }

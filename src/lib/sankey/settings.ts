@@ -4,7 +4,7 @@ import {isRecord} from '@/lib/utils';
 interface BaseDefinition {
   /** Suffix of the share-link parameter `sankey-settings-<id>` (kept from v1 so old links keep working). */
   id: string;
-  group: 'data' | 'flows' | 'nodes' | 'advanced';
+  group: 'data' | 'flows' | 'nodes' | 'canvas';
   label: string;
   help: string;
 }
@@ -28,7 +28,7 @@ export const settingGroups = [
   {id: 'data', label: 'Data'},
   {id: 'flows', label: 'Flows'},
   {id: 'nodes', label: 'Nodes'},
-  {id: 'advanced', label: 'Advanced'},
+  {id: 'canvas', label: 'Canvas'},
 ] as const;
 
 export const settingDefinitions = {
@@ -102,7 +102,17 @@ export const settingDefinitions = {
     type: 'enum',
     default: 'default',
     options: paletteNames,
-    v1Order: ['default', 'accent', 'paired', 'set2', 'set3', 'cat10', 'pastel1', 'nested'],
+    v1Order: ['classic', 'accent', 'paired', 'set2', 'set3', 'cat10', 'pastel1', 'nested'],
+  },
+  flowColorMode: {
+    id: 'flow-color-mode',
+    group: 'flows',
+    label: 'Flow colors',
+    help: 'Blend from the source to the target color, or use just one of them.',
+    type: 'enum',
+    default: 'gradient',
+    options: ['gradient', 'source', 'target'],
+    labels: {gradient: 'Gradient', source: 'Source', target: 'Target'},
   },
   flowOpacity: {
     id: 'flow-opacity',
@@ -153,9 +163,9 @@ export const settingDefinitions = {
     id: 'node-text-placement',
     group: 'nodes',
     label: 'Label placement',
-    help: 'Where node labels are drawn relative to their node.',
+    help: 'Inside keeps labels within the diagram, outside moves those of the first and last column beyond it, above puts them over their node.',
     type: 'enum',
-    default: 'inside',
+    default: 'outside',
     options: ['inside', 'outside', 'above'],
     labels: {inside: 'Inside', outside: 'Outside', above: 'Above'},
   },
@@ -167,9 +177,27 @@ export const settingDefinitions = {
     type: 'boolean',
     default: false,
   },
+  canvasTheme: {
+    id: 'canvas-theme',
+    group: 'canvas',
+    label: 'Theme',
+    help: 'Background and text colors of the diagram, independent of the site theme.',
+    type: 'enum',
+    default: 'light',
+    options: ['light', 'dark'],
+    labels: {light: 'Light', dark: 'Dark'},
+  },
+  transparentBackground: {
+    id: 'transparent-background',
+    group: 'canvas',
+    label: 'Transparent background',
+    help: 'Export without a background color.',
+    type: 'boolean',
+    default: false,
+  },
   canvasWidth: {
     id: 'canvas-width',
-    group: 'advanced',
+    group: 'canvas',
     label: 'Canvas width',
     help: 'Diagram width in pixels.',
     type: 'number',
@@ -178,7 +206,7 @@ export const settingDefinitions = {
   },
   canvasHeight: {
     id: 'canvas-height',
-    group: 'advanced',
+    group: 'canvas',
     label: 'Canvas height',
     help: 'Diagram height in pixels.',
     type: 'number',
@@ -187,7 +215,7 @@ export const settingDefinitions = {
   },
   fontSize: {
     id: 'font-size',
-    group: 'advanced',
+    group: 'nodes',
     label: 'Font size',
     help: 'Size of labels in pixels.',
     type: 'number',
@@ -196,7 +224,7 @@ export const settingDefinitions = {
   },
   disableWatermark: {
     id: 'disable-watermark',
-    group: 'advanced',
+    group: 'canvas',
     label: 'Hide watermark',
     help: 'Remove the SankeyDiagram.net watermark.',
     type: 'boolean',

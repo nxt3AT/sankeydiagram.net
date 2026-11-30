@@ -1,9 +1,10 @@
 import {Link} from '@tanstack/react-router';
+import {Citation} from '@/components/Citation';
 import {REPOSITORY_URL} from '@/lib/site';
 
 export function SiteFooter() {
   return (
-    <footer className='border-t px-4 py-8 text-center text-sm text-muted-foreground'>
+    <footer className='bg-card border-t px-4 py-8 text-center text-sm text-muted-foreground'>
       <p>
         <strong>Sankey Diagram Generator</strong> provided for free by{' '}
         <a href='https://jonasdoesthings.com/' className='underline'>
@@ -18,12 +19,9 @@ export function SiteFooter() {
           (cff citation metadata)
         </a>
       </p>
-      <p className='mt-2 font-mono text-xs'>
-        Lorenz, J. (2021). <cite>SankeyDiagram.net</cite> [Computer software]. Zenodo.{' '}
-        <a href='https://doi.org/10.5281/zenodo.22033733' className='underline'>
-          https://doi.org/10.5281/zenodo.22033733
-        </a>
-      </p>
+      <div className='mt-2 font-mono text-xs'>
+        <Citation />
+      </div>
       <p className='mt-2'>
         <Link to='/$' params={{_splat: 'privacypolicy'}} rel='nofollow' className='underline'>
           Privacy Policy

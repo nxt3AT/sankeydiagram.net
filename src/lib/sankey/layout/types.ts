@@ -28,6 +28,8 @@ export interface LayoutNode {
   x: number;
   y: number;
   height: number;
+  /** How far loops attached to the node stick out beyond its left and right edge. */
+  overhang: {left: number; right: number};
 }
 
 export interface LayoutLink {
@@ -43,6 +45,8 @@ export interface LayoutLink {
   via: Point[];
   /** Links against the flow direction run below the diagram instead; this is their centre line's y. */
   lane?: number;
+  /** For loops: how far their vertical runs are from the nodes; also the radius of their corners. */
+  reach?: number;
 }
 
 /** Result of the expensive layout; cheap to adapt to dragged nodes with `placeLayout`. */
@@ -64,8 +68,12 @@ export interface PlacedLink {
   /** Top of the link's slot on the source and target node. */
   sourceY: number;
   targetY: number;
-  /** SVG path data of the filled ribbon. */
+  /** Runs against the flow and is drawn as a stroke of `drawnWidth` along `path`, not as a filled ribbon. */
+  loop: boolean;
+  /** SVG path data of the filled ribbon, or of the centre line of a loop. */
   path: string;
+  /** Thickness the link is drawn with: at least a pixel, so that tiny flows stay visible. */
+  drawnWidth: number;
 }
 
 export interface SankeyGraph {

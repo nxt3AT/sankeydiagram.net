@@ -171,6 +171,16 @@ describe('[?]', () => {
     expect(values('a [?] b\nb [(1+2)] c')).toEqual([3, 3]);
   });
 
+  it('splits the need of a target evenly between several [?] flows and says so', () => {
+    const input = 'x [2] b\na [?] b\nc [?] b\nb [10] d';
+    expect(values(input)).toEqual([2, 4, 4, 10]);
+    expect(values('c [?] b\nx [2] b\na [?] b\nb [10] d')).toEqual([4, 2, 4, 10]);
+    expect(parseDiagram(input).issues).toEqual([
+      {line: 2, message: 'Several [?] flows enter "b", so its amount is split evenly'},
+      {line: 3, message: 'Several [?] flows enter "b", so its amount is split evenly'},
+    ]);
+  });
+
   it('terminates on cycles and reports them', () => {
     const {flows, issues} = parseDiagram('a [?] b\nb [?] a');
     expect(flows).toHaveLength(2);

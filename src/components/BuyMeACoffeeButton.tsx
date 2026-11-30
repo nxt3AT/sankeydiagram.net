@@ -1,21 +1,19 @@
+import {Coffee} from 'lucide-react';
 import {buttonVariants} from '@/components/ui/button';
 import {DONATION_URL} from '@/lib/site';
-import {cn} from '@/lib/utils.ts';
+import {cn} from '@/lib/utils';
 
 export function BuyMeACoffeeButton({className}: {className?: string}) {
   return (
     <a
-      className={cn(
-        buttonVariants({variant: 'default'}),
-        'font-bold bg-[#F1337F] hover:bg-[#F1337F]! hover:brightness-125 duration-300',
-        className,
-      )}
+      className={cn(buttonVariants({variant: 'outline'}), 'group/coffee', className)}
       href={DONATION_URL}
-      aria-label='Buy Me A Coffee'
-      target={'_blank'}
+      aria-label='Buy me a coffee'
+      target='_blank'
+      rel='noreferrer'
     >
-      <span className='sm:mr-2'>🍵</span>
-      <span className='hidden sm:inline'>Buy Me A Coffee</span>
+      <Coffee className='text-[#F1337F]' />
+      <span className='hidden md:inline'>Buy me a coffee</span>
     </a>
   );
 }

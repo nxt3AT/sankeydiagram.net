@@ -5,7 +5,7 @@ A webapp for generating Sankey Diagrams from a Plaintext-Syntax Input.
 ## Tech Stack
 
 - Tanstack Router / Tanstack Start (prerendered to static files, no server), React 19, TypeScript
-- D3.js for the actual charting
+- A custom SVG renderer for the charting (no charting library)
 - Tailwind CSS & ShadCN
 - Oxlint and Oxfmt
 
@@ -72,7 +72,7 @@ fruits [10] apples
 fruits [5] bananas
 ```
 
-- `[?]` is what the target still needs: the sum of the target's outgoing flows minus its other incoming flows, never negative.
+- `[?]` is what the target still needs: the sum of the target's outgoing flows minus its incoming flows with a fixed value, never negative. Several `[?]` flows into one target split that need evenly (independent of line order) and each gets an issue.
 - You can chain multiple "[?]" as long as there are some numeric values to sum-up in the end. Circular dependencies are an issue (and resolve to 0).
 
 ### Filling the remainder ([fill]-operator)
@@ -103,19 +103,37 @@ Frontmatter (validated in `content-collections.ts`, the build fails on mistakes)
 
 Write one `#` heading per page. A folder without an `index.mdx` gets a generated index page that lists its pages (ordered by `nav.order`, then title); an `index.mdx` replaces it and still lists its children.
 
-MDX components: `<SankeyExample input={`...`} settings={{...}} image="/images/..." alt="..." width height caption editLabel />` shows the input, an optional picture and an "Open in editor" link built with `buildShareUrl`; `<ColorTable />` and `<ColorCount />` render the CSS colours from `CSS3_NAMES_TO_HEX`. Put images in `public/images/` and give them `width`/`height`. Heading anchors are written explicitly (`<h2 id="custom-colors">`).
+MDX components: `<SankeyExample input={`...`} settings={{...}} alt="..." caption editLabel />` renders the diagram as a prerendered inline SVG (`StaticSankey`: always a 1200px-wide canvas with the aspect ratio of the `settings` canvas and font size 18, scrolling sideways below 720px so text stays legible on phones; `alt` is its accessible label), the input below it and an "Open in editor" link built with `buildShareUrl`; `<ColorTable />` and `<ColorCount />` render the CSS colours from `CSS3_NAMES_TO_HEX`. Do not add screenshots of diagrams, use `<SankeyExample />`. Heading anchors are written explicitly (`<h2 id="custom-colors">`).
 
 ## Rendering
 
-- Nodes are rendered as vertical lines with a label
-- Flows are rounded lines that connect nodes, their height is proportional to the value
-- Nodes and Flows are colored based on the selected color palette (see below), using the pure `paletteColor(paletteName, key)` function from `src/lib/sankey/palettes` (same key, same color); `colorKey(name, firstWordOnly)` picks the key
-- Node positions are auto-calculated but the user can manually move nodes by dragging them around
-- Manually moved nodes are persisted when re-rendering the diagram as long as the node still exists. Layout is two steps in `src/lib/sankey/layout`: `layoutSankey` (expensive: columns, ordering, sizes) and `placeLayout` (cheap: applies manual positions, restacks links, builds paths), so a drag frame only runs `placeLayout`
+Rendering is split so that the same code draws the editor preview, the prerendered how-to pages and the exports:
+
+- `src/lib/sankey/layout` (`layoutSankey` expensive: columns, ordering, sizes; `placeLayout` cheap: manual positions, restacked links, paths)
+- `src/lib/sankey/render/scene.ts`: `prepareScene(diagram, settings)` runs the layout plus colours and label texts (memoised in the editor on `layoutSettingKeys` only); `placeScene(prepared, settings, positions)` is the cheap per-drag-frame part and returns a plain-data `Scene` (nodes, links, gradients, label spots). Colours: `render/colors.ts`, label placement and collision nudging: `render/labels.ts`, themes and font: `render/theme.ts`, deterministic text width estimate (no canvas measuring, so server and client agree): `render/text.ts`
+- `SankeySvg` (`src/components/sankey`) draws a `Scene`, nothing else: no DOM access, no layout. `StaticSankey` is the non-interactive wrapper for content pages. `SankeyDiagram` is the editor stage: zoom/pan/pinch and node dragging (`use-stage.ts`, pointer events), hover/tap focus, `FlowTooltip`
+
+Look:
+
+- Nodes are crisp rounded bars. Every node gets its own colour from the palette in order of first appearance (so neighbours differ; with "colour by first word" the first word decides); node colour lines and explicit flow colours override (`assignNodeColors`)
+- Flows are filled ribbons leaving and entering nodes horizontally, stacked flush; their height is proportional to the value. Top and bottom edge are the same curve shifted by the width (`ribbonPath`), so sibling ribbons tile exactly at any steepness; steep ribbons only get a gentler curve. Flows scaling below 1px are drawn 1px thick (`drawnWidth`, layout stays proportional). Flows default to a gradient from the source to the target colour (gradients are shared per colour pair)
+- Flows against the flow direction (cycles) run as rounded loops (stroked centre line, `loopPath`) in lanes below the diagram. Shorter loops are nested inside longer ones, and the longer ones take the upper slot on both nodes so loops never cross. Flows skipping columns pass through reserved waypoints that follow a dragged end
+- Labels: name in semibold, value regular and muted, with a thin halo (`paint-order`) and an optional background pill. Labels wider than the room next to their node (the column gap, or at most 22% of the canvas beyond the diagram) wrap at word boundaries with the value on the last line (`wrapLabel`). Overlapping labels are nudged apart vertically (multi-line aware) and stay on the canvas; labels move clear of loops attached to their node. Text widths come from measured Geist advances (`render/text-metrics.ts`)
+- The canvas background is part of the SVG, so exports match the preview and do not depend on the site theme. On the dark canvas flows are drawn 40% stronger
+- Hovering (mouse) or tapping (touch) a node or flow dims everything not connected to it and shows a tooltip with `Source → Target`, the value and its share of the total and of the source
+
+Interaction:
+
+- Nodes are dragged by their bar or label (pointer events: mouse, touch, pen). They stay on the canvas and snap to the x of their column within 14px. Double-click / double-tap releases a node to automatic placement. Positions persist through `setNodePosition`; the "reset node positions" button clears them
+- The stage fits the canvas into the available space. Plain wheel and two-finger trackpad scroll pan; pinch (wheel with ctrl) and ctrl/cmd+wheel zoom towards the cursor; touch pinch zooms, dragging empty space pans, buttons zoom and fit. Zoom is a CSS transform on a wrapper, never on the `<svg>`, so exports are unaffected
+
+Exports (`src/lib/sankey/download.ts`) serialise a clean copy of the `<svg>`: `data-*` attributes, inline styles and classes (all interaction state) are removed and the Geist font is embedded, so SVG and PNG look like the preview anywhere. `exportAsPNG`/`copyPNG` render at canvas size times `scale`.
 
 ## Sankey Diagram Settings
 
-Settings are defined once in `src/lib/sankey/settings.ts` (key, URL id, group, type, default, bounds/options, label, help). Types, defaults, URL/storage validation (numbers clamped, enums by name or v1 index) and the Settings tab are all derived from it; this list is a summary. Settings, input and manual node positions persist to localStorage (`src/lib/sankey/editor-state.ts`); a share link in the URL wins over stored state.
+Settings are defined once in `src/lib/sankey/settings.ts` (key, URL id, group, type, default, bounds/options, label, help). Types, defaults, URL/storage validation (numbers clamped, enums by name or v1 index) and the Settings tab are all derived from it; this list is a summary. Settings, input and manual node positions persist to localStorage (`src/lib/sankey/editor-state.ts`, saved 300 ms after an edit and flushed on `pagehide`); a share link in the URL wins over stored state. A first visit on a portrait phone starts with a 1000x800 canvas, because 16:9 is unreadably small on a phone stage.
+
+A diagram that gets replaced (share link, loaded example, import, clear, anonymize) is kept as a single-slot `backup` (`replaceInput`, `restoreBackup`, `dismissBackup` in `src/lib/sankey-context.tsx`) when it holds something the user wrote. It is persisted separately, survives reloads until dismissed, and the editor offers "Undo" (a swap, so undoing is undoable) in `BackupNotice`.
 
 The following settings can be configured in the settings menu, grouped by category:
 
@@ -131,26 +149,29 @@ The following settings can be configured in the settings menu, grouped by catego
 
 **Flows:**
 
-- sankey-settings-colorscheme (enum, default: "default", options: default, accent, paired, set2, set3, cat10, pastel1, nested): Color scheme, palettes are plain color arrays in `const palettes` from `src/lib/sankey/palettes`. v1 links stored the palette as an index; `v1Order` in the setting definition keeps those links working
+- sankey-settings-colorscheme (enum, default: "default", options: default, classic, accent, paired, set2, set3, cat10, pastel1, nested): Color scheme, palettes are plain color arrays in `const palettes` from `src/lib/sankey/palettes`. `default` is the muted 11-colour palette made for v2 (checked for neighbour distinguishability and for white and dark canvases), `classic` is the v1 default. v1 links stored the palette as an index; `v1Order` in the setting definition keeps those links working (index 0 is `classic`)
+- sankey-settings-flow-color-mode (enum, default: "gradient", options: gradient, source, target): Flows blend from the source to the target node colour, or use just one of them. Explicit flow colours always win
 - sankey-settings-flow-opacity (integer, default: 50, min: 0, max: 100): Opacity of flow lines, 0 = transparent, 100 = opaque
 - sankey-settings-flow-color-based-on-first-word (boolean, default: false): If checked the all flows where the source starts with the same word have the same color instead of using the whole name for generating a flow color.
 
 **Nodes:**
 
-- sankey-settings-node-use-colors (boolean, default: true): If unchecked the nodes will be just black instead of colored
+- sankey-settings-node-use-colors (boolean, default: true): If unchecked the nodes will be drawn in the text colour of the canvas theme instead of colored; flows keep their colours
 - sankey-settings-node-width (integer, default: 10, min: 0): Width of the vertical node line / rect
 - sankey-settings-node-text-background-opacity (integer, default: 0, min: 0, max: 100): Opacity of the optional background rect behind the node label, 0 = transparent, 100 = opaque
-- sankey-settings-node-text-placement (enum, default: "inside", options: ["inside", "outside", "above"]): Placement of the node label relative to the node:
-  - if "inside" the label is placed inside the node; when a node is on the very left side of the canvas the label will be placed right of the node, when a node is on the very right side of the canvas the label will be placed left of the node, otherwise the label will be placed left of the node by default
-  - if "outside" the label is placed outside the node; when a node is on the very left side of the canvas the label will be placed left of the node, when a node is on the very right side of the canvas the label will be placed right of the node, otherwise the label will be placed on the center of the node by default
-  - if "above" the label is placed above the node with the same side-logic as "inside"
+- sankey-settings-node-text-placement (enum, default: "outside", options: ["inside", "outside", "above"]): Placement of the node label relative to the node (`labelSide` and `placeLabels` in `src/lib/sankey/render/labels.ts`). Every column keeps its labels to itself in the gap next to it, so labels of neighbouring columns never share a gap:
+  - "outside": labels of the first column sit left of their node and those of the last column right of it, beyond the diagram (the layout reserves the room); all other labels sit right of their node
+  - "inside": all labels sit right of their node, except the last column's, which sit left of it, so nothing is placed beyond the diagram
+  - "above": the label sits above its node, left-aligned in the first column, right-aligned in the last column and centred otherwise
 - sankey-settings-sort-nodes-by-linenumber (boolean, default: false): If checked nodes keep the order of their first appearance in each column; otherwise the layout minimises link crossings
+- sankey-settings-font-size (integer, default: 20, min: 0): Font size for the node labels and other text elements
 
-**Advanced:**
+**Canvas:**
 
+- sankey-settings-canvas-theme (enum, default: "light", options: light, dark): Background and text colours of the diagram, independent of the site theme
+- sankey-settings-transparent-background (boolean, default: false): Draw no background (PNG and SVG exports are transparent)
 - sankey-settings-canvas-width (integer, default: 1920, min: 0): Width of the canvas in pixels
 - sankey-settings-canvas-height (integer, default: 1080, min: 0): Height of the canvas in pixels
-- sankey-settings-font-size (integer, default: 20, min: 0): Font size for the node labels and other text elements
 - sankey-settings-disable-watermark (boolean, default: false): If checked the "SankeyDiagram.net" watermark rendered at the bottom-center of the canvas will be hidden
 
 **Debug:**
@@ -158,12 +179,20 @@ The following settings can be configured in the settings menu, grouped by catego
 - sankey-anonymize-data-button (button): On click the input data will be anonymized (`anonymize` in `src/lib/sankey/anonymize.ts`): node names are replaced with random strings of equal length, all values are multiplied with one random factor so it stays proportional, comments are dropped
 - Reset settings (button)
 
+## Editor UI
+
+- `src/routes/index.tsx`: the editor (`ClientOnly`, with the prerendered `EditorSkeleton` as fallback) followed by the prerendered `HomeContent` (h1, syntax, features, guide links) and `SiteFooter`. The first viewport is the tool only.
+- Layout (`EditorLayout`): below the header the editor fills `100dvh`. Where there is room (`split:` variant in `styles.css`: width >= 64rem, or landscape >= 40rem) the panel (25rem, collapsible) sits beside the stage. Otherwise the stage is pinned on top (`clamp(16rem, 38dvh, 26rem)`) and the panel below it, so the diagram stays visible while editing. The stage captures touch gestures, so on phones it must not fill the viewport.
+- Panel tabs: Input (`CodeEditor` textarea with line-number gutter, no wrapping; issues debounced 700 ms, click jumps to the line; `.txt` import by button or drop; example picker from `src/lib/sankey/examples.ts`; syntax cheat sheet), Settings (rendered generically from `settingDefinitions`: groups, switch/slider+number/select/text by type, palette swatches for enums that use `paletteNames`, per-setting reset, canvas presets), Export (PNG at 1x-3x, copy PNG, SVG, share link with length, text file; `ActionButton` shows progress, success and errors), About.
+- Theme: `ThemeToggle` stores `light | dark | auto` under `theme`; the no-flash script in `__root.tsx` applies it before paint. The TanStack devtools are loaded lazily in development only (`components/Devtools.tsx`).
+- Touch targets: `pointer-coarse:` variants raise buttons and menu items to 40-44px; text inputs are 16px below `md`.
+
 ## Sankey Diagram Exporting
 
 The user can export the diagram in the following formats:
 
-- PNG
-- SVG
+- PNG (`exportAsPNG(svg, scale = 1)`, `copyPNG(svg, scale = 1)` for the clipboard)
+- SVG (`exportAsSVG(svg)`)
 - Share Link (`buildShareUrl(input, settings?, nodePositions?)` in `src/lib/sankey/share-link.ts`, returns a root-relative url and is safe during prerendering; `readShareUrl(search)` reads it and every v1 link):
   - `?content=` the flow data compressed with lz-string `compressToBase64`, percent-encoded
   - the **non-default** settings as `&sankey-settings-<id>=value` pairs (enums by name, e.g. `&sankey-settings-hidezeros=false`)

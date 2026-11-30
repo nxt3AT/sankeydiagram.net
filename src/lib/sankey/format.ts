@@ -27,6 +27,16 @@ function numberFormat(
   return formatter;
 }
 
+/** `value` as a share of `total`, with the precision of the settings. */
+export function formatPercent(
+  value: number,
+  total: number,
+  settings: ValueFormatSettings,
+  locale: string,
+): string {
+  return numberFormat(locale, 'percent', settings).format(total > 0 ? value / total : 0);
+}
+
 /**
  * Formats a node or flow value for display. Percentages are shares of `total`
  * (see `diagramTotal`) and use the same precision as absolute values.
@@ -39,7 +49,7 @@ export function formatValue(
 ): string {
   if (settings.hideNumbers) return '';
   const absolute = `${settings.prefix}${numberFormat(locale, 'decimal', settings).format(value)}${settings.suffix}`;
-  const percent = numberFormat(locale, 'percent', settings).format(total > 0 ? value / total : 0);
+  const percent = formatPercent(value, total, settings, locale);
   if (settings.valueMode === 'percent') return percent;
   return settings.valueMode === 'both' ? `${absolute} (${percent})` : absolute;
 }

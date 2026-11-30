@@ -14,10 +14,6 @@ const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
-  ssr: {
-    noExternal: ['lz-string'],
-    optimizeDeps: {include: ['lz-string']},
-  },
   plugins: [
     devtools(),
     contentCollections(),

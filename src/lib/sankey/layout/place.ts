@@ -1,5 +1,4 @@
-import type {LayerEdge, LayerGraph, LayerNode} from '@/lib/sankey/layout/graph';
-import {loopReach} from '@/lib/sankey/layout/path';
+import type {LayerEdge, LayerGraph, LayerLink, LayerNode} from '@/lib/sankey/layout/graph';
 import type {LayoutLink, LayoutNode, LayoutOptions, SankeyLayout} from '@/lib/sankey/layout/types';
 
 /** Gaps next to dummy nodes of long links are this fraction of the gap between real nodes. */
@@ -7,6 +6,8 @@ const DUMMY_GAP = 0.35;
 /** Columns never spend more than this share of the height on gaps. */
 const MAX_GAP_SHARE = 0.5;
 const LANE_GAP = 6;
+/** Space between a loop's innermost corner and its node. */
+const LOOP_CLEARANCE = 8;
 const RELAX_ITERATIONS = 24;
 
 /** Turns an ordered layer graph into pixel positions: one scale for nodes and links, relaxed y positions. */
@@ -33,10 +34,37 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
   const laneStart = top + height - backValue * scale - laneGaps;
   arrange(columns, scale, gap, top, laneStart - top);
 
-  const maxBackWidth = Math.max(0, ...backLinks.map((link) => link.flow.value * scale));
-  const margin = backLinks.length > 0 ? loopReach(maxBackWidth) + maxBackWidth / 2 : 0;
-  const left = padding.left + margin;
-  const span = Math.max(0, options.width - padding.left - padding.right - 2 * margin - nodeWidth);
+  const loops = new Map<LayerLink, {lane: number; reach: number}>();
+  let laneY = laneStart + laneGap;
+  let reach = LOOP_CLEARANCE;
+  const nodeOverhang = graph.nodes.map(() => ({left: 0, right: 0}));
+  for (const link of backLinks.toSorted((a, b) => loopSpan(a) - loopSpan(b))) {
+    const width = link.flow.value * scale;
+    reach += width / 2;
+    loops.set(link, {lane: laneY + width / 2, reach});
+    const source = nodeOverhang[link.source.id];
+    const target = nodeOverhang[link.target.id];
+    source.right = Math.max(source.right, reach + width / 2);
+    target.left = Math.max(target.left, reach + width / 2);
+    laneY += width + laneGap;
+    reach += width / 2 + laneGap;
+  }
+
+  const columnOf = (id: number) => graph.nodes[id].column;
+  const sideMargin = (edge: 'left' | 'right') =>
+    Math.max(
+      0,
+      ...nodeOverhang
+        .filter((_, id) => columnOf(id) === (edge === 'left' ? 0 : columns.length - 1))
+        .map((o) => o[edge]),
+    );
+  const marginLeft = sideMargin('left');
+  const marginRight = sideMargin('right');
+  const left = padding.left + marginLeft;
+  const span = Math.max(
+    0,
+    options.width - padding.left - padding.right - marginLeft - marginRight - nodeWidth,
+  );
   const columnX = (column: number) =>
     left + (columns.length > 1 ? (span * column) / (columns.length - 1) : 0);
 
@@ -50,9 +78,9 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
     x: columnX(node.column),
     y: node.y,
     height: node.size * scale,
+    overhang: nodeOverhang[node.id],
   }));
 
-  let laneY = laneStart + laneGap;
   const layoutLinks = links.map((link): LayoutLink => {
     const width = link.flow.value * scale;
     const layoutLink: LayoutLink = {
@@ -67,15 +95,16 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
         y: dummy.y + (dummy.size * scale) / 2,
       })),
     };
-    if (link.back) {
-      layoutLink.lane = laneY + width / 2;
-      laneY += width + laneGap;
-    }
+    const loop = loops.get(link);
+    if (loop) Object.assign(layoutLink, loop);
     return layoutLink;
   });
 
   return {nodes, links: layoutLinks, nodeWidth};
 }
+
+/** Loops reaching over fewer columns get the lane closest to the nodes, so nested loops do not cross. */
+const loopSpan = (link: LayerLink) => link.source.column - link.target.column;
 
 function gapWeight(a: LayerNode, b: LayerNode): number {
   return a.id >= 0 && b.id >= 0 ? 1 : DUMMY_GAP;

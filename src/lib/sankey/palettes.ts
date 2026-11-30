@@ -1,5 +1,18 @@
 export const palettes = {
   default: [
+    '#4f7cd9',
+    '#ee8a4a',
+    '#2fae98',
+    '#8a6fd1',
+    '#d4a024',
+    '#d9608a',
+    '#5fae4f',
+    '#38a3d8',
+    '#d9534f',
+    '#b954b8',
+    '#8fa82e',
+  ],
+  classic: [
     '#17becf',
     '#1f77b4',
     '#ff7f0e',
@@ -105,24 +118,10 @@ export type PaletteName = keyof typeof palettes;
 
 export const paletteNames = Object.keys(palettes) as PaletteName[];
 
-/** cyrb53 string hash; spreads similar names far apart, unlike a plain polynomial hash. */
-function hash(text: string): number {
-  let h1 = 0xdeadbeef;
-  let h2 = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ code, 2654435761);
-    h2 = Math.imul(h2 ^ code, 1597334677);
-  }
-  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
-  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
-  return 4294967296 * (2097151 & h2) + (h1 >>> 0);
-}
-
-/** Pure: the same key always maps to the same colour of a palette. */
-export function paletteColor(palette: PaletteName, key: string): string {
+/** The colour at `index` of a palette, starting over after its last colour. */
+export function paletteColor(palette: PaletteName, index: number): string {
   const colors = palettes[palette];
-  return colors[hash(key) % colors.length];
+  return colors[index % colors.length];
 }
 
 /** The word a name is coloured by when "colour by first word" is enabled, else the whole name. */
