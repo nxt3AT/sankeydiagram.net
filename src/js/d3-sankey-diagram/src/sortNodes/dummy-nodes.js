@@ -2,29 +2,38 @@ export function addDummyNodes (G) {
   // Add edges & dummy nodes
   if (typeof G.graph() !== 'object') G.setGraph({})
   G.graph().dummyChains = []
-  G.edges().forEach(e => normaliseEdge(G, e))
+  const chainsByEndpoints = new Map()
+  G.edges().forEach(e => normaliseEdge(G, e, chainsByEndpoints))
 }
 
 // based on https://github.com/cpettitt/dagre/blob/master/lib/normalize.js
-function normaliseEdge (G, e) {
+function normaliseEdge (G, e, chainsByEndpoints) {
   const edge = G.edge(e)
   const dummies = dummyNodes(G.node(e.v), G.node(e.w))
   if (dummies.length === 0) return
 
   G.removeEdge(e)
 
-  let v = e.v
-  dummies.forEach((dummy, i) => {
-    const id = `__${e.v}_${e.w}_${i}`
-    if (!G.hasNode(id)) {
+  // Parallel links share a chain. Other node pairs can produce the same ID stem.
+  const key = JSON.stringify([e.v, e.w])
+  let chain = chainsByEndpoints.get(key)
+  if (!chain) {
+    chain = dummies.map((dummy, i) => {
+      let id = `__${e.v}_${e.w}_${i}`
+      while (G.hasNode(id)) id += '_'
       dummy.dummy = 'edge'
       G.setNode(id, dummy)
-      if (i === 0) {
-        G.graph().dummyChains.push(id)
-      }
-    }
-    addDummyEdge(v, (v = id))
-  })
+      return id
+    })
+    chainsByEndpoints.set(key, chain)
+    G.graph().dummyChains.push(chain[0])
+  }
+
+  let v = e.v
+  for (const id of chain) {
+    addDummyEdge(v, id)
+    v = id
+  }
   addDummyEdge(v, e.w)
 
   function addDummyEdge (v, w) {
