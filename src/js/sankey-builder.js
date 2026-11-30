@@ -243,7 +243,10 @@ function parseInputToSankey(input) {
       layout.sortNodes(function(G /** @param {Graph} G */) {
         const nodes = G.nodes();
         nodes.forEach((u) => {
-          G.node(u).depth = G.node(u).data.lineNumber;
+          // dummy nodes (added for links skipping columns) have no data; use their link's source node
+          let v = u;
+          while (!G.node(v).data) v = G.predecessors(v)[0];
+          G.node(u).depth = G.node(v).data.lineNumber;
         })
       });
     } else {
