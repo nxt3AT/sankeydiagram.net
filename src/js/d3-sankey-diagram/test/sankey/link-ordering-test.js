@@ -94,6 +94,21 @@ tape('orderLinks() sorts links with numeric types', test => {
   test.end()
 })
 
+tape('orderLinks() sorts numbered string types numerically', test => {
+  //
+  //  0 --|
+  //  1 --|2 -- 3
+  //
+  const graph = exampleTypes(['link:10', 'link:2'])
+
+  prepareNodePorts(graph)
+  orderLinks(graph)
+  test.deepEqual(incoming(graph.node('2')),
+                 ['0/link:2', '0/link:10', '1/link:2', '1/link:10'], 'types not aligned')
+
+  test.end()
+})
+
 tape('orderLinks() puts self-loops at the bottom', test => {
   const graph = new Graph({ directed: true, multigraph: true })
   graph.setNode('0', {x0: 0, x1: 1, y: 0})

@@ -35,7 +35,7 @@ function compareDirection (G, node, head = true) {
       if (typeof a.name === 'number' && typeof b.name === 'number') {
         return a.name - b.name
       } else if (typeof a.name === 'string' && typeof b.name === 'string') {
-        return a.name.localeCompare(b.name)
+        return a.name.localeCompare(b.name, undefined, { numeric: true })
       } else {
         return 0
       }
