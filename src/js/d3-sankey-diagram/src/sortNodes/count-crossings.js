@@ -43,8 +43,9 @@ export function countBetweenCrossings (G, orderA, orderB) {
   // Lexicographically sorted connections, counting each node pair once.
   let southSeq = []
   north.forEach(u => {
+    const neighbours = new Set(G.neighbors(u))
     south.forEach((v, j) => {
-      if (G.nodeEdges(u, v).length > 0) southSeq.push(j)
+      if (neighbours.has(v)) southSeq.push(j)
     })
   })
 
