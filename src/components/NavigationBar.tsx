@@ -1,6 +1,6 @@
-import {useRef} from 'react';
+import {useRef, useState} from 'react';
 import type {ReactElement, ReactNode} from 'react';
-import {Link} from '@tanstack/react-router';
+import {Link, useLocation} from '@tanstack/react-router';
 import {
   ArrowRight,
   ArrowUpRight,
@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type {DropdownMenuActions} from '@/components/ui/dropdown-menu';
 import {navMenus} from '@/content/pages';
-import type {NavMenu} from '@/content/pages';
+import type {NavItem, NavMenu} from '@/content/pages';
 import {AUTHOR, CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
 import {cn} from '@/lib/utils';
 
@@ -128,8 +128,8 @@ function AboutLinks({compact}: {compact?: boolean}) {
   });
 }
 
-function SectionRows({menu, compact}: {menu: NavMenu; compact?: boolean}) {
-  return menu.items.map((item) => (
+function SectionRows({items, compact}: {items: NavItem[]; compact?: boolean}) {
+  return items.map((item) => (
     <MenuRow
       key={item.path}
       render={sectionLink(item.path)}
@@ -183,7 +183,7 @@ function SectionMenu({menu}: {menu: NavMenu}) {
         <ChevronDown className='text-muted-foreground' />
       </DropdownMenuTrigger>
       <DropdownMenuContent className={cn('w-96', MENU_BOX)}>
-        <SectionRows menu={menu} />
+        <SectionRows items={menu.items} />
         <DropdownMenuSeparator />
         <DropdownMenuItem
           render={sectionLink(menu.path)}
@@ -211,9 +211,54 @@ function AboutMenu() {
   );
 }
 
+/** How many pages of a section the collapsed menu lists before "Show more". */
+const COLLAPSED_ROWS = 3;
+
+/**
+ * A section of the collapsed menu: a heading row that leads to its index, its first pages and the
+ * rest behind "Show more". It renders only while the menu is open, so every opening starts
+ * collapsed, unless the page one is on would be hidden.
+ */
+function CollapsedSection({menu}: {menu: NavMenu}) {
+  const pathname = useLocation({select: (location) => location.pathname});
+  const more = menu.items.slice(COLLAPSED_ROWS);
+  const [expanded, setExpanded] = useState(() => more.some((item) => item.path === pathname));
+  return (
+    <DropdownMenuGroup aria-label={menu.label}>
+      <DropdownMenuItem
+        render={sectionLink(menu.path)}
+        className='cursor-pointer justify-between px-2.5 py-2 font-semibold'
+      >
+        {menu.label}
+        <span className='text-muted-foreground! flex items-center gap-1 text-xs font-normal'>
+          Show all
+          <ArrowRight className='size-3.5' />
+        </span>
+      </DropdownMenuItem>
+      <div className='ml-2.5 border-l pl-1'>
+        <SectionRows items={expanded ? menu.items : menu.items.slice(0, COLLAPSED_ROWS)} compact />
+        {more.length > 0 && (
+          <DropdownMenuItem
+            closeOnClick={false}
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+            className='text-muted-foreground cursor-pointer gap-1 px-2.5 py-2 text-xs'
+          >
+            {expanded ? 'Show less' : 'Show more'}
+            <ChevronDown
+              className={cn('size-3.5 transition-transform', expanded && 'rotate-180')}
+            />
+          </DropdownMenuItem>
+        )}
+      </div>
+      <DropdownMenuSeparator />
+    </DropdownMenuGroup>
+  );
+}
+
 /**
  * All destinations in one menu as wide as the screen, for widths where the three menus do not fit
- * next to the logo. A section is a heading row that leads to its index, with its pages below.
+ * next to the logo.
  */
 function CollapsedMenu() {
   return (
@@ -225,22 +270,7 @@ function CollapsedMenu() {
       </DropdownMenuTrigger>
       <DropdownMenuContent collisionPadding={12} className={cn('w-screen', MENU_BOX)}>
         {navMenus.map((menu) => (
-          <DropdownMenuGroup key={menu.path} aria-label={menu.label}>
-            <DropdownMenuItem
-              render={sectionLink(menu.path)}
-              className='cursor-pointer justify-between px-2.5 py-2 font-semibold'
-            >
-              {menu.label}
-              <span className='text-muted-foreground! flex items-center gap-1 text-xs font-normal'>
-                Show all
-                <ArrowRight className='size-3.5' />
-              </span>
-            </DropdownMenuItem>
-            <div className='ml-2.5 border-l pl-1'>
-              <SectionRows menu={menu} compact />
-            </div>
-            <DropdownMenuSeparator />
-          </DropdownMenuGroup>
+          <CollapsedSection key={menu.path} menu={menu} />
         ))}
         <DropdownMenuGroup>
           <DropdownMenuLabel className='text-foreground px-2.5 py-2 text-sm font-semibold'>

@@ -129,15 +129,13 @@ describe('navMenus', () => {
     }
   });
 
-  it('lists every guide shown on the home page', () => {
-    const guides = page('/how-to')
-      .children.filter((child) => !child.noindex)
-      .map((child) => child.path);
-    expect(
-      menuAt('/how-to')
-        .items.map((item) => item.path)
-        .toSorted(),
-    ).toEqual(guides.toSorted());
+  it('lists the guides that have a `nav` entry, the section index lists the others too', () => {
+    const guides = page('/how-to').children;
+    expect(menuAt('/how-to').items.map((item) => item.path)).toEqual(
+      guides.filter((guide) => guide.nav).map((guide) => guide.path),
+    );
+    expect(guides.map((guide) => guide.path)).toContain('/how-to/css-color-names-list-hex-code');
+    expect(page('/how-to/css-color-names-list-hex-code').nav).toBeUndefined();
   });
 
   it('lists the newest pages of a `sort: newest` section, drafts included, without nav entries', () => {
