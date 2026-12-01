@@ -6,6 +6,8 @@ export type Amount =
 
 const TOKEN = /\s+|\d+\.?\d*|\.\d+|[-+*/()]/g;
 const MAX_EXPRESSION_LENGTH = 500;
+/** Beyond this doubles lose exact integers, and a few huge flows would sum up to Infinity. */
+const MAX_AMOUNT = 1e15;
 
 /** Evaluates `+ - * /`, unary signs and parentheses. NaN when malformed, ±Infinity on division by zero. */
 export function evaluateExpression(source: string): number {
@@ -80,16 +82,24 @@ export function parseAmount(raw: string): Amount {
   if (text.startsWith('(') && text.endsWith(')')) {
     const value = evaluateExpression(text);
     return Number.isFinite(value)
-      ? {type: 'number', value}
+      ? withinLimit(value, shown)
       : error(`Invalid math expression "${shown}" (check the parentheses and division by zero)`);
   }
 
   const value = parseNumber(text);
-  if (Number.isFinite(value)) return {type: 'number', value};
+  if (!Number.isNaN(value)) return withinLimit(value, shown);
   if (/^[\d.+\-*/()\s]+$/.test(text) && Number.isFinite(evaluateExpression(text))) {
     return error(`Math must be wrapped in parentheses: write [(${shown})]`);
   }
   return error(`Cannot read the amount "${shown}": use a number, [(math)], [?] or [fill]`);
+}
+
+function withinLimit(value: number, shown: string): Amount {
+  return value > MAX_AMOUNT
+    ? error(
+        `The amount "${shown}" is too large (the maximum is ${MAX_AMOUNT.toLocaleString('en-US')})`,
+      )
+    : {type: 'number', value};
 }
 
 function error(message: string): Amount {

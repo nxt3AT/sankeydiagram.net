@@ -10,6 +10,9 @@ import {
 } from '@/lib/sankey/settings';
 import type {SankeySettings} from '@/lib/sankey/settings';
 
+/** Largest diagram text, imported from a file or opened from a share link (a short link can unpack to megabytes). */
+export const MAX_IMPORT_KB = 500;
+
 const POSITIONS_PARAM = 'sankey-node-positions';
 
 export interface SharedDiagram {
@@ -69,8 +72,8 @@ export function readShareUrl(search: string): SharedDiagram | undefined {
   const content = params.get('content');
   if (content === undefined) return undefined;
   // Base64 never contains spaces, so one that survived decoding was a `+` turned into a space.
-  const input = LZString.decompressFromBase64(decode(content).replace(/ /g, '+'));
-  if (input === null) return undefined;
+  const input = unpack(decode(content).replace(/ /g, '+'));
+  if (input === undefined) return undefined;
 
   const settings: Partial<SankeySettings> = {};
   for (const key of settingKeys) {
@@ -82,6 +85,18 @@ export function readShareUrl(search: string): SharedDiagram | undefined {
 
   const packed = params.get(POSITIONS_PARAM);
   return {input, settings, nodePositions: sanitizePositions(readPositions(packed))};
+}
+
+/** Undefined for anything that is not readable or over the size limit. */
+function unpack(base64: string): string | undefined {
+  try {
+    const text = LZString.decompressFromBase64(base64);
+    if (text === null || text.length > MAX_IMPORT_KB * 1000) return undefined;
+    // Garbage can decode to '' as well, only the real encoding of an empty diagram counts.
+    return text === '' && base64 !== LZString.compressToBase64('') ? undefined : text;
+  } catch {
+    return undefined;
+  }
 }
 
 function readPositions(packed: string | undefined): unknown {

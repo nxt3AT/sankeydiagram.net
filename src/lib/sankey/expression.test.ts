@@ -88,3 +88,15 @@ describe('parseAmount', () => {
     });
   });
 });
+
+describe('absurd magnitudes', () => {
+  it('rejects amounts above 1e15, also as math results', () => {
+    expect(parseAmount('1000000000000000')).toEqual({type: 'number', value: 1e15});
+    for (const raw of ['1000000000000001', '1' + '0'.repeat(400), '(1000000*1000000000*10)']) {
+      expect(parseAmount(raw)).toMatchObject({
+        type: 'error',
+        message: expect.stringContaining('too large'),
+      });
+    }
+  });
+});

@@ -89,3 +89,10 @@ describe('diagramTotal', () => {
     expect(total('')).toBe(0);
   });
 });
+
+describe('negative zero', () => {
+  it('is printed as 0', () => {
+    const settings = {...defaultSettings, valueMode: 'both'} as const;
+    expect(formatValue(-0, settings, 10)).toBe('0 (0%)');
+  });
+});

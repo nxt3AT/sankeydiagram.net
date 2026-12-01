@@ -9,6 +9,9 @@ export type ValueFormatSettings = Pick<
 /** Output is always formatted as `en-US`, so a diagram looks the same for everyone and in exports. */
 const LOCALE = 'en-US';
 
+/** Intl prints -0 as "-0". */
+const unsigned = (value: number) => value + 0;
+
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function numberFormat(
@@ -31,7 +34,7 @@ function numberFormat(
 
 /** `value` as a share of `total`, with the precision of the settings. */
 export function formatPercent(value: number, total: number, settings: ValueFormatSettings): string {
-  return numberFormat('percent', settings).format(total > 0 ? value / total : 0);
+  return numberFormat('percent', settings).format(total > 0 ? unsigned(value / total) : 0);
 }
 
 /**
@@ -40,7 +43,7 @@ export function formatPercent(value: number, total: number, settings: ValueForma
  */
 export function formatValue(value: number, settings: ValueFormatSettings, total: number): string {
   if (settings.hideNumbers) return '';
-  const absolute = `${settings.prefix}${numberFormat('decimal', settings).format(value)}${settings.suffix}`;
+  const absolute = `${settings.prefix}${numberFormat('decimal', settings).format(unsigned(value))}${settings.suffix}`;
   const percent = formatPercent(value, total, settings);
   if (settings.valueMode === 'percent') return percent;
   return settings.valueMode === 'both' ? `${absolute} (${percent})` : absolute;

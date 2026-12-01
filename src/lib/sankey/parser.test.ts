@@ -364,3 +364,165 @@ describe('issues', () => {
     }
   });
 });
+
+describe('currency symbols', () => {
+  it.each(['$', '€', '£', '₽', '¥'])('ignores a leading %s', (symbol) => {
+    expect(values(`a [${symbol}1,500.50] b\nb [ ${symbol} 2] c`)).toEqual([1500.5, 2]);
+  });
+});
+
+describe('absurd amounts', () => {
+  it('reports amounts above 1e15 instead of summing up to Infinity', () => {
+    const {flows, issues} = parseDiagram(
+      'a [1e308] b\na [(10*1000000000000000)] b\nx [1000000000000000] y',
+    );
+    expect(flows.map((flow) => flow.line)).toEqual([3]);
+    expect(issues.map((issue) => issue.line)).toEqual([1, 2]);
+    expect(issues[1].message).toContain('too large');
+    expect(values('a [' + '9'.repeat(400) + '] b')).toEqual([]);
+  });
+});
+
+describe('control characters', () => {
+  it('are stripped from names', () => {
+    const {flows} = parseDiagram('a\u0000b [1] c\u0007\nd\u007f [2] e\tf');
+    expect(flows.map(({source, target}) => [source, target])).toEqual([
+      ['ab', 'c'],
+      ['d', 'e\tf'],
+    ]);
+  });
+});
+
+const fast = (input: string) => {
+  const start = performance.now();
+  parseDiagram(input);
+  return performance.now() - start;
+};
+
+const circular = (input: string) =>
+  parseDiagram(input).issues.filter((issue) => issue.message.includes('Circular'));
+
+const resolved = (order: string[]) =>
+  parseDiagram(order.join('\n'))
+    .flows.map((flow) => `${flow.source}>${flow.target}=${flow.value}`)
+    .toSorted();
+
+describe('long lines', () => {
+  it.each([
+    ['spaces', 'a' + ' '.repeat(100000) + 'b'],
+    ['tabs', 'a' + '\t'.repeat(30000) + 'b'],
+    ['open brackets', '['.repeat(20000)],
+    ['close brackets before an open one', ']'.repeat(20000) + '['],
+    ['unclosed amounts', '[1 '.repeat(20000)],
+    ['unclosed colors', 'a [1] b' + ' [x'.repeat(20000)],
+    ['padded amount', 'a [1' + ' '.repeat(100000) + 'x'],
+    ['padded target', 'a [1] b' + ' '.repeat(100000) + 'x'],
+    ['nested parentheses', 'a [' + '('.repeat(50000) + '] b'],
+    ['flows', 'a [1] b '.repeat(20000)],
+  ])('stay fast: %s', (_, input) => {
+    expect(fast(input)).toBeLessThan(200);
+  });
+
+  it('reads brackets inside names as before', () => {
+    const {flows, nodeColors} = parseDiagram(
+      'a [1] b [2] c [red]\nlist [x] [3] end [blue]\nn [green]',
+    );
+    expect(flows.map(({source, target}) => [source, target])).toEqual([
+      ['a [1] b', 'c'],
+      ['list [x]', 'end'],
+    ]);
+    expect(nodeColors.get('n')).toBe('#008000');
+  });
+
+  it('reads a color behind a target that starts with a bracket, and no color from empty brackets', () => {
+    const {flows, issues} = parseDiagram('a [1] [x [red]\na [1] b []');
+    expect(flows.map(({target, color}) => [target, color])).toEqual([
+      ['[x', '#ff0000'],
+      ['b []', undefined],
+    ]);
+    expect(issues).toEqual([]);
+  });
+});
+
+describe('many [?] flows', () => {
+  it('into one target resolve in linear time', () => {
+    const start = performance.now();
+    const {flows} = parseDiagram('s [?] h\n'.repeat(20000) + 'h [5] z');
+    expect(performance.now() - start).toBeLessThan(500);
+    expect(flows[0].value).toBe(5 / 20000);
+  });
+
+  it('chain of any length without overflowing the stack', () => {
+    const lines = Array.from({length: 20000}, (_, i) => `n${i} [?] n${i + 1}`);
+    const {flows, issues} = parseDiagram([...lines, 'n20000 [5] z'].join('\n'));
+    expect(issues).toEqual([]);
+    expect(flows.every((flow) => flow.value === 5)).toBe(true);
+  });
+
+  it('fill chains do not overflow the stack either', () => {
+    const lines = Array.from({length: 20000}, (_, i) => `n${i} [fill] n${i + 1}`);
+    expect(() => parseDiagram(['s [5] n0', ...lines].join('\n'))).not.toThrow();
+  });
+});
+
+describe('circular dependencies', () => {
+  const lines = [
+    'n0 [6] n3',
+    'n1 [?] n2',
+    'n3 [?] n0',
+    'n0 [fill] n3',
+    'n3 [fill] n0',
+    'n3 [3] n2',
+  ];
+  it('resolve to 0 whatever the line order', () => {
+    expect(values(lines.join('\n'))).toEqual([6, 0, 0, 0, 0, 3]);
+    expect(values(lines.toReversed().join('\n'))).toEqual([3, 0, 0, 0, 0, 6]);
+    expect(circular(lines.join('\n')).map((issue) => issue.line)).toEqual([3, 4, 5]);
+  });
+
+  it('covers every [?] into a target of the cycle, and leaves flows that merely depend on it at 0', () => {
+    const input = 'a [?] b\nb [?] a\nc [?] a\nx [?] c';
+    expect(values(input)).toEqual([0, 0, 0, 0]);
+    expect(circular(input).map((issue) => issue.line)).toEqual([1, 2, 3]);
+  });
+
+  it('does not claim a target in a cycle needs nothing', () => {
+    const input = 'c [?] b\nb [10] c\nb [?] a\na [?] b';
+    expect(circular(input).map((issue) => issue.line)).toEqual([1, 3, 4]);
+    expect(messages(input).some((message) => message.includes('needs nothing'))).toBe(false);
+  });
+
+  it('give the same values for every order of the lines', () => {
+    let seed = 7;
+    const random = (limit: number) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return (seed >>> 8) % limit;
+    };
+    const shuffled = (items: string[]) =>
+      items
+        .map((item) => [random(1e9), item] as const)
+        .toSorted((a, b) => a[0] - b[0])
+        .map(([, item]) => item);
+    const nodes = ['a', 'b', 'c', 'd'];
+
+    for (let round = 0; round < 300; round++) {
+      const fillSources = new Set<string>();
+      const graph: string[] = [];
+      for (let i = 0, count = 3 + random(6); i < count; i++) {
+        const source = nodes[random(4)];
+        const target = nodes[(nodes.indexOf(source) + 1 + random(3)) % 4];
+        const kind = random(3);
+        if (kind === 0 && !fillSources.has(source)) {
+          fillSources.add(source);
+          graph.push(`${source} [fill] ${target}`);
+        } else {
+          graph.push(`${source} [${kind === 1 ? '?' : 1 + random(9)}] ${target}`);
+        }
+      }
+      const expected = resolved(graph);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        expect(resolved(shuffled(graph)), graph.join(' | ')).toEqual(expected);
+      }
+    }
+  });
+});

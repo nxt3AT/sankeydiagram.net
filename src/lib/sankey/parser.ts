@@ -83,15 +83,17 @@ export function parseDiagram(input: string): ParsedDiagram {
   }
 
   const {values, circular, sharedTarget} = resolveAmounts(drafts);
-  const circularFlows = new Set(circular);
   for (const index of circular) {
     issues.push({line: drafts[index].line, message: 'Circular [?] / [fill] dependency'});
   }
 
   const sources = new Set(drafts.map((draft) => draft.source));
   const targets = new Set(drafts.map((draft) => draft.target));
+  const sourcesWithFlow = new Set(
+    drafts.filter((_, index) => values[index] > 0).map((draft) => draft.source),
+  );
   drafts.forEach(({amount, source, target, line}, index) => {
-    if (typeof amount === 'number' || circularFlows.has(index)) return;
+    if (typeof amount === 'number' || circular.has(index)) return;
     const name = amount === 'auto' ? target : source;
     if (amount === 'auto' && !sources.has(target)) {
       issues.push({line, message: `[?] found no flows leaving "${target}"`});
@@ -99,9 +101,7 @@ export function parseDiagram(input: string): ParsedDiagram {
       issues.push({line, message: `[fill] found no flows entering "${source}"`});
     } else if (values[index] === 0) {
       const operator = amount === 'auto' ? '?' : 'fill';
-      const leavesNothing = drafts.every(
-        (draft, other) => draft.source !== target || values[other] === 0,
-      );
+      const leavesNothing = !sourcesWithFlow.has(target);
       const reason =
         amount === 'fill'
           ? `"${name}" has nothing left`
@@ -109,7 +109,7 @@ export function parseDiagram(input: string): ParsedDiagram {
             ? `the flows leaving "${name}" add up to 0`
             : `"${name}" needs nothing more`;
       issues.push({line, message: `[${operator}] is 0: ${reason}`});
-    } else if (sharedTarget.includes(index)) {
+    } else if (sharedTarget.has(index)) {
       issues.push({
         line,
         message: `Several [?] flows enter "${target}", so its amount is split evenly`,

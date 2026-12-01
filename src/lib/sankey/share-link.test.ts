@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {compressToBase64} from 'lz-string';
-import {buildShareUrl, readShareUrl} from '@/lib/sankey/share-link';
+import {MAX_IMPORT_KB, buildShareUrl, readShareUrl} from '@/lib/sankey/share-link';
 import {parseDiagram} from '@/lib/sankey/parser';
 import {v1ShareLinks} from '@/lib/sankey/v1-links.fixture';
 
@@ -182,5 +182,22 @@ describe('unreadable links', () => {
   it('ignores damaged position data', () => {
     const content = encodeURIComponent(compressToBase64('a [1] b'));
     expect(read(`?content=${content}&sankey-node-positions=%%%garbage`).nodePositions).toEqual({});
+  });
+});
+
+describe('unreadable content', () => {
+  it('returns undefined instead of throwing when the decompressor does', () => {
+    expect(() => readShareUrl('content=yaU4uk214f3Bw9UvR3Qc')).not.toThrow();
+    expect(readShareUrl('content=yaU4uk214f3Bw9UvR3Qc')).toBeUndefined();
+  });
+
+  it('treats content that decodes to nothing as unreadable', () => {
+    expect(readShareUrl('content=abc')).toBeUndefined();
+  });
+
+  it('refuses content that unpacks beyond the import limit', () => {
+    const huge = buildShareUrl('a [1] b\n'.repeat(MAX_IMPORT_KB * 150));
+    expect(huge.length).toBeLessThan(20_000);
+    expect(readShareUrl(huge.slice(2))).toBeUndefined();
   });
 });
