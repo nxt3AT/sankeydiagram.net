@@ -375,6 +375,37 @@ tape('sankey() fits a thick backward flow within the layout width', test => {
   test.end()
 })
 
+tape('sankey() gives parallel backward flows a shared boundary at both turns', test => {
+  for (const width of [1860, 320]) {
+    const graph = {
+      nodes: [{ id: 'A' }, { id: 'B' }],
+      links: [
+        { id: 'forward', source: 'A', target: 'B', value: 5 },
+        { id: 'first', source: 'B', target: 'A', value: 2 },
+        { id: 'second', source: 'B', target: 'A', value: 1 },
+        { id: 'third', source: 'B', target: 'A', value: 3 }
+      ]
+    }
+
+    sankey().size([width, 1080])(graph)
+
+    const segments = graph.links.slice(1).map(link => sankeyLink()(link).split('Z').map(pathCoordinates))
+    for (const [index, side] of [[0, 'right'], [2, 'left']]) {
+      const bends = segments.map(link => link[index])
+      const round = points => points.map(point => point.map(coordinate => Number(coordinate.toFixed(8))))
+      for (let i = 0; i < bends.length - 1; i++) {
+        const outer = bends[i]
+        const inner = bends[i + 1]
+        test.deepEqual(round(outer.slice(4).reverse()), round(inner.slice(0, 4)),
+                       `ribbons ${i + 1} and ${i + 2} meet along the ${side} bend at width ${width}`)
+        test.ok(outer[1][0] !== inner[1][0], 'the outer edges of adjacent ribbons are distinct')
+      }
+      test.ok(bends.flat().every(([x]) => x >= 0 && x <= width), `the ${side} bends fit at width ${width}`)
+    }
+  }
+  test.end()
+})
+
 tape('sankey() routes a self-loop around its node', test => {
   const graph = {
     nodes: [{ id: 'A' }],
@@ -390,6 +421,25 @@ tape('sankey() routes a self-loop around its node', test => {
   test.ok(Math.min(...xs) < node.x0 && Math.max(...xs) > node.x1, 'loop extends past both ports')
   test.ok(Math.max(...ys) > node.y1, 'loop curves below the node')
   test.ok(coordinates.every(([x, y]) => x >= 0 && x <= 1860 && y >= 0 && y <= 1080), 'loop fits in the layout')
+  test.end()
+})
+
+tape('sankey() fits a thick self-loop above the next node in its column', test => {
+  const graph = {
+    nodes: [{ id: 'A' }, { id: 'B' }],
+    links: [
+      { source: 'A', target: 'A', value: 9 },
+      { source: 'B', target: 'B', value: 1 }
+    ]
+  }
+
+  sankey().size([1860, 1080])(graph)
+
+  const [a, b] = graph.nodes
+  const bottom = Math.max(...pathCoordinates(sankeyLink()(graph.links[0])).map(([, y]) => y))
+  test.equal(a.x0, b.x0, 'both nodes are in the same column')
+  test.ok(bottom > a.y1, 'the loop still returns below its own node')
+  test.ok(bottom < b.y0, 'the return stays above the following node and its loop')
   test.end()
 })
 
