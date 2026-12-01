@@ -5,9 +5,10 @@ const SYNTAX = [
   ['Salary [3000] Budget', 'A flow from source to target'],
   ['Budget [800] Rent [#e11d48]', 'Flow color: hex or CSS name'],
   ['Budget [#2563eb]', 'Node color, on its own line'],
-  ['Budget [?] Food', 'Sum of everything leaving Food'],
-  ['Budget [fill] Savings', 'Whatever Budget has left'],
+  ['Budget [?] Food', 'What Food still needs: its outgoing flows minus its fixed inflows'],
+  ['Budget [fill] Savings', "What is left of Budget's incoming value"],
   ['Freelance [(3*250)] Budget', 'Math, wrapped in parentheses'],
+  ['Salary [3000$] Budget', 'Currency symbol ($ € £ ₽ ¥) before or after the amount is ignored'],
   ['// a note', 'Comment, ignored'],
 ] as const;
 

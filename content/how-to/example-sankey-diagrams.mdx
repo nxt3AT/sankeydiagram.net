@@ -2,6 +2,7 @@
 title: Example Sankey Diagram Visualizations
 description: What can Sankey Diagrams be used for? Check out sankey chart examples and find out how to easily present data.
 published: 2024-08-30
+updated: 2026-12-01
 summary: A personal budget and the 2023 US federal budget to copy and adjust.
 nav:
   label: Example Sankey Diagram Visualizations
@@ -56,7 +57,7 @@ Net Income [2000] Random Stuff`}
     canvasWidth: 1200,
     canvasHeight: 800,
   }}
-  alt="example sankey diagram depicting a yearly personal finance budget visualization"
+  alt="Sankey diagram of a yearly personal finance budget: wages, dividends and other income flow into the net income, which pays living expenses, leisure, savings and taxes"
   editLabel="Edit This Diagram"
 />
 
@@ -64,12 +65,14 @@ Net Income [2000] Random Stuff`}
 
 This sankey plot shows the United States of America's federal budget in fiscal year 2023, with values in billion US dollars.
 The example has customizations like custom flow colors, custom font size, and activated node-label background. The raw data is taken from Wikipedia/Congressional Budget Office: ["Government spending in the United States"](https://en.wikipedia.org/wiki/Government_spending_in_the_United_States).
+Spending exceeds revenue, so the missing amount enters as borrowing. It is calculated with the [?] operator: the budget's outgoing flows minus the revenue that already flows in.
 
 <SankeyExample
   input={`Individual Income Taxes [2200] Federal Budget 2023 [#65a30d]
 Payroll Taxes [1600] Federal Budget 2023 [#65a30d]
 Corporate Income Taxes [420] Federal Budget 2023 [#65a30d]
 Other [229] Federal Budget 2023 [#65a30d]
+Borrowing (Deficit) [?] Federal Budget 2023
 
 Federal Budget 2023 [?] Mandatory Spending [#ef4444]
 Mandatory Spending [1300] Social Security
@@ -91,6 +94,6 @@ Federal Budget 2023 [659] Net Interest [#ef4444]`}
     canvasWidth: 1200,
     canvasHeight: 700,
   }}
-  alt="sankey plot example, depicting the federal budget of the united states of america in the fiscal year of 2023"
+  alt="Sankey diagram of the 2023 US federal budget in billion dollars: tax revenue and borrowing flow into the budget, which pays mandatory spending, discretionary spending and net interest"
   editLabel="Edit This Diagram"
 />

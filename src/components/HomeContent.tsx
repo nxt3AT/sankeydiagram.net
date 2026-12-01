@@ -20,7 +20,7 @@ const FEATURES: {icon: LucideIcon; title: string; text: string}[] = [
   {
     icon: Sigma,
     title: 'Amounts that add up',
-    text: 'Let [?] cover what a node still has to pay out and [fill] take whatever is left. Math in parentheses works too.',
+    text: 'Let [?] cover what a target still needs and [fill] take whatever is left of the source. Math in parentheses works too.',
   },
   {
     icon: Percent,
@@ -85,9 +85,10 @@ export function HomeContent() {
           <p className='text-muted-foreground mt-3 leading-relaxed'>
             Each line reads <code className='font-mono text-sm'>SOURCE [AMOUNT] TARGET</code>. Add a
             color in brackets after the target. Use <code className='font-mono text-sm'>[?]</code>{' '}
-            for the amount a node still has to pass on, or{' '}
-            <code className='font-mono text-sm'>[fill]</code> for whatever is left of what flows
-            into it. Lines starting with <code className='font-mono text-sm'>//</code> are comments.
+            for the amount the target still needs, or{' '}
+            <code className='font-mono text-sm'>[fill]</code> for whatever is left of the source's
+            incoming value. Lines starting with <code className='font-mono text-sm'>//</code> are
+            comments.
           </p>
         </div>
         <pre className='bg-muted overflow-x-auto rounded-xl border p-4 font-mono text-sm leading-6'>

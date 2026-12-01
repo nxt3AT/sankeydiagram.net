@@ -27,7 +27,7 @@ describe('sitemapXml', () => {
   });
 
   it('only has a lastmod where the page declares a date', () => {
-    expect(entryFor('/how-to/create-a-sankey-diagram')).toContain('<lastmod>2024-06-27</lastmod>');
+    expect(entryFor('/how-to/create-a-sankey-diagram')).toContain('<lastmod>2026-12-01</lastmod>');
     expect(entryFor('')).not.toContain('lastmod');
     expect(entryFor('/how-to')).not.toContain('lastmod');
   });

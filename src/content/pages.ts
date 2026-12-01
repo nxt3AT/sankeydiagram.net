@@ -18,12 +18,6 @@ export function labelFromSlug(slug: string) {
     .join(' ');
 }
 
-const DESCRIPTION_LENGTH = 155;
-
-function truncate(text: string, length: number) {
-  return text.length <= length ? text : `${text.slice(0, length - 1).trimEnd()}…`;
-}
-
 const pagesByPath = new Map(allPages.map((page) => [page.path, page]));
 
 const sectionPaths = new Set(allPages.flatMap((page) => parentPaths(page.path)));
@@ -47,13 +41,7 @@ export function resolvePage(path: string): ContentPage | undefined {
   return {
     path,
     title,
-    description: truncate(
-      `${title} on SankeyDiagram.net: ${children
-        .filter((child) => !child.noindex)
-        .map((child) => child.title)
-        .join(', ')}.`,
-      DESCRIPTION_LENGTH,
-    ),
+    description: `All ${title} pages on SankeyDiagram.net: guides and examples for creating Sankey diagrams.`,
     lang: 'en',
     noindex: false,
     generated: true,

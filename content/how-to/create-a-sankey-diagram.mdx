@@ -3,6 +3,7 @@ title: How to create a Sankey Diagram
 description: Learn how to create a Sankey Diagram easily with SankeyDiagram.net for powerful data-visualizations and data-driven storytelling.
 summary: The input syntax step by step, from flows and amounts to colors, math and node positions.
 published: 2024-06-27
+updated: 2026-12-01
 nav:
   label: How To create a Sankey Diagram
   order: 2
@@ -92,7 +93,7 @@ c [5] d`}
 
 - **Loops referencing previous nodes are allowed.**
 
-## 6. Color Flows Based on Source's First Word
+<h2 id='first-word-colors'>6. Color Nodes Based on Their First Word</h2>
 
 <SankeyExample
   input={`source one [10] target one
@@ -108,10 +109,10 @@ target two [15] target five
 target three [10] target five
 target four [10] target five`}
   settings={{flowColorBasedOnFirstWord: true}}
-  alt="Sankey diagram in which all flows from sources starting with 'source' share one color and all flows from 'target' nodes share another"
+  alt="Sankey diagram in which all nodes starting with 'source' share one color and all nodes starting with 'target' share another, with the flows following their source colors"
 />
 
-- **If the setting "Color by first word" (Flows) is checked, all flows where the source starts with the same word, will have the same color.**
+- **If the setting "Color by first word" (Flows) is checked, nodes whose names start with the same word share a color, and the flows that take their color from those nodes follow.**
 
 <h2 id='fill-remainder'>7. Filling the Remainder ([fill]-operator)</h2>
 
@@ -157,7 +158,7 @@ budget [fill] savings`}
   alt='Sankey diagram of a budget in which every label shows its amount and its share of the total'
 />
 
-- **Set "Values" (Settings → Data) to "Percent" to show every value as a share of the total flowing into the diagram, or to "Both" to show the amount and the percentage.**
+- **Set "Values" (Settings → Data) to "Percent" to show every value as a share of the diagram total, or to "Both" to show the amount and the percentage.**
 
 <h2 id='arranging-nodes'>10. Arranging Nodes</h2>
 

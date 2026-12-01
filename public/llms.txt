@@ -10,14 +10,19 @@ Important notes:
 - A line with only a node and a color colors that node, e.g. `budget [#2563EB]`; flows leaving it use that color.
 - `[?]` as amount is what the target still needs: the sum of its outgoing flows minus its other incoming flows. It chains. Several `[?]` flows into one node split the need evenly and are reported as an issue.
 - `[fill]` as amount is whatever is left of the source's incoming value after its other outgoing flows. At most one `[fill]` per source.
-- Math is allowed in parentheses with `+ - * /`, e.g. `[(3*250)]`. A currency symbol ($€£₽¥) after the amount is ignored.
+- Math is allowed in parentheses with `+ - * /`, e.g. `[(3*250)]`. A currency symbol ($€£₽¥) before or after the amount is ignored.
 - Amounts cannot be negative. A node cannot flow into itself. Flows going back to previous nodes (loops) are allowed.
 - Lines starting with `//` are comments.
 - Values can be shown as absolute numbers, percentages or both (setting "Show values as"). Nodes can be dragged; flows are gradients by default.
 
 ## Docs
 
-- [How To Create a Sankey Diagram](https://sankeydiagram.net/how-to/create-a-sankey-diagram): An example-based guide on creating Sankey Diagrams using SankeyDiagram.net
+- [What is a Sankey Diagram?](https://sankeydiagram.net/how-to/what-is-a-sankey-diagram): What Sankey diagrams show and where they are used
+- [How To Create a Sankey Diagram](https://sankeydiagram.net/how-to/create-a-sankey-diagram): The input syntax step by step, from flows and amounts to colors, math, loops and node positions
+- [Example Sankey Diagram Visualizations](https://sankeydiagram.net/how-to/example-sankey-diagrams): A personal budget and the 2023 US federal budget to copy and adjust
+- [How To Create a Sankey Diagram Budget](https://sankeydiagram.net/how-to/sankey-diagram-budget-guide): Turn your income and expenses into a budget diagram
+- [List of all supported CSS named colors](https://sankeydiagram.net/how-to/css-color-names-list-hex-code): Every color name the syntax accepts, with hex codes
+- [Sankey-Diagramm erstellen](https://sankeydiagram.net/how-to/sankey-diagramm-erstellen): Step-by-step guide with a monthly budget example (German)
 
 ## Examples
 

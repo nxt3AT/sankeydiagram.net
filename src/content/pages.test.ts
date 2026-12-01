@@ -44,10 +44,11 @@ describe('resolvePage', () => {
     expect(children.slice(0, ordered.length).every((child) => child.nav)).toBe(true);
   });
 
-  it('describes a generated index with its pages, within a snippet length', () => {
+  it('describes a generated index as a whole sentence within a snippet length', () => {
     const {description} = page('/how-to');
     expect(description).toContain('How To');
-    expect(description).toContain(page('/how-to').children[0].title);
+    expect(description.endsWith('.')).toBe(true);
+    expect(description).not.toContain('…');
     expect(description.length).toBeLessThanOrEqual(155);
   });
 
