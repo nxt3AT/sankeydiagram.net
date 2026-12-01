@@ -38,10 +38,7 @@ describe('scene', () => {
       typeof link.paint === 'object' ? [link.paint.gradient] : [],
     );
     expect(new Set(used).size).toBe(result.gradients.length);
-    expect(result.gradients.map((gradient) => [gradient.stops[0], gradient.stops.at(-1)])).toEqual([
-      ['#abc', '#def123'],
-      ['#abcdef', '#123'],
-    ]);
+    expect(result.gradients.map((gradient) => gradient.stops[0])).toEqual(['#abc', '#abcdef']);
   });
 
   it('shares a gradient between flows with the same colors', () => {

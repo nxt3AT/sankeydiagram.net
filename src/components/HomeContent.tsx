@@ -30,7 +30,7 @@ const FEATURES: {icon: LucideIcon; title: string; text: string}[] = [
   {
     icon: Waves,
     title: 'Gradient flows',
-    text: 'Blend flows from their source to their target color, with palettes or colors of your own.',
+    text: 'Flows shade from their source color towards their target color, with palettes or colors of your own.',
   },
   {
     icon: Save,

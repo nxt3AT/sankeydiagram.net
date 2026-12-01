@@ -108,7 +108,7 @@ export const settingDefinitions = {
     id: 'flow-color-mode',
     group: 'flows',
     label: 'Flow colors',
-    help: 'Blend from the source to the target color, or use just one of them.',
+    help: 'Tint flows from their source color towards their target color, or use just one of them.',
     type: 'enum',
     default: 'gradient',
     options: ['gradient', 'source', 'target'],

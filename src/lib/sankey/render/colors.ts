@@ -2,8 +2,11 @@ import {colorKey, paletteColor} from '@/lib/sankey/palettes';
 import type {PaletteName} from '@/lib/sankey/palettes';
 import type {SankeySettings} from '@/lib/sankey/settings';
 
-/** Where the colors in between the two ends of a gradient sit; a gradient is not a straight line in sRGB. */
-const MID_STOPS = [0.25, 0.5, 0.75];
+/**
+ * How far a flow's gradient goes towards the target color. Flows keep the color of their source
+ * and only lean towards where they go: a full blend on every flow makes a diagram restless.
+ */
+const GRADIENT_REACH = 0.4;
 
 /**
  * One color per node name, handed out in order of first appearance so neighboring nodes differ.
@@ -85,21 +88,18 @@ function toHex([lightness, a, b, alpha]: Oklab): string {
 }
 
 /**
- * The colors of a gradient from `from` to `to`, evenly spaced: the two ends and some in-between ones
- * blended in OKLab, which keeps lightness even without inventing hues that belong to neither end.
+ * The two ends of a flow's gradient: `from`, and `from` blended towards `to` in OKLab, which keeps
+ * the lightness even and invents no hue that belongs to neither color.
  */
 export function gradientStops(from: string, to: string): string[] {
   const start = parseHex(from);
   const end = parseHex(to);
   if (!start || !end) return [from, to];
-  const middle = MID_STOPS.map((t) => {
-    const alpha = start[3] + (end[3] - start[3]) * t;
-    // Each end counts by its alpha, so a transparent end does not tint the blend.
-    const mix = (i: number) =>
-      alpha === 0
-        ? start[i] + (end[i] - start[i]) * t
-        : (start[i] * start[3] * (1 - t) + end[i] * end[3] * t) / alpha;
-    return toHex([mix(0), mix(1), mix(2), alpha]);
-  });
-  return [from, ...middle, to];
+  const alpha = start[3] + (end[3] - start[3]) * GRADIENT_REACH;
+  // Each color counts by its alpha, so a transparent one does not tint the blend.
+  const mix = (i: number) =>
+    alpha === 0
+      ? start[i] + (end[i] - start[i]) * GRADIENT_REACH
+      : (start[i] * start[3] * (1 - GRADIENT_REACH) + end[i] * end[3] * GRADIENT_REACH) / alpha;
+  return [from, toHex([mix(0), mix(1), mix(2), alpha])];
 }

@@ -53,49 +53,43 @@ describe('linkPaint', () => {
 const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 
 describe('gradientStops', () => {
-  it('keeps both ends and adds blended colors in between', () => {
-    const stops = gradientStops('#4f7cd9', '#ee8a4a');
-    expect(stops).toHaveLength(5);
-    expect(stops[0]).toBe('#4f7cd9');
-    expect(stops.at(-1)).toBe('#ee8a4a');
-    expect(stops.every((stop) => /^#[\da-f]{6}$/.test(stop))).toBe(true);
+  it('starts at the source color and only leans towards the target color', () => {
+    const [start, end] = gradientStops('#000000', '#ffffff');
+    expect(start).toBe('#000000');
+    const [r, g, b] = channels(end);
+    expect(r).toBe(g);
+    expect(g).toBe(b);
+    expect(r).toBeGreaterThan(0);
+    expect(r).toBeLessThan(128);
   });
 
   it('does not invent hues between two neighbouring ones', () => {
-    const [, , [r, g, b]] = gradientStops('#ff0000', '#ffff00').map(channels);
+    const [r, g, b] = channels(gradientStops('#ff0000', '#ffff00')[1]);
     expect(r).toBeGreaterThan(g);
     expect(g).toBeGreaterThan(b);
   });
 
-  it('blends towards a grey end without a detour through another hue', () => {
-    const [, quarter] = gradientStops('#ef4444', '#9ca3af');
-    const [r, g, b] = channels(quarter);
+  it('blends towards grey without a detour through another hue', () => {
+    const [r, g, b] = channels(gradientStops('#ef4444', '#9ca3af')[1]);
     expect(r).toBeGreaterThan(g);
     expect(r).toBeGreaterThan(b);
   });
 
   it('blends the alpha of translucent colors too', () => {
-    expect(gradientStops('#ff000000', '#ff0000ff').map((stop) => stop.slice(7))).toEqual([
-      '00',
-      '40',
-      '80',
-      'bf',
-      'ff',
-    ]);
-    expect(gradientStops('#f008', '#00f8')[2]).toMatch(/^#[\da-f]{6}88$/);
+    expect(gradientStops('#ff000000', '#ff0000ff')[1]).toBe('#ff000066');
+    expect(gradientStops('#f008', '#00f8')[1]).toMatch(/^#[\da-f]{6}88$/);
   });
 
-  it('does not let a transparent end tint the blend', () => {
-    const middle = gradientStops('#0000', '#fff').slice(1, -1);
-    for (const stop of middle) expect(stop.slice(0, 7)).toBe('#ffffff');
+  it('does not let a transparent color tint the blend', () => {
+    expect(gradientStops('#0000', '#fff')[1].slice(0, 7)).toBe('#ffffff');
   });
 
   it('adds no alpha to opaque colors', () => {
-    expect(gradientStops('#ff0000ff', '#0000ff')[2]).toMatch(/^#[\da-f]{6}$/);
+    expect(gradientStops('#ff0000ff', '#0000ff')[1]).toMatch(/^#[\da-f]{6}$/);
   });
 
   it('understands short hex codes and leaves other formats alone', () => {
-    expect(gradientStops('#f00', '#00f')).toHaveLength(5);
+    expect(gradientStops('#f00', '#00f')[1]).toMatch(/^#[\da-f]{6}$/);
     expect(gradientStops('red', '#00f')).toEqual(['red', '#00f']);
   });
 });
