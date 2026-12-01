@@ -439,15 +439,11 @@ function addLinkEndpoints (G, columnBounds, bottom) {
     edge.points.push({x: edge.x1, y: edge.y1, ri: edge.r1, d: edge.d1})
   })
 
+  if (columnBounds) setReturnBendOffsets(G)
+
   const loopBottoms = columnBounds && selfLoopBottoms(G, bottom)
   G.nodes().forEach(u => {
     const node = G.node(u)
-    if (columnBounds) {
-      for (const v of G.successors(u)) {
-        if (v !== u) setReturnBendOffsets(G.outEdges(u, v).map(e => G.edge(e)))
-      }
-    }
-
     const loops = G.outEdges(u, u).map(e => G.edge(e))
     if (loops.length) {
       const bounds = columnBounds?.get(node.rank ?? 0)
@@ -497,21 +493,37 @@ function selfLoopBottoms (G, bottom) {
   return result
 }
 
-function setReturnBendOffsets (links) {
-  if (links.length < 2) return
-  const thickness = sum(links, link => link.dy)
-  if (thickness <= 0) return
+// Returns that turn at the same node in the same direction nest inside each
+// other, whether or not they share a target. They share one bend, and each
+// gets its own lane in it.
+function setReturnBendOffsets (G) {
+  const bends = new Map()
+  G.edges().forEach(e => {
+    const link = G.edge(e)
+    const last = link.points.length - 1
+    for (let i = 0; i < last; i++) {
+      const point = link.points[i]
+      if (point.turnLimit === undefined) continue
+      // A return turns at its source on the way out and at its target on the way back.
+      const node = i === 0 ? ['out', e.v] : i + 1 === last ? ['in', e.w] : undefined
+      if (!node) continue
+      const direction = link.points[i + 1].y >= point.y ? 1 : -1
+      const key = JSON.stringify([...node, direction])
+      if (!bends.has(key)) bends.set(key, [])
+      bends.get(key).push({ point, direction, dy: link.dy })
+    }
+  })
 
-  const points = links[0].points
-  for (let i = 0; i < points.length - 1; i++) {
-    if (points[i].turnLimit === undefined) continue
-    const verticalDirection = sum(links, link => link.points[i + 1].y - link.points[i].y) >= 0 ? 1 : -1
-    const ordered = links.slice().sort((a, b) => verticalDirection * (a.points[i].y - b.points[i].y))
+  for (const turns of bends.values()) {
+    const thickness = sum(turns, turn => turn.dy)
+    if (turns.length < 2 || thickness <= 0) continue
+    // The turn that starts furthest back along its direction takes the outer lane.
+    turns.sort((a, b) => a.direction * (a.point.y - b.point.y))
     let offset = 0
-    for (const link of ordered) {
-      link.points[i].turnThickness = thickness
-      link.points[i].turnOffset = offset
-      offset += link.dy
+    for (const turn of turns) {
+      turn.point.turnThickness = thickness
+      turn.point.turnOffset = offset
+      offset += turn.dy
     }
   }
 }
