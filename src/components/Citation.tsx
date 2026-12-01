@@ -5,7 +5,7 @@ export function Citation() {
     <p>
       Lorenz, J. (2021). <cite>SankeyDiagram.net</cite> [Computer software]. Zenodo.{' '}
       <a href={`https://doi.org/${DOI}`} className='underline'>
-        doi:{DOI}
+        https://doi.org/{DOI}
       </a>
     </p>
   );

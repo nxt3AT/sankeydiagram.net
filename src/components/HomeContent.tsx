@@ -117,6 +117,16 @@ export function HomeContent() {
         </h2>
         <GuideLinks className='mt-6 grid gap-6 sm:grid-cols-2' showSummaries />
       </section>
+
+      <section aria-labelledby='attribution' className='max-w-3xl'>
+        <h2 id='attribution' className='text-xl font-semibold tracking-tight'>
+          Attribution
+        </h2>
+        <p className='text-muted-foreground mt-3 leading-relaxed'>
+          You may use diagrams generated with this tool in any way. While not required, placing a
+          link back to my tool is highly appreciated and helps me a lot!
+        </p>
+      </section>
     </div>
   );
 }

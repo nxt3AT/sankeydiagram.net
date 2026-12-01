@@ -1,0 +1,52 @@
+---
+title: The new SankeyDiagram.net
+description: SankeyDiagram.net has been rewritten from scratch. What changed compared to the previous version.
+summary: What changed in the rewritten version of SankeyDiagram.net.
+published: 2026-12-01
+noindex: true # draft: remove this line to publish (adds the page to the sitemap)
+---
+
+# The new SankeyDiagram.net
+
+{/* Draft: the list of changes against v1. Replace with the actual post. */}
+
+**The diagram**
+
+- Rewritten from scratch with its own renderer, replacing D3 and d3-sankey-diagram
+- New look: flows shade from the source color towards the target color, rounded node bars, a new default palette (the old one is still there as "classic")
+- Labels wrap and move apart instead of overlapping
+- Cycles run as rounded loops below the diagram
+- Dark canvas theme and transparent background
+- Values as percent of the total, or both value and percent
+- Flow color mode: gradient, source color or target color
+
+**The syntax**
+
+- `[fill]`: route what is left of a node to a target
+- Node colors on their own line (`Node [color]`)
+- Amounts with thousands separators or a decimal comma, currency symbol also before the amount (`[$100]`)
+- Negative numbers inside math expressions
+- Mistakes are listed with their line and a hint instead of being ignored, including unknown colors
+
+**The editor**
+
+- Line numbers and issue markers next to the input
+- The "re-process" button is gone, it is no longer needed
+- Hover or tap a node or flow to highlight what is connected to it; tooltips for flows too, with the share of the total
+- Zoom and pan, drag nodes (they snap to their column), reset positions
+- Work is saved in the browser and restored on the next visit
+- A replaced diagram (example, import, share link) can be brought back
+- More examples in a menu, text file import also by drag and drop, a syntax cheat sheet
+- Touch support: pinch to zoom, drag nodes, a layout for phones
+- Dark site theme
+
+**Export and sharing**
+
+- PNG at 1x, 2x or 3x, and copy as image to the clipboard
+- Share links also include moved nodes
+- Links created with the old version keep working
+
+**The site**
+
+- Guides show live diagrams that open in the editor instead of screenshots
+- No third-party scripts anymore

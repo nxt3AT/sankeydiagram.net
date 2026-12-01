@@ -6,5 +6,11 @@
   "quoteProps": "preserve",
   "proseWrap": "never",
   "sortPackageJson": false,
-  "ignorePatterns": ["/src/routeTree.gen.ts", "/.content-collections/", "/content/"]
+  "ignorePatterns": [
+    "/src/routeTree.gen.ts",
+    "/.content-collections/",
+    "/content/",
+    "/LICENSE.md",
+    "/CITATION.cff"
+  ]
 }

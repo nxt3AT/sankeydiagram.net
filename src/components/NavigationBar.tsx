@@ -20,7 +20,7 @@ export function NavigationBar() {
         className='focus-visible:ring-ring/50 mr-2 flex items-center gap-2 rounded-md outline-none focus-visible:ring-3'
         aria-label='SankeyDiagram.net'
       >
-        <img className='size-7' src='/logo.png' alt='' width={28} height={28} />
+        <img className='size-7' src='/logo-small.png' alt='' width={28} height={28} />
         <span className='hidden text-[0.95rem] font-semibold tracking-tight sm:inline'>
           SankeyDiagram.net
         </span>
