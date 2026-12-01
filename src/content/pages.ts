@@ -55,6 +55,22 @@ export function resolvePage(path: string): ContentPage | undefined {
   };
 }
 
+/** The section a page belongs to, for a way back from the page. */
+export function sectionOf(page: Pick<PageMeta, 'path'>) {
+  const parent = parentPaths(page.path).at(-1);
+  return parent ? resolvePage(parent) : undefined;
+}
+
+/**
+ * `2026-12-01` -> `Dec 1, 2026` (`01.12.2026` on a German page): in the language of the page it is shown
+ * on, never in the visitor's locale or time zone, so everyone reads the same date.
+ */
+export const formatDate = (isoDate: string, lang = 'en') =>
+  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-US' : lang, {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
+
 export function allPagePaths() {
   return [...pagesByPath.keys(), ...[...sectionPaths].filter((path) => !pagesByPath.has(path))];
 }

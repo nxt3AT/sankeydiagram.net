@@ -22,33 +22,36 @@ export function SankeyExample({
   editLabel = 'Open in editor',
 }: SankeyExampleProps) {
   return (
-    <figure className='not-prose my-8 flex flex-col gap-3'>
+    <figure className='breakout not-prose my-10 flex flex-col gap-4'>
       <StaticSankey input={input} settings={settings} label={alt} className='rounded-lg border' />
-      <div className='bg-muted rounded-lg border'>
-        <div className='flex justify-end px-2 pt-2'>
-          <CopyButton
-            value={input}
-            title='Copy input'
-            className={buttonVariants({
-              variant: 'outline',
-              size: 'xs',
-              className: 'cursor-copy hover:no-underline',
-            })}
-          >
-            Copy
-          </CopyButton>
+      {/* The diagram is wider than the text column, its input and the actions line up with the text. */}
+      <div className='mx-auto flex w-full max-w-measure flex-col gap-3'>
+        {caption && <figcaption className='text-muted-foreground text-sm'>{caption}</figcaption>}
+        <div className='bg-muted rounded-lg border'>
+          <div className='flex justify-end px-2 pt-2'>
+            <CopyButton
+              value={input}
+              title='Copy input'
+              className={buttonVariants({
+                variant: 'outline',
+                size: 'xs',
+                className: 'cursor-copy hover:no-underline',
+              })}
+            >
+              Copy
+            </CopyButton>
+          </div>
+          <pre className='overflow-x-auto p-4 pt-2 font-mono text-[0.8125rem] leading-relaxed'>
+            <code>{input}</code>
+          </pre>
         </div>
-        <pre className='overflow-x-auto p-4 pt-2 font-mono text-sm'>
-          <code>{input}</code>
-        </pre>
+        <a
+          href={buildShareUrl(input, settings)}
+          className={buttonVariants({className: 'self-start'})}
+        >
+          {editLabel}
+        </a>
       </div>
-      {caption && <figcaption className='text-sm text-muted-foreground'>{caption}</figcaption>}
-      <a
-        href={buildShareUrl(input, settings)}
-        className={buttonVariants({className: 'self-start'})}
-      >
-        {editLabel}
-      </a>
     </figure>
   );
 }

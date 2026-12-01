@@ -86,6 +86,8 @@
   --color-background: var(--background);
   --color-link: var(--link);
   --color-coffee: #f1337f;
+  /* Line length of running text on content pages, about 70 characters. */
+  --container-measure: 40rem;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -150,11 +152,6 @@ html:has([data-stage]) {
   }
 }
 
-/* Anchored headings on content pages do not sit flush against the top edge. */
-.prose :is(h1, h2, h3, h4) {
-  scroll-margin-top: 1.5rem;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
@@ -175,7 +172,7 @@ html:has([data-stage]) {
   --tw-prose-counters: var(--muted-foreground);
   --tw-prose-bullets: var(--muted-foreground);
   --tw-prose-hr: var(--border);
-  --tw-prose-quotes: var(--foreground);
+  --tw-prose-quotes: var(--muted-foreground);
   --tw-prose-quote-borders: var(--border);
   --tw-prose-captions: var(--muted-foreground);
   --tw-prose-code: var(--foreground);
@@ -183,4 +180,113 @@ html:has([data-stage]) {
   --tw-prose-pre-bg: var(--muted);
   --tw-prose-th-borders: var(--border);
   --tw-prose-td-borders: var(--border);
+  max-width: none;
+  font-size: 1rem;
+  line-height: 1.7;
+  @variant sm {
+    font-size: 1.0625rem;
+  }
+}
+
+/* Content pages, on top of the typography plugin. Running text keeps to one centred column of
+   `--container-measure`; a `.breakout` child (diagrams) takes the article's full width. The rhythm is tighter
+   than the plugin's: headings stand closer to the text above them and sit directly on the text they introduce.
+   Block rules target direct children, so `not-prose` components keep their own spacing. */
+.prose > * {
+  max-width: var(--container-measure);
+  margin-inline: auto;
+}
+.prose > .breakout {
+  max-width: none;
+}
+.prose > p {
+  margin-block: 1.1em;
+}
+.prose > :is(h2, h3, h4) {
+  /* Anchored headings do not land flush against the top edge. */
+  scroll-margin-top: 1.5rem;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  font-weight: 600;
+}
+.prose > h2 {
+  font-size: 1.375em;
+  line-height: 1.3;
+  margin-top: 1.6em;
+  margin-bottom: 0.5em;
+}
+.prose > h3 {
+  font-size: 1.125em;
+  line-height: 1.4;
+  margin-top: 1.5em;
+  margin-bottom: 0.4em;
+}
+.prose > h4 {
+  font-size: 1em;
+  margin-top: 1.4em;
+  margin-bottom: 0.3em;
+}
+.prose > :is(ul, ol):not(.not-prose) {
+  margin-block: 1em;
+  padding-left: 1.375em;
+}
+.prose > :is(ul, ol):not(.not-prose) > li {
+  margin-block: 0.4em;
+  padding-left: 0.25em;
+}
+.prose > p + :is(ul, ol):not(.not-prose) {
+  margin-top: -0.25em;
+}
+/* After the list rules, which are as specific: whatever follows a heading sits directly on it. */
+.prose > :is(header, h2, h3, h4) + :not(figure, .not-prose) {
+  margin-top: 0;
+}
+.prose > :is(h2, h3, h4) + figure {
+  margin-top: 1rem;
+}
+.prose > hr {
+  margin-block: 2.5em;
+}
+.prose > blockquote {
+  font-style: normal;
+  font-weight: inherit;
+  border-left-width: 2px;
+  padding-left: 1em;
+}
+.prose > blockquote p::before,
+.prose > blockquote p::after {
+  content: none;
+}
+.prose > pre {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 0.8125em;
+  line-height: 1.7;
+}
+.prose > table {
+  font-size: 0.9em;
+}
+.prose :where(a):not(.not-prose *) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  transition: text-decoration-color 150ms;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+/* Inline code as a quiet chip, without the plugin's backticks. */
+.prose :where(:not(pre) > code):not(.not-prose *) {
+  font-size: 0.875em;
+  font-weight: 500;
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  /* A chip that wraps keeps its padding and border on both lines. */
+  box-decoration-break: clone;
+  &::before,
+  &::after {
+    content: none;
+  }
 }

@@ -1,3 +1,4 @@
+import {createContext, use} from 'react';
 import type {ComponentProps} from 'react';
 import {Link} from '@tanstack/react-router';
 import {MDXContent} from '@content-collections/mdx/react';
@@ -5,6 +6,8 @@ import {allBodies} from 'content-collections';
 import {ColorCount, ColorTable} from '@/components/content/ColorTable';
 import {ContentLayout} from '@/components/content/ContentLayout';
 import {EditorCallToAction} from '@/components/content/EditorCallToAction';
+import {PageHeader} from '@/components/content/PageHeader';
+import {PageList} from '@/components/content/PageList';
 import {SankeyExample} from '@/components/content/SankeyExample';
 import type {ContentPage} from '@/content/pages';
 
@@ -22,26 +25,33 @@ function MdxLink({href = '', ...props}: ComponentProps<'a'>) {
   );
 }
 
-const mdxComponents = {a: MdxLink, ColorCount, ColorTable, SankeyExample};
+const PageContext = createContext<ContentPage | null>(null);
+
+/** The body's `# heading` becomes the page header, which also shows the page's section and dates. */
+function MdxHeading(props: ComponentProps<'h1'>) {
+  const page = use(PageContext);
+  return page ? <PageHeader page={page} {...props} /> : <h1 {...props} />;
+}
+
+const mdxComponents = {a: MdxLink, h1: MdxHeading, ColorCount, ColorTable, SankeyExample};
 
 export function ContentPageView({page}: {page: ContentPage}) {
   const body = bodiesByPath.get(page.path);
   return (
     <ContentLayout>
-      <article className='prose max-w-none prose-code:before:content-none prose-code:after:content-none'>
-        {body ? <MDXContent code={body} components={mdxComponents} /> : <h1>{page.title}</h1>}
+      <article className='prose'>
+        {body ? (
+          <PageContext value={page}>
+            <MDXContent code={body} components={mdxComponents} />
+          </PageContext>
+        ) : (
+          <>
+            <PageHeader page={page}>{page.title}</PageHeader>
+            <p>{page.description}</p>
+          </>
+        )}
         {page.children.length > 0 && (
-          <ul>
-            {page.children.map((child) => (
-              <li key={child.path}>
-                <Link to='/$' params={{_splat: child.path.slice(1)}} lang={child.lang}>
-                  {child.title}
-                </Link>
-                {' – '}
-                {child.description}
-              </li>
-            ))}
-          </ul>
+          <PageList pages={page.children} dated={page.sort === 'newest'} />
         )}
       </article>
       <EditorCallToAction lang={page.lang} />
