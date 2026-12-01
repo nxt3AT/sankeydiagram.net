@@ -5,9 +5,8 @@ import type {LayoutLink, LayoutNode, LayoutOptions, SankeyLayout} from '@/lib/sa
 const DUMMY_GAP = 0.35;
 /** Columns never spend more than this share of the height on gaps. */
 const MAX_GAP_SHARE = 0.5;
+/** Clear space between neighbouring loops. */
 const LANE_GAP = 6;
-/** Space between a loop's innermost corner and its node. */
-const LOOP_CLEARANCE = 8;
 /** Bars are at least this tall, so that nodes of tiny flows do not vanish... */
 const MIN_BAR_HEIGHT = 3;
 /** ...unless that would take more than this share of a column's height. */
@@ -24,7 +23,7 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
 
   const backLinks = links.filter((link) => link.back);
   const laneGap = Math.min(LANE_GAP, (0.1 * height) / (backLinks.length + 1));
-  const laneGaps = backLinks.length > 0 ? laneGap * (backLinks.length + 1) : 0;
+  const laneGaps = laneGap * backLinks.length;
   const backValue = backLinks.reduce((sum, link) => sum + link.flow.value, 0);
 
   const crowding = Math.max(1, ...columns.map(gapUnits));
@@ -56,14 +55,15 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
   arrange(columns, (node) => heightOf(node, scale), gap, top, laneStart - top);
 
   const loops = new Map<LayerLink, {lane: number; reach: number}>();
-  let laneY = laneStart + laneGap;
+  let laneY = laneStart;
   const nodeOverhang = graph.nodes.map(() => ({left: 0, right: 0}));
   for (const link of backLinks.toSorted((a, b) => loopSpan(a) - loopSpan(b))) {
     const width = link.flow.value * scale;
     const source = nodeOverhang[link.source.id];
     const target = nodeOverhang[link.target.id];
     const inner = Math.max(source.right, target.left);
-    const reach = (inner > 0 ? inner + laneGap : LOOP_CLEARANCE) + width / 2;
+    // The innermost loop touches its nodes and the links above it, like links stacked on a node; only loops are set apart.
+    const reach = (inner > 0 ? inner + laneGap : 0) + width / 2;
     loops.set(link, {lane: laneY + width / 2, reach});
     source.right = target.left = reach + width / 2;
     laneY += width + laneGap;

@@ -446,6 +446,14 @@ describe('link paths', () => {
     expect(loops[0].path).not.toContain('NaN');
   });
 
+  it('lets the innermost loop touch the nodes and links above it instead of leaving a hairline gap', () => {
+    const result = graph('a [5] b\nb [2] a\nb [3] c\nc [1] a');
+    const loop = result.links.find((link) => link.loop && link.value === 2)!;
+    const lane = Math.max(...[...loop.path.matchAll(/,(-?[\d.]+)/g)].map((match) => +match[1]));
+    const bottom = Math.max(...result.nodes.map((node) => node.y + node.height));
+    expect(lane - loop.drawnWidth / 2).toBeCloseTo(bottom, 1);
+  });
+
   it('nests loops so that the one reaching over fewer columns runs closer to the nodes', () => {
     const base = layout('a [5] b\nb [5] c\nc [5] d\nd [2] c\nd [3] a');
     const lane = (source: string) =>

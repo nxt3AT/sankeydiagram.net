@@ -32,14 +32,14 @@ target [(32.5*2)] target two`}
 <h2 id='auto-calculating-flow-amounts'>2. Auto-Calculating Flow Amounts ([?]-operator)</h2>
 
 <SankeyExample
-  input={`salary [20] budget
+  input={`salary [18] budget
 // "?" is whatever the target still has to pass on
 budget [?] groceries
 groceries [3] vegetables
 groceries [?] fruits
 fruits [10] apples
 fruits [5] bananas`}
-  alt='Sankey diagram of a salary of 20 flowing through a budget into groceries, which split into vegetables and fruits, and fruits into apples and bananas'
+  alt='Sankey diagram of a salary of 18 flowing through a budget into groceries, which split into vegetables and fruits, and fruits into apples and bananas'
 />
 
 - **You can use "[?]" as the amount to let SankeyDiagram.net calculate what the target still needs: the sum of its outgoing flows minus the flows that already enter it with a fixed amount.**

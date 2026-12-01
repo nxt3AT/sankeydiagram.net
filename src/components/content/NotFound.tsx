@@ -7,6 +7,10 @@ export function NotFound() {
   return (
     <ContentLayout>
       <title>{pageTitle('404 Not Found')}</title>
+      <meta
+        name='description'
+        content='This page does not exist or has moved. Open the Sankey diagram editor instead.'
+      />
       <meta name='robots' content='noindex, follow' />
       <h1 className='text-3xl font-bold'>Page not found</h1>
       <p className='mt-3 text-muted-foreground'>This page does not exist or has moved.</p>

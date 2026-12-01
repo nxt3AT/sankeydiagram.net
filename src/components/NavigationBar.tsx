@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {navMenus} from '@/content/pages';
@@ -41,6 +42,10 @@ export function NavigationBar() {
                   {item.label}
                 </DropdownMenuItem>
               ))}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem render={<Link to='/$' params={{_splat: menu.path.slice(1)}} />}>
+                All {menu.label} pages
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ))}

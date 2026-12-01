@@ -20,7 +20,10 @@ interface PageHeadOptions {
 
 export const absoluteUrl = (path: string) => (path === '/' ? SITE_URL : SITE_URL + path);
 
-const OG_IMAGE_ALT = 'Sankey diagram with colored flows between labeled nodes';
+const OG_IMAGE_ALTS: Record<string, string> = {
+  en: 'Sankey diagram with colored flows between labeled nodes',
+  de: 'Sankey-Diagramm mit farbigen Flüssen zwischen beschrifteten Knoten',
+};
 
 const OG_LOCALES: Record<string, string> = {en: 'en_US', de: 'de_DE'};
 
@@ -91,7 +94,7 @@ export function pageHead(options: PageHeadOptions) {
         : [
             {property: 'og:image:width', content: '1200'},
             {property: 'og:image:height', content: '630'},
-            {property: 'og:image:alt', content: OG_IMAGE_ALT},
+            {property: 'og:image:alt', content: OG_IMAGE_ALTS[lang] ?? OG_IMAGE_ALTS.en},
           ]),
       {property: 'og:locale', content: OG_LOCALES[lang] ?? lang},
       ...(published ? [{property: 'article:published_time', content: published}] : []),

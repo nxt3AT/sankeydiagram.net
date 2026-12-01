@@ -44,6 +44,13 @@ describe('resolvePage', () => {
     expect(children.slice(0, ordered.length).every((child) => child.nav)).toBe(true);
   });
 
+  it('describes a generated index with its pages, within a snippet length', () => {
+    const {description} = page('/how-to');
+    expect(description).toContain('How To');
+    expect(description).toContain(page('/how-to').children[0].title);
+    expect(description.length).toBeLessThanOrEqual(155);
+  });
+
   it('returns nothing for unknown paths', () => {
     expect(resolvePage('/nope')).toBeUndefined();
     expect(resolvePage('/how-to/nope')).toBeUndefined();
@@ -99,6 +106,14 @@ describe('navMenus', () => {
         .children.filter((child) => child.nav)
         .map((child) => child.path),
     );
+  });
+
+  it('has a section index for every menu, listing its items', () => {
+    for (const menu of navMenus) {
+      const section = page(menu.path);
+      const listed = new Set(section.children.map((child) => child.path));
+      expect(menu.items.every((item) => listed.has(item.path))).toBe(true);
+    }
   });
 
   it('lists every guide shown on the home page', () => {

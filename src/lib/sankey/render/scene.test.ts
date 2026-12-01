@@ -126,6 +126,24 @@ describe('label layout', () => {
     }
   });
 
+  it('never lets a label run across its own node, even for one unbreakable word', () => {
+    const text =
+      'Source [100] Hub\nHub [60] Short\nHub [40] Supercalifragilisticexpialidocious_unbreakable_identifier_1234567890';
+    for (const placement of ['outside', 'inside'] as const) {
+      for (const size of [
+        {},
+        {canvasWidth: 640, canvasHeight: 400, fontSize: 12},
+        {fontSize: 40},
+      ]) {
+        const result = scene({nodeTextPlacement: placement, ...size}, text);
+        for (const node of result.nodes) {
+          const {left, right} = labelBox(node, result);
+          expect(left >= node.x + node.width || right <= node.x).toBe(true);
+        }
+      }
+    }
+  });
+
   it('wraps no label that has as much room as its neighbors in the same column', () => {
     for (const [text, size] of [
       [budget, {}],

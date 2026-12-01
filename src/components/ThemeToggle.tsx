@@ -44,8 +44,10 @@ export function ThemeToggle() {
       <DropdownMenuTrigger
         render={<Button variant='ghost' size='icon' aria-label='Change theme' title='Theme' />}
       >
-        <Sun className='dark:hidden' />
-        <Moon className='hidden dark:block' />
+        {/* The init script sets data-theme before paint, so no icon depends on state read after hydration. */}
+        <Monitor className='[html[data-theme]_&]:hidden' />
+        <Sun className='hidden [html[data-theme=light]_&]:block' />
+        <Moon className='hidden [html[data-theme=dark]_&]:block' />
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='w-36'>
         <DropdownMenuRadioGroup

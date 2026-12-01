@@ -23,8 +23,30 @@ describe('wrapLabel', () => {
     expect(width).toBeCloseTo(textWidth('Income', 20, 600) + 120);
   });
 
-  it('leaves words that are too long for the room unbroken', () => {
-    expect(wrapLabel('Supercalifragilistic', 0, 50, 20).lines).toEqual(['Supercalifragilistic']);
+  it('cuts a word wider than the room without losing a character', () => {
+    const word = 'Supercalifragilisticexpialidocious';
+    const {lines, width} = wrapLabel(word, 60, 120, 20);
+    expect(lines.length).toBeGreaterThan(2);
+    expect(lines.join('')).toBe(word);
+    expect(width).toBeLessThanOrEqual(120);
+  });
+
+  it('prefers to cut a long word after a separator', () => {
+    const {lines} = wrapLabel(
+      'identifier_with_separators_1234567890',
+      0,
+      textWidth('identifier_with_', 20, 600) + 4,
+      20,
+    );
+    expect(lines.slice(0, -1).every((line) => /[_]$/.test(line))).toBe(true);
+    expect(lines.join('')).toBe('identifier_with_separators_1234567890');
+  });
+
+  it('wraps normal words before cutting any', () => {
+    expect(wrapLabel('Net Income', 0, textWidth('Income', 20, 600) + 4, 20).lines).toEqual([
+      'Net',
+      'Income',
+    ]);
   });
 
   it('copes with blank names', () => {

@@ -23,7 +23,7 @@ export function IssueList({issues, total, input, onSelect}: IssueListProps) {
         <CircleAlert className='size-3.5' />
         {total === 1 ? '1 issue' : `${total.toLocaleString()} issues`}
       </h3>
-      <ul className='max-h-32 overflow-y-auto p-1'>
+      <ul className='max-h-52 overflow-y-auto p-1'>
         {issues.map((issue, index) => (
           <li key={index}>
             <button
