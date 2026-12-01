@@ -34,7 +34,7 @@ export function fitView(stage: Size, canvas: Size): View {
 /**
  * The default view on small screens, to be clamped like any view: the canvas height fills the stage and
  * the first column sits at the left edge, the rest is swiped into view. The scale stays above `minScale`
- * so text is legible (a canvas that is then too tall starts at its top) and never exceeds 100%.
+ * so text is legible (a canvas that is then too tall starts at its top), but 100% is the limit even then.
  */
 export function fitHeightView(stage: Size, canvas: Size, minScale: number): View {
   const room = Math.max(1, stage.height - 2 * MARGIN);

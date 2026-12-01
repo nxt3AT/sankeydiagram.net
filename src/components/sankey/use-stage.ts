@@ -127,10 +127,10 @@ export function useStage({
       const zooming = event.ctrlKey || event.metaKey;
       const current = latest.current;
       const overflow = overflowOf(current.view, current.size, current.canvas);
-      // Like a scroll container, only consume a scroll that has somewhere to go; the page gets the rest.
-      const scrollsOverflow =
-        Math.abs(event.deltaX) > Math.abs(event.deltaY) ? overflow.x : overflow.y;
-      if (!zooming && !scrollsOverflow) return;
+      const sideways = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      // Like a scroll container, a scroll with nowhere to go is left to the page. Sideways ones are
+      // always taken: the page never scrolls sideways, and the browser would navigate back instead.
+      if (!zooming && !sideways && !overflow.y) return;
       event.preventDefault();
       const lines = event.deltaMode === 1 ? WHEEL_LINE_PIXELS : 1;
       const rect = stage.getBoundingClientRect();

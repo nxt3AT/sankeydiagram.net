@@ -114,8 +114,6 @@
 
 /* Where the stage is pinned above the panel (the editor page), keep the caret and focused fields out from under it. */
 html:has([data-stage]) {
-  /* A sideways swipe over a diagram that fits is not consumed by the stage; it must not navigate back either. */
-  overscroll-behavior-x: none;
   scroll-padding-top: var(--stage-h);
   @variant split {
     scroll-padding-top: 0;

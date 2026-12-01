@@ -150,7 +150,7 @@ function SizeRow() {
   );
 }
 
-/** Rows composed by hand; each stands in for the generated rows of its settings, at the place of the first. */
+/** Rows composed by hand; each stands in for the generated rows of its settings, at the place of its first key. */
 const COMBINED_ROWS: {keys: SettingKey[]; Row: () => ReactNode}[] = [
   {keys: ['prefix', 'suffix'], Row: AffixRow},
   {keys: ['canvasWidth', 'canvasHeight'], Row: SizeRow},
