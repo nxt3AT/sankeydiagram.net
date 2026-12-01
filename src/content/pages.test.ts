@@ -165,6 +165,18 @@ describe('navMenus', () => {
     expect(titles).toEqual(['newest', 'A', 'B', 'undated']);
   });
 
+  it('gives every menu item a summary, and a date only where the menu is ordered by it', () => {
+    for (const menu of navMenus) {
+      for (const item of menu.items) expect(item.summary).not.toBe('');
+    }
+    expect(menuAt('/how-to').items.every((item) => item.published === undefined)).toBe(true);
+    expect(menuAt('/blog').items.map((item) => item.published)).toEqual(
+      page('/blog')
+        .children.slice(0, 5)
+        .map((child) => child.published),
+    );
+  });
+
   it('gives every section one menu', () => {
     const paths = navMenus.map((menu) => menu.path);
     expect(new Set(paths).size).toBe(paths.length);

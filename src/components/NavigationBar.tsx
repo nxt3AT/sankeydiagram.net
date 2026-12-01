@@ -1,6 +1,17 @@
 import {useState} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 import {Link} from '@tanstack/react-router';
-import {ChevronDown, Menu} from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  CodeXml,
+  History,
+  Mail,
+  Menu,
+  UserRound,
+} from 'lucide-react';
+import type {LucideIcon} from 'lucide-react';
 import {BuyMeACoffeeButton} from '@/components/BuyMeACoffeeButton';
 import {ThemeToggle} from '@/components/ThemeToggle';
 import {Button, buttonVariants} from '@/components/ui/button';
@@ -16,37 +27,131 @@ import {
 import {navMenus} from '@/content/pages';
 import type {NavMenu} from '@/content/pages';
 import {AUTHOR, CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
+import {cn} from '@/lib/utils';
 
 const aboutLinks = [
-  {label: 'GitHub', href: REPOSITORY_URL},
-  {label: 'Changelog', href: `${REPOSITORY_URL}/releases`},
-  {label: `@${AUTHOR.name}`, href: AUTHOR.url},
-  {label: 'Email', href: `mailto:${CONTACT_EMAIL}`},
+  {
+    icon: CodeXml,
+    label: 'GitHub',
+    note: 'Source code and issue tracker',
+    href: REPOSITORY_URL,
+  },
+  {
+    icon: History,
+    label: 'Changelog',
+    note: 'What changed in each release',
+    href: `${REPOSITORY_URL}/releases`,
+  },
+  {
+    icon: UserRound,
+    label: `@${AUTHOR.name}`,
+    note: 'More by the developer of this tool',
+    href: AUTHOR.url,
+  },
+  {icon: Mail, label: 'Email', note: CONTACT_EMAIL, href: `mailto:${CONTACT_EMAIL}`},
 ];
+
+/** Roomier than the stock menu, and never wider than the viewport. */
+const MENU_BOX = 'max-w-[calc(100vw-1.5rem)] p-1.5';
+
+/** Always `en-US` and UTC: the same date for every visitor, whatever their locale or time zone. */
+const formatDate = (isoDate: string) =>
+  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  });
 
 const sectionLink = (path: string) => <Link to='/$' params={{_splat: path.slice(1)}} />;
 
-function AboutLink({label, href}: (typeof aboutLinks)[number]) {
-  const external = href.startsWith('http');
+interface MenuRowProps {
+  render: ReactElement;
+  label: string;
+  /** The quieter second line saying what is behind the link. */
+  note?: string;
+  /** Sits beside the label: a date, or the mark of an external link. */
+  aside?: ReactNode;
+  icon?: LucideIcon;
+  lang?: string;
+}
+
+/**
+ * A menu entry of two lines: the label with an optional `aside`, and a quieter note below. The texts
+ * keep their colours when the row is highlighted (`!`), the stock item would level them all.
+ */
+function MenuRow({render, label, note, aside, icon: Icon, lang}: MenuRowProps) {
   return (
     <DropdownMenuItem
-      render={<a href={href} {...(external && {target: '_blank', rel: 'noreferrer'})} />}
+      render={render}
+      lang={lang}
+      className='group/row cursor-pointer items-start gap-2.5 px-2.5 py-2'
     >
-      {label}
+      {Icon && <Icon className='text-muted-foreground mt-0.5' />}
+      <span className='grid min-w-0 flex-1 gap-0.5'>
+        <span className='flex items-baseline justify-between gap-3'>
+          {/* The router marks the link of the page one is on with `data-status`. */}
+          <span className='group-data-[status=active]/row:text-link! font-medium'>{label}</span>
+          {aside}
+        </span>
+        {note && <span className='text-muted-foreground! text-xs leading-snug'>{note}</span>}
+      </span>
     </DropdownMenuItem>
   );
 }
 
-function SectionItems({menu}: {menu: NavMenu}) {
+/** `compact` drops the second lines: the collapsed menu lists every destination at once. */
+function AboutLinks({compact}: {compact?: boolean}) {
+  return aboutLinks.map(({icon, label, note, href}) => {
+    const external = href.startsWith('http');
+    return (
+      <MenuRow
+        key={href}
+        render={<a href={href} {...(external && {target: '_blank', rel: 'noreferrer'})} />}
+        icon={icon}
+        label={label}
+        note={compact ? undefined : note}
+        aside={
+          external && (
+            <>
+              <ArrowUpRight className='text-muted-foreground size-3.5 self-center' />
+              <span className='sr-only'>(opens in a new tab)</span>
+            </>
+          )
+        }
+      />
+    );
+  });
+}
+
+function SectionItems({menu, compact}: {menu: NavMenu; compact?: boolean}) {
   return (
     <>
       {menu.items.map((item) => (
-        <DropdownMenuItem key={item.path} lang={item.lang} render={sectionLink(item.path)}>
-          {item.label}
-        </DropdownMenuItem>
+        <MenuRow
+          key={item.path}
+          render={sectionLink(item.path)}
+          lang={item.lang}
+          label={item.label}
+          note={compact ? undefined : item.summary}
+          aside={
+            item.published && (
+              <time
+                dateTime={item.published}
+                className='text-muted-foreground! shrink-0 text-xs tabular-nums'
+              >
+                {formatDate(item.published)}
+              </time>
+            )
+          }
+        />
       ))}
       <DropdownMenuSeparator />
-      <DropdownMenuItem render={sectionLink(menu.path)}>Show all</DropdownMenuItem>
+      <DropdownMenuItem
+        render={sectionLink(menu.path)}
+        className='text-muted-foreground cursor-pointer justify-between px-2.5 py-1.5'
+      >
+        Show all
+        <ArrowRight />
+      </DropdownMenuItem>
     </>
   );
 }
@@ -70,14 +175,15 @@ function SectionMenu({menu}: {menu: NavMenu}) {
           <Link
             to='/$'
             params={{_splat: menu.path.slice(1)}}
-            className={buttonVariants({variant: 'ghost'})}
+            // In the link colour while a page of the section is open.
+            className={cn(buttonVariants({variant: 'ghost'}), 'data-[status=active]:text-link')}
           />
         }
       >
         {menu.label}
         <ChevronDown className='text-muted-foreground' />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className='w-auto min-w-64'>
+      <DropdownMenuContent className={cn('w-96', MENU_BOX)}>
         <SectionItems menu={menu} />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -96,10 +202,8 @@ function AboutMenu() {
         About
         <ChevronDown className='text-muted-foreground' />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className='w-auto min-w-48'>
-        {aboutLinks.map((link) => (
-          <AboutLink key={link.href} {...link} />
-        ))}
+      <DropdownMenuContent className={cn('w-72', MENU_BOX)}>
+        <AboutLinks />
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -114,19 +218,17 @@ function CollapsedMenu() {
       >
         <Menu />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className='w-auto max-w-[calc(100vw-1.5rem)] min-w-56'>
+      <DropdownMenuContent className={cn('w-96', MENU_BOX)}>
         {navMenus.map((menu) => (
           <DropdownMenuGroup key={menu.path}>
-            <DropdownMenuLabel>{menu.label}</DropdownMenuLabel>
-            <SectionItems menu={menu} />
+            <DropdownMenuLabel className='px-2.5'>{menu.label}</DropdownMenuLabel>
+            <SectionItems menu={menu} compact />
             <DropdownMenuSeparator />
           </DropdownMenuGroup>
         ))}
         <DropdownMenuGroup>
-          <DropdownMenuLabel>About</DropdownMenuLabel>
-          {aboutLinks.map((link) => (
-            <AboutLink key={link.href} {...link} />
-          ))}
+          <DropdownMenuLabel className='px-2.5'>About</DropdownMenuLabel>
+          <AboutLinks compact />
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>

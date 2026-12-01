@@ -70,10 +70,20 @@ export function alternatesOf(page: ContentPage) {
   return alternates;
 }
 
+export interface NavItem {
+  label: string;
+  /** One line on what the page holds. */
+  summary: string;
+  path: string;
+  lang: string;
+  /** Only in a menu that is ordered by date. */
+  published?: string;
+}
+
 export interface NavMenu {
   label: string;
   path: string;
-  items: {label: string; path: string; lang: string}[];
+  items: NavItem[];
 }
 
 const LATEST_COUNT = 5;
@@ -84,29 +94,38 @@ const LATEST_COUNT = 5;
  */
 export const navMenus: NavMenu[] = [];
 
-const navigable = allPages
-  .flatMap(({nav, path, lang}) => {
-    const sectionPath = parentPaths(path).at(0);
-    return nav && sectionPath && !sortsNewest(sectionPath) ? [{...nav, path, lang}] : [];
-  })
-  .toSorted((a, b) => a.order - b.order);
+const navItem = (page: PageMeta, label: string, published?: string): NavItem => ({
+  label,
+  summary: page.summary ?? page.description,
+  path: page.path,
+  lang: page.lang,
+  published,
+});
 
-for (const {label, path, lang} of navigable) {
-  const sectionPath = parentPaths(path)[0];
+const navigable = allPages
+  .filter((page) => {
+    const sectionPath = parentPaths(page.path).at(0);
+    return page.nav && sectionPath && !sortsNewest(sectionPath);
+  })
+  .toSorted(byNavOrder);
+
+for (const page of navigable) {
+  const sectionPath = parentPaths(page.path)[0];
   let menu = navMenus.find((candidate) => candidate.path === sectionPath);
   if (!menu) {
     menu = {label: labelFromSlug(sectionPath.slice(1)), path: sectionPath, items: []};
     navMenus.push(menu);
   }
-  menu.items.push({label, path, lang});
+  menu.items.push(navItem(page, page.nav?.label ?? page.title));
 }
 
 for (const {title, path} of allPages) {
   if (!sortsNewest(path) || !sectionPaths.has(path) || parentPaths(path).length > 0) continue;
-  const items = childrenOf(path).slice(0, LATEST_COUNT);
   navMenus.push({
     label: title,
     path,
-    items: items.map((item) => ({label: item.title, path: item.path, lang: item.lang})),
+    items: childrenOf(path)
+      .slice(0, LATEST_COUNT)
+      .map((page) => navItem(page, page.title, page.published)),
   });
 }
