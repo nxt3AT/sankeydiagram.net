@@ -22,6 +22,7 @@ const config = defineConfig({
     contentCollections(),
     tailwindcss(),
     tanstackStart({
+      client: {entry: './client.tsx'},
       prerender: {
         enabled: true,
         autoSubfolderIndex: false,
