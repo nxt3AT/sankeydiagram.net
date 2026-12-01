@@ -87,7 +87,7 @@ export const settingDefinitions = {
   valueMode: {
     id: 'value-mode',
     group: 'data',
-    label: 'Show values as',
+    label: 'Values',
     help: 'Percentages are relative to the total flowing into the diagram.',
     type: 'enum',
     default: 'absolute',
@@ -107,7 +107,7 @@ export const settingDefinitions = {
   flowColorMode: {
     id: 'flow-color-mode',
     group: 'flows',
-    label: 'Flow colors',
+    label: 'Flow color',
     help: 'Tint flows from their source color towards their target color, or use just one of them.',
     type: 'enum',
     default: 'gradient',
@@ -152,8 +152,8 @@ export const settingDefinitions = {
   nodeTextBackgroundOpacity: {
     id: 'node-text-background-opacity',
     group: 'nodes',
-    label: 'Label background opacity',
-    help: 'Opacity of the box behind node labels.',
+    label: 'Label background',
+    help: 'Opacity of the box behind node labels, 0 is transparent.',
     type: 'number',
     default: 0,
     min: 0,
@@ -162,7 +162,7 @@ export const settingDefinitions = {
   nodeTextPlacement: {
     id: 'node-text-placement',
     group: 'nodes',
-    label: 'Label placement',
+    label: 'Labels',
     help: 'Inside keeps labels within the diagram, outside moves those of the first and last column beyond it, above puts them over their node.',
     type: 'enum',
     default: 'outside',

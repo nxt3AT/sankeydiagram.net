@@ -1,15 +1,32 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import {draggedPosition} from '@/lib/sankey/render/drag';
 import type {Target} from '@/lib/sankey/render/focus';
 import type {Scene, SceneNode} from '@/lib/sankey/render/scene';
-import {clampView, fitView, wheelZoomFactor, zoomAt} from '@/lib/sankey/render/viewport';
+import {SMALL_SCREEN} from '@/lib/sankey/editor-state';
+import {
+  clampView,
+  fitHeightView,
+  fitView,
+  overflowOf,
+  wheelZoomFactor,
+  zoomAt,
+} from '@/lib/sankey/render/viewport';
 import type {Size, View} from '@/lib/sankey/render/viewport';
 
 const TAP_DISTANCE = 5;
 const DOUBLE_TAP_MS = 350;
 const BUTTON_ZOOM = 1.25;
 const WHEEL_LINE_PIXELS = 16;
+/** On small screens the default view never shrinks labels below this many CSS pixels. */
+const MIN_LABEL_PX = 10;
+
+function subscribeSmallScreen(notify: () => void) {
+  const query = window.matchMedia(SMALL_SCREEN);
+  query.addEventListener('change', notify);
+  return () => query.removeEventListener('change', notify);
+}
+const isSmallScreen = () => window.matchMedia(SMALL_SCREEN).matches;
 
 interface Point {
   x: number;
@@ -66,13 +83,18 @@ export function useStage({
   const [custom, setCustom] = useState<View | null>(null);
   const [gesturing, setGesturing] = useState(false);
 
+  const small = useSyncExternalStore(subscribeSmallScreen, isSmallScreen, () => false);
+
   const canvas = {width: scene.width, height: scene.height};
-  const view = custom ?? fitView(size, canvas);
+  const home = small
+    ? fitHeightView(size, canvas, MIN_LABEL_PX / scene.fontSize)
+    : fitView(size, canvas);
+  const view = clampView(custom ?? home, size, canvas);
   const place = (next: View) => setCustom(clampView(next, size, canvas));
 
-  const latest = useRef({size, canvas, onFocus});
+  const latest = useRef({size, canvas, home, view, onFocus});
   useEffect(() => {
-    latest.current = {size, canvas, onFocus};
+    latest.current = {size, canvas, home, view, onFocus};
   });
 
   const dragged = useRef<DraggedNode | null>(null);
@@ -109,15 +131,21 @@ export function useStage({
     observer.observe(stage);
 
     const onWheel = (event: WheelEvent) => {
+      const zooming = event.ctrlKey || event.metaKey;
+      const current = latest.current;
+      const overflow = overflowOf(current.view, current.size, current.canvas);
+      // Like a scroll container, only consume a scroll that has somewhere to go; the page gets the rest.
+      const scrollsOverflow =
+        Math.abs(event.deltaX) > Math.abs(event.deltaY) ? overflow.x : overflow.y;
+      if (!zooming && !scrollsOverflow) return;
       event.preventDefault();
       const lines = event.deltaMode === 1 ? WHEEL_LINE_PIXELS : 1;
-      const zooming = event.ctrlKey || event.metaKey;
       const rect = stage.getBoundingClientRect();
       const anchor = {x: event.clientX - rect.left, y: event.clientY - rect.top};
       latest.current.onFocus(null, anchor);
-      setCustom((current) => {
-        const {size: stageSize, canvas: artboard} = latest.current;
-        const base = current ?? fitView(stageSize, artboard);
+      setCustom((previous) => {
+        const {size: stageSize, canvas: artboard, home: fitted} = latest.current;
+        const base = clampView(previous ?? fitted, stageSize, artboard);
         const next = zooming
           ? zoomAt(base, anchor, wheelZoomFactor(event.deltaY * lines))
           : {...base, x: base.x - event.deltaX * lines, y: base.y - event.deltaY * lines};

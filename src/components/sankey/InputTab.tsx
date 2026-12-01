@@ -42,7 +42,7 @@ export function InputTab() {
   }
 
   return (
-    <div className='flex min-h-full flex-col gap-3'>
+    <div className='flex flex-col gap-3 split:h-full'>
       <div className='flex items-center gap-1.5'>
         <ExamplePicker
           onPick={(example) =>

@@ -64,12 +64,13 @@ function serializeState({input, settings, nodePositions}: EditorState) {
   return {input, settings: nonDefaultSettings(settings), nodePositions};
 }
 
-const SMALL_SCREEN = '(max-width: 39.99rem), (max-height: 30rem)';
+/** Phones, in either orientation; the one definition of a small screen. */
+export const SMALL_SCREEN = '(max-width: 39.99rem), (max-height: 30rem)';
 
-/** Settings a first visit starts with; on small screens the canvas is cut to the size of the stage, so text is readable without zooming. */
+/** Settings a first visit starts with. The phone stage fits the canvas height and scrolls sideways, so a low and wide canvas keeps labels readable and apart. */
 export function deviceDefaults(): SankeySettings {
   return window.matchMedia?.(SMALL_SCREEN).matches
-    ? {...defaultSettings, canvasWidth: 800, canvasHeight: 520}
+    ? {...defaultSettings, canvasWidth: 960, canvasHeight: 400}
     : defaultSettings;
 }
 

@@ -140,6 +140,9 @@ html:has([data-stage]) {
   [data-slot='slider-thumb']::after {
     inset: -1rem;
   }
+  [data-touch-target]::after {
+    inset: -0.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -12,6 +12,7 @@ import type {Target} from '@/lib/sankey/render/focus';
 import {layoutSettingKeys, placeScene, prepareScene} from '@/lib/sankey/render/scene';
 import type {LayoutSettings} from '@/lib/sankey/render/scene';
 import {describeTarget} from '@/lib/sankey/render/tooltip';
+import {scrollThumb} from '@/lib/sankey/render/viewport';
 import type {SankeySettings} from '@/lib/sankey/settings';
 import {cn} from '@/lib/utils';
 
@@ -68,6 +69,10 @@ export function SankeyDiagram() {
   const exists =
     target &&
     ('node' in target ? target.node < scene.nodes.length : target.link < scene.links.length);
+  const thumbs = {
+    x: scrollThumb(view.x, scene.width * view.scale, size.width),
+    y: scrollThumb(view.y, scene.height * view.scale, size.height),
+  };
   const hasMovedNodes = scene.nodes.some((node) => Object.hasOwn(nodePositions, node.name));
 
   return (
@@ -102,6 +107,21 @@ export function SankeyDiagram() {
           />
         </div>
 
+        {thumbs.x && (
+          <div
+            aria-hidden
+            className='bg-foreground/35 pointer-events-none absolute bottom-1 h-1 rounded-full'
+            style={{left: thumbs.x.start, width: thumbs.x.length}}
+          />
+        )}
+        {thumbs.y && (
+          <div
+            aria-hidden
+            className='bg-foreground/35 pointer-events-none absolute right-1 w-1 rounded-full'
+            style={{top: thumbs.y.start, height: thumbs.y.length}}
+          />
+        )}
+
         {exists && hover && !gesturing && (
           <FlowTooltip
             tooltip={describeTarget(scene, target, settings)}
@@ -111,7 +131,7 @@ export function SankeyDiagram() {
         )}
       </div>
 
-      <div className='bg-card text-card-foreground flex items-center justify-between gap-2 border-t p-2'>
+      <div className='bg-card text-card-foreground flex items-center justify-between gap-2 border-t p-2 pointer-coarse:p-1'>
         {hasMovedNodes ? (
           <Button
             variant='outline'

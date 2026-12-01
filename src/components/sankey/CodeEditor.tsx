@@ -21,7 +21,7 @@ function countLines(text: string) {
   return count;
 }
 
-/** A plain textarea with a line-number gutter. Lines never wrap, so numbers always line up. The page scrolls on after the editor's last line. */
+/** A plain textarea with a line-number gutter. Lines never wrap, so numbers always line up. The box fills the room it is given: the rest of the panel beside the stage, on phones the first viewport below the pinned stage. */
 export function CodeEditor({
   value,
   onChange,
@@ -45,7 +45,7 @@ export function CodeEditor({
     <div
       data-editor-scroll
       className={cn(
-        'bg-background isolate focus-within:border-ring focus-within:ring-ring/30 relative max-h-[50dvh] min-h-32 flex-1 overflow-auto rounded-lg border transition-shadow focus-within:ring-3 split:max-h-none',
+        'bg-background isolate grid focus-within:border-ring focus-within:ring-ring/30 relative h-[clamp(8rem,calc(100dvh-var(--stage-h)-10rem),50dvh)] overflow-auto rounded-lg border transition-shadow focus-within:ring-3 split:h-auto split:min-h-48 split:flex-1',
         dropping && 'border-primary ring-primary/30 ring-3',
       )}
       onDragOver={(event) => {
@@ -56,7 +56,7 @@ export function CodeEditor({
       onDragLeave={() => setDropping(false)}
       onDrop={handleDrop}
     >
-      <div className='relative grid min-h-full grid-cols-[auto_1fr]'>
+      <div className='relative grid grid-cols-[auto_1fr]'>
         {[...new Set(markedLines)].map((line) => (
           <div
             key={line}
