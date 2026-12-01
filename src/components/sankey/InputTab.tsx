@@ -11,7 +11,8 @@ import {useDebounced} from '@/lib/use-debounced';
 const ISSUE_DELAY_MS = 700;
 const MAX_IMPORT_KB = 500;
 
-const isTextFile = (file: File) => file.type === 'text/plain' || file.name.endsWith('.txt');
+const isTextFile = (file: File) =>
+  file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
 
 export function InputTab() {
   const {input, setInput, replaceInput, diagram} = useSankey();
@@ -22,7 +23,7 @@ export function InputTab() {
   // Wait for a pause in typing, so half-written lines are not flagged while they are written.
   const issues = useDebounced(diagram.issues, ISSUE_DELAY_MS);
   const listedIssues = issues.slice(0, MAX_LISTED_ISSUES);
-  const issueLines = [...new Set(listedIssues.map((issue) => issue.line))];
+  const issueLines = listedIssues.map((issue) => issue.line);
   const flowCount = diagram.flows.length;
 
   function importFile(file: File | undefined) {

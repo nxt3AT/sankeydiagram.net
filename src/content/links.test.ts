@@ -49,7 +49,7 @@ describe('internal links', () => {
   });
 
   it.each(links.map(({from, href}) => [from, href]))('%s links to %s which exists', (_, href) => {
-    const [path, anchor] = href.split('#');
+    const [path, anchor] = href.replace(/\?[^#]*/, '').split('#');
     if (path !== '/') expect(resolvePage(path), `no page at ${path}`).toBeDefined();
     if (anchor) expect(anchorsOf(path), `no #${anchor} on ${path}`).toContain(anchor);
   });

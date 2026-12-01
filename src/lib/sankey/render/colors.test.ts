@@ -85,6 +85,11 @@ describe('gradientStops', () => {
     expect(gradientStops('#f008', '#00f8')[2]).toMatch(/^#[\da-f]{6}88$/);
   });
 
+  it('does not let a transparent end tint the blend', () => {
+    const middle = gradientStops('#0000', '#fff').slice(1, -1);
+    for (const stop of middle) expect(stop.slice(0, 7)).toBe('#ffffff');
+  });
+
   it('adds no alpha to opaque colors', () => {
     expect(gradientStops('#ff0000ff', '#0000ff')[2]).toMatch(/^#[\da-f]{6}$/);
   });

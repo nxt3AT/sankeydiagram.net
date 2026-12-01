@@ -72,7 +72,7 @@ fruits [10] apples
 fruits [5] bananas
 ```
 
-- `[?]` is what the target still needs: the sum of the target's outgoing flows minus its incoming flows with a fixed value, never negative. Several `[?]` flows into one target split that need evenly (independent of line order) and each gets an issue. A `[?]` or `[fill]` that resolves to 0 gets an issue saying why (nothing leaves the target, nothing enters the source, or nothing is left).
+- `[?]` is what the target still needs: the sum of the target's outgoing flows minus its incoming flows with a fixed value, never negative. Several `[?]` flows into one target split that need evenly (independent of line order) and each gets an issue. A `[?]` or `[fill]` that resolves to 0 gets an issue saying why (nothing leaves the target, the target's fixed inflows already cover what it needs, nothing enters the source, or nothing is left).
 - You can chain multiple "[?]" as long as there are some numeric values to sum-up in the end. Circular dependencies are an issue (and resolve to 0).
 
 ### Filling the remainder ([fill]-operator)
@@ -238,7 +238,7 @@ export {Button};
 
 ### React Compiler
 
-The React Compiler is enabled (`babel-plugin-react-compiler` through `@rolldown/plugin-babel` in `vite.config.ts`), so components and hooks must stay compiler-friendly: follow the Rules of React, do not read or write `ref.current` during render, do not mutate props, state or values created during render. Do not add `useMemo`, `useCallback` or `memo` for performance; add them only where identity is semantically needed. The deliberate exceptions: `memo` on `Ribbon`, `Bar` and `Label` in `SankeySvg.tsx` (memoised list items skip re-rendering unchanged ribbons during hover and drag), and `useMemo` around `parseDiagram` (`sankey-context.tsx`) and `prepareScene` (`SankeyDiagram.tsx`), whose results key the layout cache.
+The React Compiler is enabled (`babel-plugin-react-compiler` through `@rolldown/plugin-babel` in `vite.config.ts`), so components and hooks must stay compiler-friendly: follow the Rules of React, do not read or write `ref.current` during render, do not mutate props, state or values created during render. Do not add `useMemo`, `useCallback` or `memo` for performance; add them only where identity is semantically needed. The deliberate exceptions: `memo` on `Ribbon`, `Bar` and `Label` in `SankeySvg.tsx` (memoised list items skip re-rendering unchanged ribbons during hover and drag), and `useMemo` around `parseDiagram` (`sankey-context.tsx`) and `prepareScene` (`SankeyDiagram.tsx`), which keep the expensive layout out of drag and hover renders.
 
 ### Testing
 

@@ -5,9 +5,8 @@ const FILENAME = 'sankey-diagram';
 /** Browsers give no signal that a download has started, so the object URL is kept around for a while. */
 const REVOKE_DELAY_MS = 30_000;
 /**
- * Pause before drawing an SVG image with embedded fonts. Chromium has applied them once `decode()` resolves
- * (verified: drawing right away is pixel-identical to drawing a second later), but no event tells that
- * for Firefox or Safari, so the pause stays as a guard there.
+ * Pause before drawing an SVG image with embedded fonts: `decode()` resolving does not guarantee that
+ * every browser has applied them, and no event signals it.
  */
 const FONT_SETTLE_MS = 500;
 

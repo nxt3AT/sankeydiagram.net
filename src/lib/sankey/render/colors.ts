@@ -77,11 +77,11 @@ function toHex([lightness, a, b, alpha]: Oklab): string {
     fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
     fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
   ];
-  if (alpha < 1) channels.push(alpha);
-  return `#${channels
-    .map((value) => Math.round(255 * Math.min(1, Math.max(0, value))))
-    .map((value) => value.toString(16).padStart(2, '0'))
-    .join('')}`;
+  const bytes = [...channels, alpha].map((value) =>
+    Math.round(255 * Math.min(1, Math.max(0, value))),
+  );
+  if (bytes[3] === 255) bytes.pop();
+  return `#${bytes.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 }
 
 /**
@@ -93,8 +93,13 @@ export function gradientStops(from: string, to: string): string[] {
   const end = parseHex(to);
   if (!start || !end) return [from, to];
   const middle = MID_STOPS.map((t) => {
-    const mix = (i: number) => start[i] + (end[i] - start[i]) * t;
-    return toHex([mix(0), mix(1), mix(2), mix(3)]);
+    const alpha = start[3] + (end[3] - start[3]) * t;
+    // Each end counts by its alpha, so a transparent end does not tint the blend.
+    const mix = (i: number) =>
+      alpha === 0
+        ? start[i] + (end[i] - start[i]) * t
+        : (start[i] * start[3] * (1 - t) + end[i] * end[3] * t) / alpha;
+    return toHex([mix(0), mix(1), mix(2), alpha]);
   });
   return [from, ...middle, to];
 }

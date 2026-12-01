@@ -145,12 +145,18 @@ function SettingControl({name}: {name: SettingKey}) {
   }
 }
 
+/** Wider ranges, like the canvas size, are too coarse to set with a slider. */
+const SLIDER_MAX_RANGE = 100;
+
 function SettingRow({name}: {name: SettingKey}) {
   const {settings, defaults, setSetting} = useSankey();
   const definition = settingDefinition(name);
   const changed = settings[name] !== defaults[name];
   const showsSlider =
-    definition.type === 'number' && definition.min !== undefined && definition.max !== undefined;
+    definition.type === 'number' &&
+    definition.min !== undefined &&
+    definition.max !== undefined &&
+    definition.max - definition.min <= SLIDER_MAX_RANGE;
 
   return (
     <div className='border-b py-2 last:border-b-0'>

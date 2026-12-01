@@ -64,7 +64,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   const unsaved = useRef(session.fromShareLink);
 
   const deferredInput = useDeferredValue(state.input);
-  // The diagram's identity keys the layout cache, so it must only change with the input.
+  // SankeyDiagram memoises the layout on the diagram's identity, so it must only change with the input.
   const diagram = useMemo(() => parseDiagram(deferredInput), [deferredInput]);
 
   useEffect(() => {

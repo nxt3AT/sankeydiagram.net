@@ -57,7 +57,7 @@ export function CodeEditor({
       onDrop={handleDrop}
     >
       <div className='relative grid min-h-full grid-cols-[auto_1fr]'>
-        {markedLines?.map((line) => (
+        {[...new Set(markedLines)].map((line) => (
           <div
             key={line}
             aria-hidden
