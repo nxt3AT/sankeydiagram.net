@@ -8,11 +8,12 @@ export default function positionNodesVertically () {
   var separation = defaultSeparation
 
   function layout (nested, totalHeight, whitespace) {
+    const totalValue = sum(nested.bandValues)
     nested.forEach(layer => {
       let y = 0
       layer.forEach((band, j) => {
         // Height of this band, based on fraction of value
-        const bandHeight = nested.bandValues[j] / sum(nested.bandValues) * totalHeight
+        const bandHeight = totalHeight * (totalValue ? nested.bandValues[j] / totalValue : 1 / layer.length)
 
         const margin = whitespace * bandHeight / 5
         const height = bandHeight - 2 * margin

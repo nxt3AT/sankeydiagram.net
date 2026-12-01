@@ -1,6 +1,5 @@
-import { max } from 'd3-array'
-import {measureTextWidth} from '../util';
-
+import { max, sum } from 'd3-array'
+import { measureTextWidth } from '../util.js'
 import { loopReach } from '../linkPath.js'
 
 export default function positionHorizontally (G, width, nodeWidth, nodeTitleWithPreAndSuffix) {
@@ -25,21 +24,33 @@ export default function positionHorizontally (G, width, nodeWidth, nodeTitleWith
   // layouts, the path renderer compresses the turns to fit the available space.
   let leftTurn = 0
   let rightTurn = 0
-  for (const edge of G.edges()) {
-    const source = G.node(edge.v)
-    const target = G.node(edge.w)
+  for (const u of G.nodes()) {
+    const source = G.node(u)
     const rank = source.rank || 0
-    const selfLoop = edge.v === edge.w
-    if (!selfLoop && (rank !== (target.rank || 0) || !!source.backwards === !!target.backwards)) continue
+    if (rank !== 0 && rank !== maxRank) continue
 
-    const reach = loopReach(G.edge(edge).dy)
-    if (rank === 0 && (selfLoop || source.backwards)) leftTurn = Math.max(leftTurn, reach)
-    if (rank === maxRank && (selfLoop || !source.backwards)) rightTurn = Math.max(rightTurn, reach)
+    const loops = G.outEdges(u, u)
+    if (loops.length) {
+      const reach = loopReach(sum(loops, edge => G.edge(edge).dy))
+      if (rank === 0) leftTurn = Math.max(leftTurn, reach)
+      if (rank === maxRank) rightTurn = Math.max(rightTurn, reach)
+    }
+
+    for (const edge of G.outEdges(u)) {
+      const target = G.node(edge.w)
+      if (rank !== (target.rank || 0) || !!source.backwards === !!target.backwards) continue
+
+      const reach = loopReach(G.edge(edge).dy)
+      if (rank === 0 && source.backwards) leftTurn = Math.max(leftTurn, reach)
+      if (rank === maxRank && !source.backwards) rightTurn = Math.max(rightTurn, reach)
+    }
   }
 
   const available = Math.max(0, width - nodeWidth)
+  // Keep room for links between columns even when labels are wider than the canvas.
+  const labelBudget = available - Math.min(available / 2, maxRank * 16)
   const labelTotal = leftMargin + rightMargin
-  const labelScale = labelTotal > available ? available / labelTotal : 1
+  const labelScale = labelTotal > labelBudget ? labelBudget / labelTotal : 1
   leftMargin *= labelScale
   rightMargin *= labelScale
 

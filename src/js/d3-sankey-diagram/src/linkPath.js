@@ -170,7 +170,8 @@ export default function sankeyLink() {
   function selfLink (d) {
     const [start, end] = d.points
     const h = Math.max(minWidth(d), d.dy) / 2
-    const reach = loopReach(2 * h)
+    if (h === 0) return ''
+    const reach = loopReach(Math.max(2 * h, start.loopThickness))
     const side = Math.sign(start.x - end.x) || (start.d === 'l' ? -1 : 1)
     const nearLimit = side > 0 ? start.loopRight ?? Infinity : start.loopLeft ?? -Infinity
     const farLimit = side > 0 ? start.loopLeft ?? -Infinity : start.loopRight ?? Infinity
@@ -179,15 +180,16 @@ export default function sankeyLink() {
     const midX = (start.x + end.x) / 2
     const base = Math.max(start.loopBase, start.y + h, end.y + h)
     const bottom = Math.max(base, Math.min((start.loopBottom ?? Infinity) - 5, base + reach))
-    const innerY = (base + bottom) / 2
-    const outerStart = start.x + side * near
-    const outerEnd = end.x - side * far
-    const innerStart = (start.x + outerStart) / 2
-    const innerEnd = (end.x + outerEnd) / 2
+    const outerY = base + (bottom - base) * start.loopOuter
+    const innerY = base + (bottom - base) * start.loopInner
+    const outerStart = start.x + side * near * start.loopOuter
+    const outerEnd = end.x - side * far * start.loopOuter
+    const innerStart = start.x + side * near * start.loopInner
+    const innerEnd = end.x - side * far * start.loopInner
 
     // Leave from the outgoing port and wrap below the node to its incoming port.
-    return `M${start.x},${start.y - h} C${outerStart},${start.y - h} ${outerStart},${bottom} ${midX},${bottom}` +
-      ` C${outerEnd},${bottom} ${outerEnd},${end.y - h} ${end.x},${end.y - h}` +
+    return `M${start.x},${start.y - h} C${outerStart},${start.y - h} ${outerStart},${outerY} ${midX},${outerY}` +
+      ` C${outerEnd},${outerY} ${outerEnd},${end.y - h} ${end.x},${end.y - h}` +
       ` L${end.x},${end.y + h} C${innerEnd},${end.y + h} ${innerEnd},${innerY} ${midX},${innerY}` +
       ` C${innerStart},${innerY} ${innerStart},${start.y + h} ${start.x},${start.y + h} Z`
   }
