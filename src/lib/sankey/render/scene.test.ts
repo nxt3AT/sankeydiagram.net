@@ -208,6 +208,54 @@ describe('label layout', () => {
     }
   });
 
+  it('keeps bars at their minimum height when the padding would take the whole canvas', () => {
+    for (const size of [
+      {canvasWidth: 1920, canvasHeight: 500, fontSize: 200},
+      {canvasWidth: 1920, canvasHeight: 400, fontSize: 200},
+      {canvasWidth: 200, canvasHeight: 200, fontSize: 40},
+    ]) {
+      for (const nodeTextPlacement of ['outside', 'above'] as const) {
+        const result = scene({...size, nodeTextPlacement}, 'a [1] b');
+        for (const node of result.nodes) {
+          expect(node.height).toBeGreaterThanOrEqual(3);
+          expect(node.y).toBeGreaterThanOrEqual(0);
+          expect(node.y + node.height).toBeLessThanOrEqual(result.height);
+        }
+      }
+    }
+  });
+
+  it('draws finite paths when the labels leave the columns no width at all', () => {
+    const result = scene(
+      {canvasWidth: 200, canvasHeight: 200, fontSize: 60, nodeWidth: 0},
+      'a [5] b\nb [5] c',
+    );
+    expect(result.links).toHaveLength(2);
+    for (const link of result.links) expect(link.path).not.toMatch(/NaN|Infinity/);
+  });
+
+  it('keeps labels above their nodes within the canvas margins, also on tiny canvases and for dragged nodes', () => {
+    const income = examples.find((example) => example.id === 'income-statement')!.input;
+    const settings = {
+      ...defaultSettings,
+      nodeTextPlacement: 'above',
+      canvasWidth: 200,
+      canvasHeight: 200,
+    } as const;
+    const prepared = prepareScene(parseDiagram(income), settings);
+    const dragged = Object.fromEntries(
+      prepared.layout.nodes.flatMap((node, i) => (i < 2 ? [[node.name, {x: 200, y: 100}]] : [])),
+    );
+    for (const positions of [{}, dragged]) {
+      const result = placeScene(prepared, settings, positions);
+      for (const node of result.nodes) {
+        const {left, right} = labelBox(node, result);
+        expect(left).toBeGreaterThanOrEqual(16 - 0.01);
+        expect(right).toBeLessThanOrEqual(result.width - 16 + 0.01);
+      }
+    }
+  });
+
   it('puts the label of a node with loops on its free side, right next to the node', () => {
     const result = scene({}, 'a [10] b\nb [10] c\nc [10] d\nd [4] b\nd [6] e\ne [6] f');
     const b = result.nodes.find((node) => node.name === 'b')!;

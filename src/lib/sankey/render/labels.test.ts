@@ -175,6 +175,12 @@ describe('placeLabels', () => {
     expect(spots[41].y - spots[40].y).toBeGreaterThanOrEqual(26 - 1e-6);
   });
 
+  it('keeps the labels of a huge column apart and in order', () => {
+    const nodes = Array.from({length: 1500}, (_, i) => node(1, i * 5, 4));
+    const ys = inMiddle(nodes, {bounds: {top: 0, bottom: 100000}}).map((spot) => spot.y);
+    ys.slice(1).forEach((y, i) => expect(y - ys[i]).toBeGreaterThanOrEqual(26 - 1e-6));
+  });
+
   it('handles no nodes', () => {
     expect(placeLabels([], layout)).toEqual([]);
   });

@@ -106,6 +106,8 @@ export interface LabelLayout {
 }
 
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+/** Clamps into the range, which wins its lower end when the canvas is too narrow for the label. */
+const fit = (value: number, low: number, high: number) => clamp(value, low, Math.max(low, high));
 
 /** Where a label goes before collisions are resolved; always inside the canvas. */
 function anchorFor(
@@ -116,19 +118,18 @@ function anchorFor(
   const {placement, nodeWidth, gap, canvasWidth, margin} = layout;
   const rightmost = canvasWidth - margin;
   if (placement === 'above') {
-    if (edge.first) return {x: node.x, anchor: 'start'};
-    if (edge.last) return {x: node.x + nodeWidth, anchor: 'end'};
-    return {x: node.x + nodeWidth / 2, anchor: 'middle'};
+    if (edge.first) return {x: fit(node.x, margin, rightmost - node.width), anchor: 'start'};
+    if (edge.last)
+      return {x: fit(node.x + nodeWidth, margin + node.width, rightmost), anchor: 'end'};
+    const half = node.width / 2;
+    return {x: fit(node.x + nodeWidth / 2, margin + half, rightmost - half), anchor: 'middle'};
   }
   if (labelSide(placement, edge, node.overhang) === 'left') {
     const x = node.x - gap - node.overhang.left;
-    return {
-      x: clamp(x, margin + node.width, Math.max(margin + node.width, rightmost)),
-      anchor: 'end',
-    };
+    return {x: fit(x, margin + node.width, rightmost), anchor: 'end'};
   }
   const x = node.x + nodeWidth + gap + node.overhang.right;
-  return {x: clamp(x, margin, Math.max(margin, rightmost - node.width)), anchor: 'start'};
+  return {x: fit(x, margin, rightmost - node.width), anchor: 'start'};
 }
 
 const extent = (spot: LabelSpot, width: number): [number, number] => {
@@ -137,41 +138,20 @@ const extent = (spot: LabelSpot, width: number): [number, number] => {
   return [spot.x - width / 2, spot.x + width / 2];
 };
 
-/** For every label, the other labels whose horizontal extent overlaps it. */
-function overlapping(spans: readonly [number, number][]): number[][] {
-  const neighbors = spans.map((): number[] => []);
-  const byStart = spans.map((_, i) => i).toSorted((a, b) => spans[a][0] - spans[b][0]);
-  let active: number[] = [];
-  for (const i of byStart) {
-    active = active.filter((j) => spans[j][1] > spans[i][0]);
-    for (const j of active) {
-      neighbors[i].push(j);
-      neighbors[j].push(i);
-    }
-    active.push(i);
-  }
-  return neighbors;
-}
+/** Larger groups of overlapping labels only keep their rank neighbors apart, as keeping every pair apart is quadratic. */
+const MAX_PAIRWISE_GROUP = 400;
 
-/** Groups of labels that have to be kept apart from each other, found through their overlaps. */
-function groups(neighbors: readonly number[][]): number[][] {
-  const seen = neighbors.map(() => false);
-  const result: number[][] = [];
-  neighbors.forEach((_, start) => {
-    if (seen[start]) return;
-    const group = [start];
-    seen[start] = true;
-    for (let head = 0; head < group.length; head++) {
-      for (const j of neighbors[group[head]]) {
-        if (!seen[j]) {
-          seen[j] = true;
-          group.push(j);
-        }
-      }
-    }
-    result.push(group);
-  });
-  return result;
+/** The groups of labels connected through overlapping horizontal extents, found in one sweep. */
+function overlapGroups(spans: readonly [number, number][]): number[][] {
+  const groups: number[][] = [];
+  const byStart = spans.map((_, i) => i).toSorted((a, b) => spans[a][0] - spans[b][0]);
+  let reach = -Infinity;
+  for (const i of byStart) {
+    if (reach <= spans[i][0]) groups.push([]);
+    groups.at(-1)!.push(i);
+    reach = Math.max(reach, spans[i][1]);
+  }
+  return groups;
 }
 
 /**
@@ -193,7 +173,21 @@ export function placeLabels(nodes: readonly LabelTarget[], layout: LabelLayout):
   const order = nodes.map((_, i) => i).toSorted((a, b) => spots[a].y - spots[b].y || a - b);
   const rank: number[] = [];
   order.forEach((i, k) => (rank[i] = k));
-  const neighbors = overlapping(nodes.map((node, i) => extent(spots[i], node.width)));
+  const spans = nodes.map((node, i) => extent(spots[i], node.width));
+  const above = nodes.map((): number[] => []);
+  const below = nodes.map((): number[] => []);
+  const overlap = (i: number, j: number) => spans[j][1] > spans[i][0] && spans[i][1] > spans[j][0];
+  /** Fills `above` and `below` for a group sorted by rank: the labels overlapping each one that rank above and below it. */
+  const relate = (sorted: number[]) => {
+    const nearest = sorted.length > MAX_PAIRWISE_GROUP ? 1 : sorted.length;
+    sorted.forEach((i, k) => {
+      for (const j of sorted.slice(Math.max(0, k - nearest), k)) {
+        if (!overlap(i, j)) continue;
+        above[i].push(j);
+        below[j].push(i);
+      }
+    });
+  };
   const top = (i: number) => bounds.top + heights[i] / 2;
   const bottom = (i: number) => bounds.bottom - heights[i] / 2;
 
@@ -203,21 +197,18 @@ export function placeLabels(nodes: readonly LabelTarget[], layout: LabelLayout):
     for (let pass = 0; pass < 2; pass++) {
       for (const i of group) {
         spots[i].y = Math.max(spots[i].y, top(i));
-        for (const j of neighbors[i]) {
-          if (rank[j] < rank[i]) spots[i].y = Math.max(spots[i].y, spots[j].y + apart(i, j));
-        }
+        for (const j of above[i]) spots[i].y = Math.max(spots[i].y, spots[j].y + apart(i, j));
       }
       for (const i of group.toReversed()) {
         spots[i].y = Math.min(spots[i].y, bottom(i));
-        for (const j of neighbors[i]) {
-          if (rank[j] > rank[i]) spots[i].y = Math.min(spots[i].y, spots[j].y - apart(i, j));
-        }
+        for (const j of below[i]) spots[i].y = Math.min(spots[i].y, spots[j].y - apart(i, j));
       }
     }
   };
 
-  for (const group of groups(neighbors)) {
+  for (const group of overlapGroups(spans)) {
     const sorted = group.toSorted((a, b) => rank[a] - rank[b]);
+    relate(sorted);
     spread(sorted, 1);
     if (sorted.every((i) => spots[i].y >= top(i))) continue;
     const ends = (heights[sorted[0]] + heights[sorted.at(-1)!]) / 2;

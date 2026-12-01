@@ -29,7 +29,8 @@ function withSlopes(points: readonly Point[]): Knot[] {
 /** Control points and end of the cubic from one knot to the next, keeping both slopes. */
 function segment(from: Knot, to: Knot): [string, string, string] {
   const dx = to.x - from.x;
-  const steepness = Math.min(1, Math.abs(to.y - from.y) / dx / 2);
+  // Columns squeezed onto one x leave no run at all; any steepness gives a zero handle then.
+  const steepness = dx > 0 ? Math.min(1, Math.abs(to.y - from.y) / dx / 2) : 1;
   const handle = dx * (FLAT_HANDLE + (STEEP_HANDLE - FLAT_HANDLE) * steepness);
   return [
     pair(from.x + handle, from.y + from.slope * handle),

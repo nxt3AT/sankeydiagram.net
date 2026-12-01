@@ -10,15 +10,18 @@ export interface WrappedLabel {
   width: number;
 }
 
+const graphemes = new Intl.Segmenter('en', {granularity: 'grapheme'});
+
 /** A word is cut after one of these when a cut there is not too early in the line. */
 const SOFT_BREAKS = '_-/.';
 
 /**
  * Cuts a word that is wider than `maxWidth` into pieces that fit, after a `_`, `-`, `/` or `.` where the
- * line is at least half full, else mid-word. Nothing is added or dropped, so the pieces join to the word.
+ * line is at least half full, else mid-word, never inside a grapheme (an emoji sequence, a letter with its
+ * combining marks). Nothing is added or dropped, so the pieces join to the word.
  */
 function breakWord(word: string, maxWidth: number, measure: (text: string) => number): string[] {
-  const chars = Array.from(word);
+  const chars = Array.from(graphemes.segment(word), ({segment}) => segment);
   const pieces: string[] = [];
   let start = 0;
   while (start < chars.length) {

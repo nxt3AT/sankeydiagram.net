@@ -52,4 +52,17 @@ describe('wrapLabel', () => {
   it('copes with blank names', () => {
     expect(wrapLabel('', 0, 100, 20).lines).toEqual(['']);
   });
+
+  it('never cuts through a grapheme such as an emoji sequence or a letter with its accent', () => {
+    const family = '👨‍👩‍👧‍👦';
+    const emoji = wrapLabel(family.repeat(6), 0, 100, 20);
+    expect(emoji.lines.length).toBeGreaterThan(1);
+    expect(emoji.lines.every((line) => /^(?:👨‍👩‍👧‍👦)+$/u.test(line))).toBe(true);
+
+    const accented = 'e\u0301'.repeat(30);
+    const lines = wrapLabel(accented, 0, 100, 20).lines;
+    expect(lines.length).toBeGreaterThan(1);
+    expect(lines.join('')).toBe(accented);
+    expect(lines.every((line) => /^(?:e\u0301)+$/u.test(line))).toBe(true);
+  });
 });

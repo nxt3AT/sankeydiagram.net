@@ -20,6 +20,19 @@ const radiusOf = (link: LayoutLink) => Math.min(reachOf(link), link.width + LOOP
 const centerY = (node: LayoutNode) => node.y + node.height / 2;
 
 /**
+ * Whether a link runs against the flow. The loops of the layout (its back edges) stay loops until their
+ * target is dragged clear of the source; any other link turns into one when its target is dragged to the
+ * left of its source, where the columns are closer than a node is wide at most halfway to it. The graph
+ * decides, never the distance between columns.
+ */
+function isLoop(link: LayoutLink, original: LayoutNode[], placed: LayoutNode[], nodeWidth: number) {
+  const dragged = placed[link.target].x - placed[link.source].x;
+  if (link.lane !== undefined) return dragged <= nodeWidth;
+  const pitch = original[link.target].x - original[link.source].x;
+  return dragged < Math.min(nodeWidth, pitch / 2);
+}
+
+/**
  * The waypoints of a link skipping columns, moved along with its dragged ends so they keep clear of the
  * nodes in between; waypoints the ends moved past are dropped.
  */
@@ -61,9 +74,7 @@ export function placeLayout(
       : node,
   );
 
-  const loops = layout.links.map(
-    (link) => nodes[link.target].x <= nodes[link.source].x + nodeWidth,
-  );
+  const loops = layout.links.map((link) => isLoop(link, layout.nodes, nodes, nodeWidth));
   const sourceSlots = stackSlots(nodes, layout.links, loops, 'source', (link, i) => {
     if (loops[i]) return -reachOf(link);
     return link.via[0]?.y ?? centerY(nodes[link.target]);

@@ -45,6 +45,15 @@ export interface LayerGraph {
   outflow: number[];
 }
 
+/** Layered graphs of up to this many nodes, dummies included, get the full effort of the layout heuristics. */
+const FULL_EFFORT_NODES = 3000;
+
+/** Share of the full effort the heuristics may spend, so that layouts of huge graphs stay interactive. */
+export function effortOf(columns: LayerNode[][]): number {
+  const size = columns.reduce((sum, column) => sum + column.length, 0);
+  return Math.min(1, FULL_EFFORT_NODES / size);
+}
+
 /**
  * Layers a flow network: breaks cycles, assigns columns and adds dummy nodes for long links.
  * Flows without a value are left out, and so are nodes that only have such flows.

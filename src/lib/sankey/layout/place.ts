@@ -1,3 +1,4 @@
+import {effortOf} from '@/lib/sankey/layout/graph';
 import type {LayerEdge, LayerGraph, LayerLink, LayerNode} from '@/lib/sankey/layout/graph';
 import {LOOP_TURN} from '@/lib/sankey/layout/path';
 import type {LayoutLink, LayoutNode, LayoutOptions, SankeyLayout} from '@/lib/sankey/layout/types';
@@ -14,17 +15,43 @@ const MIN_BAR_HEIGHT = 3;
 const MAX_FLOOR_SHARE = 0.25;
 const SCALE_SEARCH_STEPS = 32;
 const RELAX_ITERATIONS = 24;
+/** Large graphs relax at least this many times. */
+const MIN_RELAX_ITERATIONS = 4;
+
+/** Padding takes at most this share of the canvas height; beyond that it gives way so that bars keep their room. */
+const MAX_PADDING_SHARE = 0.5;
+/** Loops sticking out beside the first and last column take at most this share of the width between the paddings. */
+const MAX_LOOP_MARGIN_SHARE = 0.4;
+
+/** The largest scale up to `high` for which `fits` holds, given that it holds for smaller ones. */
+function largestFitting(fits: (scale: number) => boolean, high: number): number {
+  if (fits(high)) return high;
+  let low = 0;
+  for (let step = 0; step < SCALE_SEARCH_STEPS; step++) {
+    const middle = (low + high) / 2;
+    if (fits(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+}
 
 /** Turns an ordered layer graph into pixel positions: one scale for nodes and links, relaxed y positions. */
 export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLayout {
   const {columns, links} = graph;
   const {padding, nodeWidth} = options;
-  const top = padding.top;
-  const height = Math.max(0, options.height - padding.top - padding.bottom);
+  const squeeze = Math.min(
+    1,
+    (MAX_PADDING_SHARE * options.height) / Math.max(1, padding.top + padding.bottom),
+  );
+  const top = padding.top * squeeze;
+  const height = options.height - (padding.top + padding.bottom) * squeeze;
+  const room = Math.max(0, options.width - padding.left - padding.right - nodeWidth);
 
+  // Loops need room below and beside the diagram, which is why both take part in choosing the scale.
   const backLinks = links.filter((link) => link.back);
-  const laneGap = Math.min(LANE_GAP, (0.1 * height) / (backLinks.length + 1));
-  const turn = backLinks.length > 0 ? Math.min(LOOP_TURN, 0.02 * height) : 0;
+  const loopRoom = Math.min(height, room);
+  const laneGap = Math.min(LANE_GAP, (0.1 * loopRoom) / (backLinks.length + 1));
+  const turn = backLinks.length > 0 ? Math.min(LOOP_TURN, 0.02 * loopRoom) : 0;
   // The lanes start twice the turn below the nodes, so the innermost loop of the lowest node turns in a half circle.
   const loopSpacing = 2 * turn + laneGap * Math.max(0, backLinks.length - 1);
   const backValue = backLinks.reduce((sum, link) => sum + link.flow.value, 0);
@@ -41,35 +68,49 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
     backValue * scale +
     loopSpacing;
 
+  /** The lanes of the loops at a scale, nested by span, and how far they reach out beside the nodes they attach to. */
+  const placeLoops = (scale: number) => {
+    const laneStart = top + height - backValue * scale - loopSpacing;
+    const loops = new Map<LayerLink, {lane: number; reach: number}>();
+    const overhang = graph.nodes.map(() => ({left: 0, right: 0}));
+    let laneY = laneStart + 2 * turn;
+    for (const link of backLinks.toSorted((a, b) => loopSpan(a) - loopSpan(b))) {
+      const width = link.flow.value * scale;
+      const source = overhang[link.source.id];
+      const target = overhang[link.target.id];
+      const inner = Math.max(source.right, target.left);
+      const reach = (inner > 0 ? inner + laneGap : turn) + width / 2;
+      loops.set(link, {lane: laneY + width / 2, reach});
+      source.right = target.left = reach + width / 2;
+      laneY += width + laneGap;
+    }
+    const sideMargin = (column: LayerNode[], edge: 'left' | 'right') =>
+      Math.max(0, ...column.filter(isReal).map((node) => overhang[node.id][edge]));
+    return {
+      laneStart,
+      loops,
+      overhang,
+      margin: {left: sideMargin(columns[0], 'left'), right: sideMargin(columns.at(-1)!, 'right')},
+    };
+  };
+
   /** The largest scale at which the column still fits: its height grows with the scale, bars never shrinking below `minBar`. */
   const fittingScale = (column: LayerNode[]) => {
     const total = column.reduce((sum, node) => sum + node.size, 0);
-    let [low, high] = [0, height / total];
-    for (let step = 0; step < SCALE_SEARCH_STEPS; step++) {
-      const middle = (low + high) / 2;
-      if (columnHeight(column, middle) <= height) low = middle;
-      else high = middle;
-    }
-    return low;
+    return largestFitting((scale) => columnHeight(column, scale) <= height, height / total);
   };
-  const scale = Math.min(...columns.map(fittingScale));
+  const columnsScale = Math.min(...columns.map(fittingScale));
+  const scale =
+    backLinks.length > 0
+      ? largestFitting((candidate) => {
+          const {margin} = placeLoops(candidate);
+          return margin.left + margin.right <= MAX_LOOP_MARGIN_SHARE * room;
+        }, columnsScale)
+      : columnsScale;
 
-  const laneStart = top + height - backValue * scale - loopSpacing;
+  const {laneStart, loops, overhang: nodeOverhang, margin} = placeLoops(scale);
   arrange(columns, (node) => heightOf(node, scale), gap, top, laneStart - top);
 
-  const loops = new Map<LayerLink, {lane: number; reach: number}>();
-  let laneY = laneStart + 2 * turn;
-  const nodeOverhang = graph.nodes.map(() => ({left: 0, right: 0}));
-  for (const link of backLinks.toSorted((a, b) => loopSpan(a) - loopSpan(b))) {
-    const width = link.flow.value * scale;
-    const source = nodeOverhang[link.source.id];
-    const target = nodeOverhang[link.target.id];
-    const inner = Math.max(source.right, target.left);
-    const reach = (inner > 0 ? inner + laneGap : turn) + width / 2;
-    loops.set(link, {lane: laneY + width / 2, reach});
-    source.right = target.left = reach + width / 2;
-    laneY += width + laneGap;
-  }
   // On its way down a loop passes the nodes below its own, whose labels have to keep clear of it as well.
   // This follows the automatic order: a node dragged past a loop keeps the side its label had.
   for (const [link, {reach}] of loops) {
@@ -85,21 +126,8 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
     }
   }
 
-  const columnOf = (id: number) => graph.nodes[id].column;
-  const sideMargin = (edge: 'left' | 'right') =>
-    Math.max(
-      0,
-      ...nodeOverhang
-        .filter((_, id) => columnOf(id) === (edge === 'left' ? 0 : columns.length - 1))
-        .map((o) => o[edge]),
-    );
-  const marginLeft = sideMargin('left');
-  const marginRight = sideMargin('right');
-  const left = padding.left + marginLeft;
-  const span = Math.max(
-    0,
-    options.width - padding.left - padding.right - marginLeft - marginRight - nodeWidth,
-  );
+  const left = padding.left + margin.left;
+  const span = Math.max(0, room - margin.left - margin.right);
   const columnX = (column: number) =>
     left + (columns.length > 1 ? (span * column) / (columns.length - 1) : 0);
 
@@ -200,8 +228,12 @@ function arrange(
     return weights > 0 ? weighted / weights - heightOf(node) / 2 : node.y;
   };
 
-  for (let i = 0; i < RELAX_ITERATIONS; i++) {
-    const strength = 1 - (0.7 * i) / RELAX_ITERATIONS;
+  const iterations = Math.max(
+    MIN_RELAX_ITERATIONS,
+    Math.round(RELAX_ITERATIONS * effortOf(columns)),
+  );
+  for (let i = 0; i < iterations; i++) {
+    const strength = 1 - (0.7 * i) / iterations;
     for (let c = 1; c < columns.length; c++) {
       for (const node of columns[c]) node.y += (target(node, node.ins) - node.y) * strength;
       settle(columns[c]);

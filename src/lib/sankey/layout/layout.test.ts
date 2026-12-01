@@ -53,6 +53,9 @@ function layeredFlows(count: number, columns: number, rows: number, seed = 1): s
   }).join('\n');
 }
 
+const chain = (count: number) =>
+  Array.from({length: count}, (_, i) => `n${i} [10] n${i + 1}`).join('\n');
+
 const widthOf = (links: PlacedLink[]) => links.reduce((sum, link) => sum + link.width, 0);
 
 /** Checks the invariants every layout has to satisfy, including links stacked flush on both sides. */
@@ -212,6 +215,53 @@ describe('layoutSankey', () => {
     expect(back.lane).toBeDefined();
     const lowestNode = Math.max(...result.nodes.map((node) => node.y + node.height));
     expect(back.lane! - back.width / 2).toBeGreaterThanOrEqual(lowestNode - EPSILON);
+  });
+
+  it('keeps the columns of a diagram with cycles apart on any canvas, with loops on the canvas', () => {
+    const input = 'a [10] b\nb [10] c\nc [4] a';
+    for (const [width, height] of [
+      [1920, 1080],
+      [1080, 1920],
+      [800, 1600],
+      [400, 5000],
+      [200, 200],
+      [200, 10000],
+      [10000, 200],
+      [10000, 10000],
+    ]) {
+      const base = layout(input, {width, height});
+      const xs = base.nodes.map((node) => node.x);
+      expect(xs[1] - xs[0], `${width}x${height}`).toBeGreaterThan(base.nodeWidth);
+      expect(xs[2] - xs[1], `${width}x${height}`).toBeGreaterThan(base.nodeWidth);
+      expect(xs[2] + base.nodeWidth).toBeLessThanOrEqual(width);
+      const links = placeLayout(base).links;
+      expect(links.map((link) => link.loop)).toEqual([false, false, true]);
+      const points = pathPoints(links[2].path);
+      const px = points.map(([x]) => x);
+      const py = points.map(([, y]) => y);
+      const half = links[2].width / 2;
+      expect(Math.min(...px) - half).toBeGreaterThanOrEqual(-EPSILON);
+      expect(Math.max(...px) + half).toBeLessThanOrEqual(width + EPSILON);
+      expect(Math.max(...py) + half).toBeLessThanOrEqual(height + EPSILON);
+    }
+  });
+
+  it('keeps the bars at their minimum height when the padding is larger than the canvas', () => {
+    for (const [height, padding] of [
+      [500, 240],
+      [200, 60],
+      [100, 400],
+    ]) {
+      const result = layout('a [1] b', {
+        height,
+        padding: {top: padding, right: 60, bottom: padding + 20, left: 60},
+      });
+      for (const node of result.nodes) {
+        expect(node.height).toBeGreaterThanOrEqual(3);
+        expect(node.y).toBeGreaterThanOrEqual(0);
+        expect(node.y + node.height).toBeLessThanOrEqual(height);
+      }
+    }
   });
 
   it('terminates on a flow of equal size in both directions', () => {
@@ -532,6 +582,32 @@ describe('link paths', () => {
     const moved = placeLayout(base, {b: {x: base.nodes[0].x - 80, y: 300}}).links[0];
     expect(moved.loop).toBe(true);
     expect(moved.path).not.toContain('NaN');
+  });
+
+  it('never takes a link for a loop because the columns are closer than a node is wide', () => {
+    for (const [count, width, nodeWidth] of [
+      [100, 960, 10],
+      [20, 400, 20],
+    ]) {
+      const base = layout(chain(count), {width, nodeWidth});
+      expect(base.nodes[1].x - base.nodes[0].x).toBeLessThanOrEqual(nodeWidth);
+      expect(placeLayout(base).links.every((link) => !link.loop)).toBe(true);
+    }
+  });
+
+  it('turns a link of a tight chain into a loop only once its target is dragged left of its source', () => {
+    const base = layout(`n0 [10] n1\nn1 [10] n2`, {
+      nodeWidth: 100,
+      width: 150,
+      padding: {top: 0, right: 0, bottom: 0, left: 0},
+    });
+    const [source, target] = base.nodes;
+    const drag = (x: number) => placeLayout(base, {n1: {x, y: target.y}}).links[0].loop;
+    expect(target.x - source.x).toBeLessThan(base.nodeWidth);
+    expect(drag(target.x)).toBe(false);
+    expect(drag(source.x + (target.x - source.x) / 2 + 1)).toBe(false);
+    expect(drag(source.x)).toBe(true);
+    expect(drag(source.x - 30)).toBe(true);
   });
 
   it('moves the waypoints of links that skip columns along with a dragged end', () => {
