@@ -1,6 +1,6 @@
 {
   "name": "sankeydiagram.net",
-  "version": "1.0.0-preview.1",
+  "version": "2.0.0-rc.1",
   "description": "Generate Sankey diagrams from a plain-text syntax, in the browser.",
   "private": true,
   "homepage": "https://sankeydiagram.net/",
@@ -11,7 +11,7 @@
   "bugs": {
     "url": "https://github.com/nxt3AT/sankeydiagram.net/issues"
   },
-  "license": "SEE LICENSE IN LICENSE.md",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite dev --port 3000",

@@ -4,7 +4,7 @@
 
 The rewrite of [SankeyDiagram.net](https://sankeydiagram.net), a web app that generates Sankey diagrams from a plain-text syntax. Everything runs in the browser: there is no server, no account and no tracking.
 
-**Status: 1.0.0 preview, in public testing.** Links shared from the current site keep working. If something looks wrong or breaks, please open an issue in this repository.
+**Status: 2.0.0 release candidate, in public testing.** Links shared from the current site keep working. If something looks wrong or breaks, please open an issue in this repository.
 
 Built with TanStack Start (prerendered to static files), React 19, TypeScript, Tailwind CSS v4 and shadcn/ui (Base UI).
 
@@ -47,8 +47,4 @@ General Citation Recommendation:
 
 ## License
 
-(See [LICENSE.md](LICENSE.md))
-
-This piece of software is licensed under the MIT with a Common Clause. That basically means, that you are allowed to use, view, edit, and fork this project, but not sell it. (No legal advice)
-
-**If you want to use this project and need special licensing, contact me (email: [jonas@jonasdoesthings.com](mailto:jonas@jonasdoesthings.com))**
+Licensed under the [MIT License](LICENSE.md).
