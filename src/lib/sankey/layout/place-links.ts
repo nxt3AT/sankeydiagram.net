@@ -1,4 +1,4 @@
-import {loopPath, ribbonPath} from '@/lib/sankey/layout/path';
+import {LOOP_TURN, loopPath, ribbonPath} from '@/lib/sankey/layout/path';
 import type {
   LayoutLink,
   LayoutNode,
@@ -11,16 +11,12 @@ import type {
 
 /** Flows are drawn at least this thick, so that tiny ones do not vanish. */
 const MIN_DRAWN_WIDTH = 1;
-/** Corners of a loop have the radius of its thickness plus this; the innermost ones may be tighter. */
-const LOOP_RADIUS_CLEARANCE = 8;
 /** Gap between a node and a loop that has to run below it after the node was dragged. */
-const LANE_CLEARANCE = 16;
-const LOOP_REACH = 12;
-/** Sorts loops behind ordinary links on a node. */
-const LOOP_ORDER = 1e9;
+const LANE_CLEARANCE = 2 * LOOP_TURN;
 
-const reachOf = (link: LayoutLink) => link.reach ?? LOOP_REACH + link.width / 2;
-const radiusOf = (link: LayoutLink) => Math.min(reachOf(link), link.width + LOOP_RADIUS_CLEARANCE);
+const reachOf = (link: LayoutLink) => link.reach ?? LOOP_TURN + link.width / 2;
+/** Corners of a loop have the radius of its thickness plus the turn; the innermost ones may be tighter. */
+const radiusOf = (link: LayoutLink) => Math.min(reachOf(link), link.width + LOOP_TURN);
 const centerY = (node: LayoutNode) => node.y + node.height / 2;
 
 /**
@@ -68,12 +64,12 @@ export function placeLayout(
   const loops = layout.links.map(
     (link) => nodes[link.target].x <= nodes[link.source].x + nodeWidth,
   );
-  const sourceSlots = stackSlots(nodes, layout.links, 'source', (link, i) => {
-    if (loops[i]) return LOOP_ORDER - reachOf(link);
+  const sourceSlots = stackSlots(nodes, layout.links, loops, 'source', (link, i) => {
+    if (loops[i]) return -reachOf(link);
     return link.via[0]?.y ?? centerY(nodes[link.target]);
   });
-  const targetSlots = stackSlots(nodes, layout.links, 'target', (link, i) => {
-    if (loops[i]) return LOOP_ORDER - reachOf(link);
+  const targetSlots = stackSlots(nodes, layout.links, loops, 'target', (link, i) => {
+    if (loops[i]) return -reachOf(link);
     return link.via.at(-1)?.y ?? centerY(nodes[link.source]);
   });
 
@@ -111,10 +107,14 @@ export function placeLayout(
   return {nodes, links};
 }
 
-/** Top y of every link on one side of its node, with the links stacked flush in `order`. */
+/**
+ * Top y of every link on one side of its node, stacked flush in `order`: ordinary links from the top of
+ * the bar and loops, which come from below, up to its bottom, even where the links do not fill the bar.
+ */
 function stackSlots(
   nodes: LayoutNode[],
   links: LayoutLink[],
+  loops: boolean[],
   side: 'source' | 'target',
   order: (link: LayoutLink, index: number) => number,
 ): number[] {
@@ -123,12 +123,22 @@ function stackSlots(
 
   const keys = links.map(order);
   const slots = links.map(() => 0);
-  byNode.forEach((indexes, node) => {
-    let y = nodes[node].y;
-    for (const i of indexes.toSorted((a, b) => keys[a] - keys[b] || a - b)) {
+  const stack = (indexes: number[], top: number) => {
+    let y = top;
+    for (const i of indexes) {
       slots[i] = y;
       y += links[i].width;
     }
+  };
+  byNode.forEach((indexes, n) => {
+    const sorted = indexes.toSorted((a, b) => keys[a] - keys[b] || a - b);
+    const looping = sorted.filter((i) => loops[i]);
+    const loopsHeight = looping.reduce((sum, i) => sum + links[i].width, 0);
+    stack(
+      sorted.filter((i) => !loops[i]),
+      nodes[n].y,
+    );
+    stack(looping, nodes[n].y + nodes[n].height - loopsHeight);
   });
   return slots;
 }

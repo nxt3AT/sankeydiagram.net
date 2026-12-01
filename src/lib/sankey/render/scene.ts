@@ -60,7 +60,7 @@ export interface SceneLink {
   paint: string | {gradient: number};
 }
 
-/** Colors from the start to the end of a link, evenly spaced. */
+/** Colors from the left to the right end of a link, evenly spaced. */
 export interface Gradient {
   stops: string[];
 }
@@ -238,11 +238,12 @@ export function placeScene(
     if ('color' in paint) {
       fill = paint.color;
     } else {
-      const [from, to] = link.loop ? [paint.to, paint.from] : [paint.from, paint.to];
-      const key = `${from}>${to}`;
+      // A loop runs from right to left, so its colours do too.
+      const key = `${paint.from}${link.loop ? '<' : '>'}${paint.to}`;
       let gradient = gradientIndexes.get(key);
       if (gradient === undefined) {
-        gradient = gradients.push({stops: gradientStops(from, to)}) - 1;
+        const stops = gradientStops(paint.from, paint.to);
+        gradient = gradients.push({stops: link.loop ? stops.toReversed() : stops}) - 1;
         gradientIndexes.set(key, gradient);
       }
       fill = {gradient};

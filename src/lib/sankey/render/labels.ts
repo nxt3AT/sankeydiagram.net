@@ -82,7 +82,7 @@ export interface LabelTarget {
   /** Size of the label's text block. */
   width: number;
   lines: number;
-  /** How far loops attached to the node stick out on each side. */
+  /** How far loops attached to the node, or passing it from a node above, stick out on each side. */
   overhang: Overhang;
 }
 

@@ -1,4 +1,5 @@
 import type {LayerEdge, LayerGraph, LayerLink, LayerNode} from '@/lib/sankey/layout/graph';
+import {LOOP_TURN} from '@/lib/sankey/layout/path';
 import type {LayoutLink, LayoutNode, LayoutOptions, SankeyLayout} from '@/lib/sankey/layout/types';
 
 /** Gaps next to dummy nodes of long links are this fraction of the gap between real nodes. */
@@ -23,7 +24,9 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
 
   const backLinks = links.filter((link) => link.back);
   const laneGap = Math.min(LANE_GAP, (0.1 * height) / (backLinks.length + 1));
-  const laneGaps = laneGap * backLinks.length;
+  const turn = backLinks.length > 0 ? Math.min(LOOP_TURN, 0.02 * height) : 0;
+  // The lanes start twice the turn below the nodes, so the innermost loop of the lowest node turns in a half circle.
+  const loopSpacing = 2 * turn + laneGap * Math.max(0, backLinks.length - 1);
   const backValue = backLinks.reduce((sum, link) => sum + link.flow.value, 0);
 
   const crowding = Math.max(1, ...columns.map(gapUnits));
@@ -36,7 +39,7 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
     column.reduce((sum, node) => sum + heightOf(node, scale), 0) +
     gap * gapUnits(column) +
     backValue * scale +
-    laneGaps;
+    loopSpacing;
 
   /** The largest scale at which the column still fits: its height grows with the scale, bars never shrinking below `minBar`. */
   const fittingScale = (column: LayerNode[]) => {
@@ -51,22 +54,35 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
   };
   const scale = Math.min(...columns.map(fittingScale));
 
-  const laneStart = top + height - backValue * scale - laneGaps;
+  const laneStart = top + height - backValue * scale - loopSpacing;
   arrange(columns, (node) => heightOf(node, scale), gap, top, laneStart - top);
 
   const loops = new Map<LayerLink, {lane: number; reach: number}>();
-  let laneY = laneStart;
+  let laneY = laneStart + 2 * turn;
   const nodeOverhang = graph.nodes.map(() => ({left: 0, right: 0}));
   for (const link of backLinks.toSorted((a, b) => loopSpan(a) - loopSpan(b))) {
     const width = link.flow.value * scale;
     const source = nodeOverhang[link.source.id];
     const target = nodeOverhang[link.target.id];
     const inner = Math.max(source.right, target.left);
-    // The innermost loop touches its nodes and the links above it, like links stacked on a node; only loops are set apart.
-    const reach = (inner > 0 ? inner + laneGap : 0) + width / 2;
+    const reach = (inner > 0 ? inner + laneGap : turn) + width / 2;
     loops.set(link, {lane: laneY + width / 2, reach});
     source.right = target.left = reach + width / 2;
     laneY += width + laneGap;
+  }
+  // On its way down a loop passes the nodes below its own, whose labels have to keep clear of it as well.
+  // This follows the automatic order: a node dragged past a loop keeps the side its label had.
+  for (const [link, {reach}] of loops) {
+    const overhang = reach + (link.flow.value * scale) / 2;
+    for (const [end, side] of [
+      [link.source, 'right'],
+      [link.target, 'left'],
+    ] as const) {
+      for (const node of columns[end.column]) {
+        if (!isReal(node) || node.y <= end.y) continue;
+        nodeOverhang[node.id][side] = Math.max(nodeOverhang[node.id][side], overhang);
+      }
+    }
   }
 
   const columnOf = (id: number) => graph.nodes[id].column;

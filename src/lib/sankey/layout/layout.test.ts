@@ -1,5 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {layoutSankey, placeLayout} from '@/lib/sankey/layout';
+import {LOOP_TURN} from '@/lib/sankey/layout/path';
 import type {LayoutOptions, PlacedLink, SankeyGraph, SankeyLayout} from '@/lib/sankey/layout';
 import {examples} from '@/lib/sankey/examples';
 import {parseDiagram} from '@/lib/sankey/parser';
@@ -52,7 +53,9 @@ function layeredFlows(count: number, columns: number, rows: number, seed = 1): s
   }).join('\n');
 }
 
-/** Checks the invariants every layout has to satisfy, including links flush on both sides. */
+const widthOf = (links: PlacedLink[]) => links.reduce((sum, link) => sum + link.width, 0);
+
+/** Checks the invariants every layout has to satisfy, including links stacked flush on both sides. */
 function expectConsistent(result: SankeyGraph, canvas = options) {
   const biggest = result.nodes.reduce((best, node) => (node.value > best.value ? node : best));
   const pixelsPerValue = biggest.height / biggest.value;
@@ -83,13 +86,21 @@ function expectConsistent(result: SankeyGraph, canvas = options) {
       const links = result.links
         .filter((link) => result.nodes[link[side]] === node)
         .toSorted((a, b) => slot(a) - slot(b));
-      let expectedY = node.y;
-      for (const link of links) {
-        expect(slot(link)).toBeCloseTo(expectedY, 6);
-        expect(link.width).toBeCloseTo(link.value * pixelsPerValue, 6);
-        expectedY += link.width;
+      const loops = links.filter((link) => link.loop);
+      const forward = links.filter((link) => !link.loop);
+      // Ordinary links hang from the top of the bar, loops stand on its bottom.
+      for (const [stack, top] of [
+        [forward, node.y],
+        [loops, node.y + node.height - widthOf(loops)],
+      ] as const) {
+        let expectedY = top;
+        for (const link of stack) {
+          expect(slot(link)).toBeCloseTo(expectedY, 6);
+          expect(link.width).toBeCloseTo(link.value * pixelsPerValue, 6);
+          expectedY += link.width;
+        }
       }
-      expect(expectedY - node.y).toBeCloseTo(total * pixelsPerValue, 6);
+      expect(widthOf(links)).toBeCloseTo(total * pixelsPerValue, 6);
     }
   }
 
@@ -446,12 +457,41 @@ describe('link paths', () => {
     expect(loops[0].path).not.toContain('NaN');
   });
 
-  it('lets the innermost loop touch the nodes and links above it instead of leaving a hairline gap', () => {
-    const result = graph('a [5] b\nb [2] a\nb [3] c\nc [1] a');
-    const loop = result.links.find((link) => link.loop && link.value === 2)!;
-    const lane = Math.max(...[...loop.path.matchAll(/,(-?[\d.]+)/g)].map((match) => +match[1]));
-    const bottom = Math.max(...result.nodes.map((node) => node.y + node.height));
-    expect(lane - loop.drawnWidth / 2).toBeCloseTo(bottom, 1);
+  it('turns the innermost loop of the lowest node in a half circle, however thin it is', () => {
+    for (const input of ['a [5] b\nb [2] a\nb [3] c', 'a [1000] b\nb [5] a\nb [995] c']) {
+      const base = layout(input);
+      const loop = base.links[1];
+      const inner = loop.reach! - loop.width / 2;
+      const bottom = Math.max(...base.nodes.map((node) => node.y + node.height));
+      expect(inner).toBeCloseTo(LOOP_TURN, 6);
+      expect(loop.lane! - loop.width / 2 - bottom).toBeCloseTo(2 * inner, 6);
+      // Without a straight piece before or between the two quarter turns.
+      const [start, run, , , , down] = pathPoints(placeLayout(base).links[1].path);
+      expect(run[0]).toBeCloseTo(start[0], 1);
+      expect(down[1]).toBeCloseTo(start[1] + loop.reach!, 1);
+    }
+  });
+
+  it('counts a loop passing the nodes below its own as their overhang too, on both ends', () => {
+    const base = layout('s [4] a\ns [6] e\na [4] b\nb [4] c\nb [6] d\nc [4] a', {sortByLine: true});
+    const node = (name: string) => base.nodes.find((candidate) => candidate.name === name)!;
+    const [a, c, d, e, s] = ['a', 'c', 'd', 'e', 's'].map(node);
+    expect(d.y).toBeGreaterThan(c.y);
+    expect(e.y).toBeGreaterThan(a.y);
+    expect(c.overhang.right).toBeGreaterThan(0);
+    expect(d.overhang).toEqual({left: 0, right: c.overhang.right});
+    expect(e.overhang).toEqual({left: a.overhang.left, right: 0});
+    expect(s.overhang).toEqual({left: 0, right: 0});
+  });
+
+  it('attaches loops to the bottom of their nodes, also where the links do not fill the bar', () => {
+    const result = graph('a [10] b\nb [5] c\nb [5] a');
+    const [a, b] = result.nodes;
+    const loop = result.links[2];
+    expect(loop.loop).toBe(true);
+    expect(loop.targetY + loop.width).toBeCloseTo(a.y + a.height, 6);
+    expect(loop.sourceY + loop.width).toBeCloseTo(b.y + b.height, 6);
+    expect(result.links[0].sourceY).toBeCloseTo(a.y, 6);
   });
 
   it('nests loops so that the one reaching over fewer columns runs closer to the nodes', () => {
@@ -473,14 +513,14 @@ describe('link paths', () => {
     expect(base.links[4].reach!).toBeGreaterThan(innerReach + base.links[3].width);
   });
 
-  it('rounds the corners of loops with their own thickness plus a clearance, however far out they run', () => {
+  it('rounds the corners of loops with their own thickness plus the turn, however far out they run', () => {
     const base = layout('a [5] b\nb [5] c\nc [5] d\nd [3] c\nd [4] b\nd [5] a');
     const result = placeLayout(base);
     base.links.forEach((link, i) => {
       if (link.reach === undefined) return;
       const [start, run] = pathPoints(result.links[i].path);
       const radius = link.reach - (run[0] - start[0]);
-      expect(radius).toBeLessThanOrEqual(link.width + 8 + 0.01);
+      expect(radius).toBeLessThanOrEqual(link.width + LOOP_TURN + 0.01);
       expect(radius).toBeGreaterThan(0);
     });
     const outer = base.links.filter((link) => link.reach !== undefined).map((link) => link.reach!);

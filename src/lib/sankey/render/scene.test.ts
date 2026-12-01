@@ -41,6 +41,17 @@ describe('scene', () => {
     expect(result.gradients.map((gradient) => gradient.stops[0])).toEqual(['#abc', '#abcdef']);
   });
 
+  it('runs the gradient of a loop from right to left, so it leaves its source in the source color', () => {
+    const result = scene({}, 'a [10] b\nb [5] a');
+    const [forward, loop] = result.links.map((link) =>
+      typeof link.paint === 'object' ? result.gradients[link.paint.gradient].stops : [],
+    );
+    expect(result.links[1].loop).toBe(true);
+    expect(forward[0]).toBe(result.nodes[0].fill);
+    expect(loop.at(-1)).toBe(result.nodes[1].fill);
+    expect(loop[0]).not.toBe(result.nodes[0].fill);
+  });
+
   it('shares a gradient between flows with the same colors', () => {
     const result = scene({}, 'a [1] b\na [2] b');
     expect(result.gradients).toHaveLength(1);

@@ -28,7 +28,7 @@ export interface LayoutNode {
   x: number;
   y: number;
   height: number;
-  /** How far loops attached to the node stick out beyond its left and right edge. */
+  /** How far loops attached to the node, or passing it from a node above, stick out beyond its left and right edge. */
   overhang: {left: number; right: number};
 }
 

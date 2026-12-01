@@ -60,6 +60,9 @@ export function ribbonPath(points: readonly Point[], width: number): string {
   return `${path}Z`;
 }
 
+/** Inner radius of the turns of a loop that hugs its nodes, which keeps it visibly apart from them. */
+export const LOOP_TURN = 12;
+
 /** Quarter turn from `from` around `corner` to `to`. */
 const turn = (from: Point, corner: Point, to: Point) => {
   const k = 0.55;
