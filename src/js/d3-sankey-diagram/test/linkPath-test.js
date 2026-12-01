@@ -1,5 +1,6 @@
 import sankeyLink from '../src/linkPath.js'
 import sankey from '../src/sankey.js'
+import { measureTextWidth } from '../src/util.js'
 import tape from 'tape'
 import compareSVGPath from './compareSVGPath.js'
 
@@ -389,6 +390,72 @@ tape('sankey() routes a self-loop around its node', test => {
   test.ok(Math.min(...xs) < node.x0 && Math.max(...xs) > node.x1, 'loop extends past both ports')
   test.ok(Math.max(...ys) > node.y1, 'loop curves below the node')
   test.ok(coordinates.every(([x, y]) => x >= 0 && x <= 1860 && y >= 0 && y <= 1080), 'loop fits in the layout')
+  test.end()
+})
+
+tape('sankey() gives parallel self-loops distinct return bands', test => {
+  const graph = {
+    nodes: [{ id: 'A' }],
+    links: [
+      { id: '1', source: 'A', target: 'A', value: 5 },
+      { id: '2', source: 'A', target: 'A', value: 5 }
+    ]
+  }
+
+  sankey().size([1860, 1080])(graph)
+
+  const [outer, inner] = graph.links.map(link => pathCoordinates(sankeyLink()(link)))
+  test.ok(outer[3][1] > inner[3][1], 'each loop has a different lower extent')
+  test.deepEqual(outer[10], inner[3], 'parallel ribbons meet along a common boundary below the node')
+  test.end()
+})
+
+tape('sankey() keeps a zero-only self-loop finite', test => {
+  const graph = {
+    nodes: [{ id: 'A' }],
+    links: [{ source: 'A', target: 'A', value: 0 }]
+  }
+
+  sankey().size([320, 180])(graph)
+  test.equal(sankeyLink()(graph.links[0]), '', 'a loop with no rendered thickness has no path')
+  const path = sankeyLink().minWidth(() => 2.5)(graph.links[0])
+  test.ok(path.startsWith('M') && !/NaN|Infinity/.test(path), 'zero-width loop has a valid path')
+  test.end()
+})
+
+tape('sankey() keeps columns separated when outside labels exceed the available width', test => {
+  const originalDocument = globalThis.document
+  const originalWindow = globalThis.window
+  const originalCanvas = measureTextWidth.canvas
+  delete measureTextWidth.canvas
+  globalThis.document = {
+    getElementById: () => ({ value: 'outside' }),
+    querySelector: () => ({}),
+    createElement: () => ({
+      getContext: () => ({ measureText: () => ({ width: 300 }) })
+    })
+  }
+  globalThis.window = { getComputedStyle: () => ({ font: '20px sans-serif' }) }
+
+  try {
+    const graph = {
+      nodes: [{ id: 'A' }, { id: 'B' }, { id: 'C' }],
+      links: [
+        { source: 'A', target: 'B', value: 5 },
+        { source: 'B', target: 'C', value: 5 },
+        { source: 'C', target: 'B', value: 2 }
+      ]
+    }
+
+    sankey().size([120, 180])(graph)
+    const [a, b, c] = graph.nodes
+    test.ok(a.x1 < b.x0 && b.x1 < c.x0, 'all ranks retain a visible gap')
+    test.ok(a.x0 >= 0 && c.x1 <= 120, 'nodes stay inside the layout')
+  } finally {
+    globalThis.document = originalDocument
+    globalThis.window = originalWindow
+    measureTextWidth.canvas = originalCanvas
+  }
   test.end()
 })
 

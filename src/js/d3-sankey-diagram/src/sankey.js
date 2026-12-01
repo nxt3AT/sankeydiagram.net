@@ -410,15 +410,7 @@ function addLinkEndpoints (G, bounds) {
     edge.points.unshift({x: edge.x0, y: edge.y0, ro: edge.r0, d: edge.d0})
     edge.points.push({x: edge.x1, y: edge.y1, ri: edge.r1, d: edge.d1})
 
-    if (e.v === e.w) {
-      const node = G.node(e.v)
-      Object.assign(edge.points[0], {
-        loopBase: node.y + node.dy,
-        loopLeft: bounds?.left,
-        loopRight: bounds?.right,
-        loopBottom: bounds?.bottom
-      })
-    } else if (bounds) {
+    if (bounds && e.v !== e.w) {
       for (let i = 0; i < edge.points.length - 1; i++) {
         const point = edge.points[i]
         const next = edge.points[i + 1]
@@ -430,6 +422,28 @@ function addLinkEndpoints (G, bounds) {
 
   G.nodes().forEach(u => {
     const node = G.node(u)
+    const loops = G.outEdges(u, u).map(e => G.edge(e))
+    if (loops.length) {
+      // The topmost ports take the outermost return path.
+      loops.sort((a, b) => a.y0 - b.y0)
+      const thickness = sum(loops, loop => loop.dy)
+      const weight = loop => Math.max(1, loop.dy)
+      const totalWeight = sum(loops, weight)
+      let outer = 1
+      for (const loop of loops) {
+        const inner = outer - weight(loop) / totalWeight / 2
+        Object.assign(loop.points[0], {
+          loopBase: node.y + node.dy,
+          loopLeft: bounds?.left,
+          loopRight: bounds?.right,
+          loopBottom: bounds?.bottom,
+          loopThickness: thickness,
+          loopOuter: outer,
+          loopInner: inner
+        })
+        outer = inner
+      }
+    }
     node.fromElsewhere.forEach(link => {
       link.points = [{x: link.x1, y: link.y1, ri: link.r1, d: link.d1, style: 'down-right'}]
     })
