@@ -5,6 +5,8 @@ export const pageTitle = (title: string) => `${title} | ${SITE_TITLE}`;
 interface PageHeadOptions {
   /** Final `<title>`; use `pageTitle()` to add the site name. */
   title: string;
+  /** Bare page title for the Article JSON-LD, without the site name. Defaults to `title`. */
+  headline?: string;
   description: string;
   /** Root-relative path, e.g. `/how-to/create-a-sankey-diagram`. */
   path: string;
@@ -30,6 +32,7 @@ const OG_LOCALES: Record<string, string> = {en: 'en_US', de: 'de_DE'};
 function structuredData({
   jsonLd,
   title,
+  headline = title,
   description,
   path,
   lang = 'en',
@@ -52,7 +55,7 @@ function structuredData({
   }
   return {
     '@type': 'Article',
-    'headline': title,
+    headline,
     description,
     'inLanguage': lang,
     'image': absoluteUrl(image ?? OG_IMAGE),
@@ -119,10 +122,11 @@ export function pageHead(options: PageHeadOptions) {
       ? [
           {
             type: 'application/ld+json',
+            // `<` is escaped so text in the data cannot close the script element.
             children: JSON.stringify({
               '@context': 'https://schema.org',
               ...structuredData(options),
-            }),
+            }).replaceAll('<', '\\u003c'),
           },
         ]
       : [],

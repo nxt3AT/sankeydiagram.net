@@ -4,6 +4,7 @@ import {act} from 'react';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {SankeyProvider, useSankey} from '@/lib/sankey-context';
 import {defaultEditorState, loadSession, saveEditorState} from '@/lib/sankey/editor-state';
+import {examples} from '@/lib/sankey/examples';
 import {buildShareUrl} from '@/lib/sankey/share-link';
 
 Object.assign(globalThis, {IS_REACT_ACT_ENVIRONMENT: true});
@@ -76,5 +77,56 @@ describe('backup persistence', () => {
     await act(async () => editor.restoreBackup());
     expect(editor.input).toBe('Mine [10] Work');
     expect(loadSession().backup).toBeUndefined();
+  });
+});
+
+describe('two tabs', () => {
+  it('does not overwrite newer work of another tab with the stale parts of this one', async () => {
+    saveEditorState(mine);
+    await mount();
+    // Another tab replaces the input while this one still shows the old text.
+    saveEditorState({...mine, input: 'Newer [5] Work'});
+    await act(async () => editor.setSetting('precision', 4));
+    await act(async () => window.dispatchEvent(new Event('pagehide')));
+    expect(loadSession().state.input).toBe('Newer [5] Work');
+    expect(loadSession().state.settings.precision).toBe(4);
+  });
+
+  it('saves a share link as a whole', async () => {
+    saveEditorState(mine);
+    window.history.replaceState(null, '', buildShareUrl('shared [2] diagram'));
+    await mount();
+    await act(async () => window.dispatchEvent(new Event('pagehide')));
+    expect(loadSession().state.input).toBe('shared [2] diagram');
+  });
+});
+
+describe('backup and examples', () => {
+  it('keeps the backup of real work through several examples', async () => {
+    saveEditorState(mine);
+    await mount();
+    await act(async () => editor.replaceInput(examples[0].input, 'Loaded A.'));
+    await act(async () => editor.replaceInput(examples[1].input, 'Loaded B.'));
+    expect(editor.backup?.state.input).toBe('Mine [10] Work');
+    expect(editor.backup?.message).toBe('Loaded B.');
+    await act(async () => editor.restoreBackup());
+    expect(editor.input).toBe('Mine [10] Work');
+  });
+
+  it('offers no backup when an untouched example replaces another', async () => {
+    saveEditorState({...defaultEditorState, input: examples[0].input});
+    await mount();
+    await act(async () => editor.replaceInput(examples[1].input, 'Loaded B.'));
+    expect(editor.backup).toBeUndefined();
+  });
+});
+
+describe('notice', () => {
+  it('reports an unreadable share link until dismissed or the input changes', async () => {
+    window.history.replaceState(null, '', '/?content=garbage');
+    await mount();
+    expect(editor.notice).toMatch(/could not be read/);
+    await act(async () => editor.setInput('x [1] y'));
+    expect(editor.notice).toBeUndefined();
   });
 });

@@ -6,7 +6,7 @@ import {cn} from '@/lib/utils';
 export function BuyMeACoffeeButton({className}: {className?: string}) {
   return (
     <a
-      className={cn(buttonVariants({variant: 'outline'}), 'group/coffee', className)}
+      className={cn(buttonVariants({variant: 'outline'}), className)}
       href={DONATION_URL}
       aria-label='Buy me a coffee'
       target='_blank'

@@ -10,7 +10,8 @@ interface CodeEditorProps {
   onChange: (value: string) => void;
   /** Their lines are highlighted and marked in the gutter, where the messages can be read. */
   issues?: readonly Issue[];
-  onFile?: (file: File) => void;
+  /** Called with the dropped files. */
+  onFiles?: (files: File[]) => void;
   ref?: Ref<HTMLTextAreaElement>;
   placeholder?: string;
 }
@@ -61,7 +62,7 @@ export function CodeEditor({
   value,
   onChange,
   issues = [],
-  onFile,
+  onFiles,
   ref,
   placeholder,
 }: CodeEditorProps) {
@@ -78,8 +79,7 @@ export function CodeEditor({
   function handleDrop(event: DragEvent) {
     event.preventDefault();
     setDropping(false);
-    const file = event.dataTransfer.files[0];
-    if (file) onFile?.(file);
+    onFiles?.([...event.dataTransfer.files]);
   }
 
   return (
@@ -90,7 +90,7 @@ export function CodeEditor({
         dropping && 'border-primary ring-primary/30 ring-3',
       )}
       onDragOver={(event) => {
-        if (!onFile || !hasFiles(event)) return;
+        if (!onFiles || !hasFiles(event)) return;
         event.preventDefault();
         setDropping(true);
       }}
@@ -147,9 +147,11 @@ export function jumpToLine(textarea: HTMLTextAreaElement, line: number) {
   const start = lines.slice(0, line - 1).reduce((offset, text) => offset + text.length + 1, 0);
   textarea.focus({preventScroll: true});
   textarea.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+  // After a long line the textarea stays scrolled sideways, which would hide the start of this one.
+  textarea.scrollLeft = 0;
 
   const scroller = textarea.closest<HTMLElement>('[data-editor-scroll]');
   if (!scroller) return;
   const lineHeight = Number.parseFloat(getComputedStyle(textarea).lineHeight);
-  scroller.scrollTo({top: (line - 0.5) * lineHeight - scroller.clientHeight / 2});
+  scroller.scrollTo({left: 0, top: (line - 0.5) * lineHeight - scroller.clientHeight / 2});
 }

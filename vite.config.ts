@@ -1,4 +1,4 @@
-import {globSync} from 'node:fs';
+import {globSync, readFileSync} from 'node:fs';
 import {defineConfig} from 'vite';
 import {devtools} from '@tanstack/devtools-vite';
 import contentCollections from '@content-collections/vite';
@@ -10,7 +10,10 @@ import {parentPaths, urlPathFromFile} from './src/content/paths.ts';
 
 const contentPaths = globSync('**/*.mdx', {cwd: 'content'}).map(urlPathFromFile);
 
+const {version} = JSON.parse(readFileSync('package.json', 'utf8')) as {version: string};
+
 const config = defineConfig({
+  define: {__APP_VERSION__: JSON.stringify(version)},
   resolve: {
     tsconfigPaths: true,
   },

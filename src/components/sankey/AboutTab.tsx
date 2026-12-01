@@ -29,6 +29,11 @@ export function AboutTab() {
             </a>
           </li>
           <li>
+            <a href={`${REPOSITORY_URL}/issues`} target='_blank' rel='noreferrer'>
+              Report a problem
+            </a>
+          </li>
+          <li>
             <a href={`mailto:${CONTACT_EMAIL}`}>Feedback by email</a>
           </li>
           <li>
@@ -54,6 +59,8 @@ export function AboutTab() {
         <p>This is maintained in spare time. If it helped you, you can buy me a coffee.</p>
         <BuyMeACoffeeButton className='w-fit [&_span]:inline' />
       </PanelSection>
+
+      <p className='text-muted-foreground text-xs'>Version {__APP_VERSION__}</p>
     </div>
   );
 }

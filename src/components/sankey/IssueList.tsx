@@ -19,10 +19,10 @@ export function IssueList({issues, total, input, onSelect}: IssueListProps) {
       aria-label='Issues'
       className='border-destructive/30 bg-destructive/5 rounded-lg border'
     >
-      <h3 className='text-destructive flex items-center gap-1.5 px-3 pt-2 text-xs font-semibold'>
+      <p className='text-destructive flex items-center gap-1.5 px-3 pt-2 text-xs font-semibold'>
         <CircleAlert className='size-3.5' />
         {total === 1 ? '1 issue' : `${total.toLocaleString()} issues`}
-      </h3>
+      </p>
       <ul className='max-h-52 overflow-y-auto p-1'>
         {issues.map((issue, index) => (
           <li key={index}>

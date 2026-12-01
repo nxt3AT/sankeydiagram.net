@@ -3,7 +3,8 @@ import {sanitizePositions} from '@/lib/sankey/positions';
 import {readShareUrl} from '@/lib/sankey/share-link';
 import {defaultSettings, nonDefaultSettings, sanitizeSettings} from '@/lib/sankey/settings';
 import type {SankeySettings} from '@/lib/sankey/settings';
-import {isSmallScreen} from '@/lib/sankey/small-screen';
+import {examples} from '@/lib/sankey/examples';
+import {isMediumScreen, isSmallScreen} from '@/lib/sankey/small-screen';
 import {isRecord} from '@/lib/utils';
 
 const STORAGE_KEY = 'sankeydiagram.net:editor:v1';
@@ -65,15 +66,39 @@ function serializeState({input, settings, nodePositions}: EditorState) {
   return {input, settings: nonDefaultSettings(settings), nodePositions};
 }
 
-/** Settings a first visit starts with. The phone stage fits the canvas height and scrolls sideways, so a low and wide canvas keeps labels readable and apart. */
+/**
+ * Settings a first visit starts with. The phone stage fits the canvas height and scrolls sideways, so a low
+ * and wide canvas keeps labels readable and apart. Tablets and small laptops get a canvas that is not
+ * shrunk to unreadable text.
+ */
 export function deviceDefaults(): SankeySettings {
-  return isSmallScreen()
-    ? {...defaultSettings, canvasWidth: 960, canvasHeight: 400}
-    : defaultSettings;
+  if (isSmallScreen()) return {...defaultSettings, canvasWidth: 960, canvasHeight: 400};
+  if (isMediumScreen()) return {...defaultSettings, canvasWidth: 1280, canvasHeight: 720};
+  return defaultSettings;
 }
 
-export function saveEditorState(state: EditorState): void {
-  writeStorage(STORAGE_KEY, serializeState(state));
+/**
+ * Saves the state. Other tabs may have saved newer work since `lastSaved` (what this tab last saved or
+ * loaded), so only the parts that differ from it replace what is stored; the rest stays as it is there.
+ */
+export function saveEditorState(state: EditorState, lastSaved?: EditorState): void {
+  const stored = lastSaved && parseState(readStorage(STORAGE_KEY));
+  const part = <K extends keyof EditorState>(key: K): EditorState[K] =>
+    stored && state[key] === lastSaved[key] ? stored[key] : state[key];
+  writeStorage(
+    STORAGE_KEY,
+    serializeState({
+      input: part('input'),
+      settings: part('settings'),
+      nodePositions: part('nodePositions'),
+    }),
+  );
+}
+
+/** Forgets everything this site stored for the editor, e.g. when a stored state breaks it. */
+export function clearEditorStorage(): void {
+  writeStorage(STORAGE_KEY, undefined);
+  writeStorage(BACKUP_KEY, undefined);
 }
 
 /** A diagram that was replaced and can be brought back. */
@@ -83,14 +108,20 @@ export interface Backup {
   state: EditorState;
 }
 
-/** Whether replacing this state would throw away something the user wrote. */
+/** Whether replacing this state would throw away something the user wrote: not the empty input, the default or an example. */
 export function hasWork({input}: EditorState): boolean {
-  return input.trim() !== '' && input !== defaultInput;
+  return (
+    input.trim() !== '' &&
+    input !== defaultInput &&
+    !examples.some((example) => example.input === input)
+  );
 }
 
 function readBackup(): Backup | undefined {
   const saved = readStorage(BACKUP_KEY);
   if (!isRecord(saved) || typeof saved.message !== 'string') return undefined;
+  // Without an input the backup would restore the default example instead of anything the user wrote.
+  if (!isRecord(saved.state) || typeof saved.state.input !== 'string') return undefined;
   const state = parseState(saved.state);
   return state && {message: saved.message, state};
 }
@@ -100,14 +131,13 @@ export interface Session {
   /** A diagram that was replaced and can still be brought back. */
   backup?: Backup;
   fromShareLink: boolean;
+  /** The URL had a share link that could not be read, so the editor opened with its stored state. */
+  unreadableLink: boolean;
 }
 
-/**
- * What the editor starts with: a share link in the URL (backing up the saved diagram it replaces),
- * else what was stored, else the defaults.
- */
-export function loadSession(): Session {
-  const shared = readShareUrl(window.location.search);
+function readSession(): Session {
+  const {search} = window.location;
+  const shared = readShareUrl(search);
   const stored = parseState(readStorage(STORAGE_KEY));
   const backup = readBackup();
   if (!shared) {
@@ -115,6 +145,7 @@ export function loadSession(): Session {
       state: stored ?? {...defaultEditorState, settings: deviceDefaults()},
       backup,
       fromShareLink: false,
+      unreadableLink: new URLSearchParams(search).has('content'),
     };
   }
   return {
@@ -128,7 +159,24 @@ export function loadSession(): Session {
         ? {message: 'Opened a shared diagram.', state: stored}
         : backup,
     fromShareLink: true,
+    unreadableLink: false,
   };
+}
+
+/**
+ * What the editor starts with: a share link in the URL (backing up the saved diagram it replaces),
+ * else what was stored, else the defaults. Never throws, it runs while the editor mounts.
+ */
+export function loadSession(): Session {
+  try {
+    return readSession();
+  } catch {
+    return {
+      state: {...defaultEditorState, settings: deviceDefaults()},
+      fromShareLink: false,
+      unreadableLink: new URLSearchParams(window.location.search).has('content'),
+    };
+  }
 }
 
 export function saveBackup(backup: Backup | undefined): void {

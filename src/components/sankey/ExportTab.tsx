@@ -5,10 +5,18 @@ import {PanelSection} from '@/components/sankey/PanelSection';
 import {Input} from '@/components/ui/input';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {useSankey} from '@/lib/sankey-context';
-import {copyPNG, exportAsPNG, exportAsSVG, exportAsTextFile} from '@/lib/sankey/download';
+import {
+  copyPNG,
+  copyText,
+  exportAsPNG,
+  exportAsSVG,
+  exportAsTextFile,
+  fitsPng,
+  hasClipboard,
+} from '@/lib/sankey/download';
 import {buildShareUrl} from '@/lib/sankey/share-link';
 
-const SCALES = ['1', '2', '3'];
+const SCALES = [1, 2, 3];
 const LONG_LINK_LENGTH = 2000;
 
 function ShareLink() {
@@ -32,7 +40,7 @@ function ShareLink() {
         icon={Link}
         variant='outline'
         doneLabel='Link copied'
-        onAction={() => navigator.clipboard.writeText(url)}
+        onAction={() => copyText(url)}
       >
         Copy share link
       </ActionButton>
@@ -47,9 +55,12 @@ function ShareLink() {
 
 export function ExportTab() {
   const {input, settings, diagram, svgRef} = useSankey();
-  const [scale, setScale] = useState('2');
+  const [chosenScale, setScale] = useState(2);
   const hasDiagram = diagram.flows.length > 0;
-  const factor = Number(scale);
+  const {canvasWidth, canvasHeight} = settings;
+  const fits = (scale: number) => fitsPng(canvasWidth * scale, canvasHeight * scale);
+  // The canvas can grow after a scale was chosen, then the largest one that still works is used.
+  const factor = fits(chosenScale) ? chosenScale : (SCALES.findLast(fits) ?? 0);
 
   function withSvg(action: (svg: SVGSVGElement) => Promise<void>) {
     return () => {
@@ -75,13 +86,14 @@ export function ExportTab() {
             aria-labelledby='export-scale'
             spacing={0}
             variant='outline'
-            value={[scale]}
-            onValueChange={([next]) => next && setScale(next)}
+            value={[String(factor)]}
+            onValueChange={([next]) => next && setScale(Number(next))}
           >
             {SCALES.map((value) => (
               <ToggleGroupItem
                 key={value}
-                value={value}
+                value={String(value)}
+                disabled={!fits(value)}
                 className='aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary w-10'
               >
                 {value}×
@@ -90,22 +102,25 @@ export function ExportTab() {
           </ToggleGroup>
         </div>
         <p className='text-muted-foreground -mt-1 text-xs tabular-nums'>
-          {settings.canvasWidth * factor} × {settings.canvasHeight * factor} pixels
+          {factor === 0
+            ? `${canvasWidth} × ${canvasHeight} pixels is too large for a PNG. Choose a smaller canvas.`
+            : `${canvasWidth * factor} × ${canvasHeight * factor} pixels`}
+          {factor !== 0 && !SCALES.every(fits) && '. Larger scales are too big for browsers.'}
         </p>
         <ActionButton
           icon={ImageDown}
           doneLabel='Downloaded'
-          disabled={!hasDiagram}
+          disabled={!hasDiagram || factor === 0}
           onAction={withSvg((svg) => exportAsPNG(svg, factor))}
         >
           Download PNG
         </ActionButton>
-        {typeof ClipboardItem !== 'undefined' && (
+        {typeof ClipboardItem !== 'undefined' && hasClipboard() && (
           <ActionButton
             icon={Copy}
             doneLabel='Image copied'
             variant='outline'
-            disabled={!hasDiagram}
+            disabled={!hasDiagram || factor === 0}
             onAction={withSvg((svg) => copyPNG(svg, factor))}
           >
             Copy PNG to clipboard

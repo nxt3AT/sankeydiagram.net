@@ -9,3 +9,8 @@ export function subscribeSmallScreen(notify: () => void) {
   query.addEventListener('change', notify);
   return () => query.removeEventListener('change', notify);
 }
+
+/** Tablets and small laptops: not small, but too narrow for the desktop default canvas to stay legible. */
+const MEDIUM_SCREEN = '(max-width: 79.99rem)';
+
+export const isMediumScreen = () => window.matchMedia?.(MEDIUM_SCREEN).matches ?? false;

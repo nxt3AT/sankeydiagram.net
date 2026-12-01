@@ -73,6 +73,7 @@ export function SankeyDiagram() {
     x: scrollThumb(view.x, scene.width * view.scale, size.width),
     y: scrollThumb(view.y, scene.height * view.scale, size.height),
   };
+  const flowCount = diagram.flows.length;
   const hasMovedNodes = scene.nodes.some((node) => Object.hasOwn(nodePositions, node.name));
 
   return (
@@ -101,6 +102,7 @@ export function SankeyDiagram() {
           <SankeySvg
             ref={svgRef}
             scene={scene}
+            label={`Sankey diagram with ${flowCount} ${flowCount === 1 ? 'flow' : 'flows'} between ${scene.nodes.length} nodes`}
             focus={exists ? focusOn(scene, target) : null}
             interactive
             className='block'
@@ -136,16 +138,16 @@ export function SankeyDiagram() {
           <Button
             variant='outline'
             size='xs'
-            className='pointer-coarse:h-11'
+            className='min-w-0 shrink pointer-coarse:h-11'
             onClick={resetNodePositions}
           >
             <RotateCcw data-icon='inline-start' />
-            Reset node positions
+            <span className='truncate'>Reset node positions</span>
           </Button>
         ) : (
           <span />
         )}
-        <div className='flex items-center gap-1'>
+        <div className='flex shrink-0 items-center gap-1'>
           <Button
             variant='outline'
             size='icon-xs'

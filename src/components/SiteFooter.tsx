@@ -11,7 +11,7 @@ export function SiteFooter() {
           {AUTHOR.name}
         </a>{' '}
         and{' '}
-        <a href={REPOSITORY_URL} rel='nofollow' className='underline'>
+        <a href={REPOSITORY_URL} className='underline'>
           Open Source contributions
         </a>
         .
@@ -23,7 +23,7 @@ export function SiteFooter() {
         </a>
       </div>
       <p>
-        <Link to='/$' params={{_splat: 'privacypolicy'}} rel='nofollow' className='underline'>
+        <Link to='/$' params={{_splat: 'privacypolicy'}} className='underline'>
           Privacy Policy
         </Link>
       </p>

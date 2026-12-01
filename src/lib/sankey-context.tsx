@@ -34,6 +34,10 @@ interface SankeyEditor extends EditorState {
   replaceInput: (input: string, message: string) => void;
   /** The diagram that was replaced last. It survives reloads until dismissed or until the input is edited. */
   backup: Backup | undefined;
+  /** A short message over the editor, e.g. about an import or share link that failed. Gone when the input changes or it is dismissed. */
+  notice: string | undefined;
+  showNotice: (message: string) => void;
+  dismissNotice: () => void;
   /** Brings the backup back, replacing the current diagram. */
   restoreBackup: () => void;
   dismissBackup: () => void;
@@ -59,9 +63,13 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   const [defaults] = useState(deviceDefaults);
   const [state, setState] = useState(session.state);
   const [backup, setBackup] = useState(session.backup);
+  const [notice, setNotice] = useState(
+    session.unreadableLink ? 'This share link could not be read, it may be incomplete.' : undefined,
+  );
   const svgRef = useRef<SVGSVGElement | null>(null);
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
-  const unsaved = useRef(session.fromShareLink);
+  // What this tab last saved or loaded; a share link is saved as a whole.
+  const saved = useRef(session.fromShareLink ? undefined : session.state);
 
   const deferredInput = useDeferredValue(state.input);
   // SankeyDiagram memoises the layout on the diagram's identity, so it must only change with the input.
@@ -69,7 +77,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
 
   useEffect(() => {
     // Drop a share link from the address bar so a reload restores the saved edits instead.
-    if (session.fromShareLink) {
+    if (session.fromShareLink || session.unreadableLink) {
       window.history.replaceState(null, '', window.location.pathname + window.location.hash);
     }
   }, [session]);
@@ -77,12 +85,11 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   useEffect(() => saveBackup(backup), [backup]);
 
   useEffect(() => {
-    if (state !== session.state) unsaved.current = true;
-    // Another tab may have saved newer work, so a tab that changed nothing must not overwrite it.
+    // Another tab may have saved newer work, so only what this tab changed is written.
     const save = () => {
-      if (!unsaved.current) return;
-      unsaved.current = false;
-      saveEditorState(state);
+      if (state === saved.current) return;
+      saveEditorState(state, saved.current);
+      saved.current = state;
     };
     const timer = setTimeout(save, SAVE_DELAY_MS);
     const saveWhenLeaving = () => {
@@ -95,7 +102,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
       window.removeEventListener('pagehide', save);
       document.removeEventListener('visibilitychange', saveWhenLeaving);
     };
-  }, [state, session]);
+  }, [state]);
 
   const editor: SankeyEditor = {
     ...state,
@@ -107,6 +114,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
     setInput: (input) => {
       setState((current) => ({...current, input}));
       setBackup(undefined);
+      setNotice(undefined);
     },
     setSetting: (key, value) => {
       const settingValue = coerceSetting(key, value);
@@ -132,13 +140,19 @@ export function SankeyProvider({children}: {children: ReactNode}) {
     resetNodePositions: () => setState((current) => ({...current, nodePositions: {}})),
     replaceInput: (input, message) => {
       if (input === state.input) return;
-      setBackup(hasWork(state) ? {message, state} : undefined);
+      // Replacing an empty or built-in diagram keeps an earlier backup of real work, now described by this message.
+      setBackup(hasWork(state) ? {message, state} : backup && {...backup, message});
+      setNotice(undefined);
       setState({...state, input, nodePositions: {}});
     },
+    notice,
+    showNotice: setNotice,
+    dismissNotice: () => setNotice(undefined),
     restoreBackup: () => {
       if (!backup) return;
       setState(backup.state);
       setBackup(undefined);
+      setNotice(undefined);
     },
     dismissBackup: () => setBackup(undefined),
   };

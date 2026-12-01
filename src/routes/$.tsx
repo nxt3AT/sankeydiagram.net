@@ -14,6 +14,7 @@ export const Route = createFileRoute('/$')({
       ? pageHead({
           ...page,
           title: pageTitle(page.title),
+          headline: page.title,
           alternates: alternatesOf(page),
           jsonLd: !page.generated && !page.noindex ? 'Article' : undefined,
         })

@@ -7,6 +7,7 @@ import {
   saveBackup,
   saveEditorState,
 } from '@/lib/sankey/editor-state';
+import {examples} from '@/lib/sankey/examples';
 import {buildShareUrl} from '@/lib/sankey/share-link';
 import {defaultSettings} from '@/lib/sankey/settings';
 
@@ -108,6 +109,15 @@ describe('loadSession', () => {
       expect(deviceDefaults()).toMatchObject({canvasWidth: 960, canvasHeight: 400});
     });
 
+    it('starts a first visit on a medium screen with a canvas that is legible', () => {
+      window.matchMedia = ((query: string) => ({
+        matches: query.includes('79.99rem') && !query.includes('39.99rem'),
+        media: query,
+      })) as never;
+      expect(loadSession().state.settings).toMatchObject({canvasWidth: 1280, canvasHeight: 720});
+      expect(deviceDefaults()).toMatchObject({canvasWidth: 1280, canvasHeight: 720});
+    });
+
     it('keeps the canvas a returning visitor chose, even the desktop default', () => {
       saveEditorState({...defaultEditorState, settings: defaultSettings});
       expect(loadSession().state.settings).toEqual(defaultSettings);
@@ -115,7 +125,35 @@ describe('loadSession', () => {
   });
 });
 
+describe('unreadable share links', () => {
+  it('opens with the stored state and says so', () => {
+    saveEditorState({...defaultEditorState, input: 'stored [1] state'});
+    window.history.replaceState(null, '', '/?content=garbage');
+    const session = loadSession();
+    expect(session.state.input).toBe('stored [1] state');
+    expect(session.fromShareLink).toBe(false);
+    expect(session.unreadableLink).toBe(true);
+  });
+
+  it('is not flagged without a content parameter', () => {
+    expect(loadSession().unreadableLink).toBe(false);
+  });
+});
+
 describe('saveEditorState', () => {
+  it('only replaces the parts that changed since the last save', () => {
+    const base = {...defaultEditorState, input: 'old [1] text'};
+    saveEditorState(base);
+    // Another tab saved a new input and positions in the meantime.
+    saveEditorState({...base, input: 'new [2] text', nodePositions: {a: {x: 1, y: 2}}});
+    saveEditorState({...base, settings: {...base.settings, precision: 4}}, base);
+    expect(loadSession().state).toEqual({
+      input: 'new [2] text',
+      settings: {...defaultSettings, precision: 4},
+      nodePositions: {a: {x: 1, y: 2}},
+    });
+  });
+
   it('does not throw when storage is unavailable', () => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = () => {
@@ -158,6 +196,17 @@ describe('loadSession backup', () => {
     saveBackup({message: 'Loaded an example.', state: work});
     expect(loadSession().backup).toEqual({message: 'Loaded an example.', state: work});
     saveBackup(undefined);
+    expect(loadSession().backup).toBeUndefined();
+  });
+
+  it('ignores a backup without a diagram', () => {
+    localStorage.setItem('sankeydiagram.net:backup:v1', '{"message":"x","state":{}}');
+    expect(loadSession().backup).toBeUndefined();
+  });
+
+  it('has nothing to back up when the saved diagram is a built-in example', () => {
+    saveEditorState({...defaultEditorState, input: examples[0].input});
+    open('shared [2] diagram');
     expect(loadSession().backup).toBeUndefined();
   });
 

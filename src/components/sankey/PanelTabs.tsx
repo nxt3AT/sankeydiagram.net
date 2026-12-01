@@ -21,7 +21,8 @@ export function PanelTabsTrigger({className, ...props}: ComponentProps<typeof Ta
   return (
     <TabsTrigger
       className={cn(
-        'h-11 rounded-none px-2 split:h-10',
+        // below 22rem four tabs would overflow the panel
+        'h-11 min-w-0 rounded-none px-2 max-[22rem]:gap-1 max-[22rem]:px-1 split:h-10',
         'after:bg-primary group-data-horizontal/tabs:after:inset-x-2 group-data-horizontal/tabs:after:bottom-0 after:rounded-full',
         className,
       )}
@@ -30,11 +31,15 @@ export function PanelTabsTrigger({className, ...props}: ComponentProps<typeof Ta
   );
 }
 
-export function PanelTabsContent({className, ...props}: ComponentProps<typeof TabsContent>) {
+/** The input panel stays mounted, so switching tabs keeps the textarea's scroll position, caret and focus. */
+export function PanelTabsContent({className, value, ...props}: ComponentProps<typeof TabsContent>) {
   return (
     <TabsContent
+      value={value}
+      keepMounted={value === 'input'}
       className={cn(
-        'p-3 split:min-h-0 split:overflow-y-auto split:overscroll-contain split:p-4',
+        // the panel is a tab stop (its first element is not always focusable), so it shows focus like everything else
+        'focus-visible:ring-ring/50 p-3 focus-visible:ring-3 focus-visible:ring-inset split:min-h-0 split:overflow-y-auto split:overscroll-contain split:p-4',
         className,
       )}
       {...props}

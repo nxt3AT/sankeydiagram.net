@@ -8,16 +8,17 @@ export function CopyButton({
   children,
   ...props
 }: ComponentProps<'button'> & {value: string}) {
-  const [copied, setCopied] = useState(false);
+  const [feedback, setFeedback] = useState<'Copied!' | 'Copy failed'>();
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
+      setFeedback('Copied!');
     } catch {
-      return;
+      // also reached without `navigator.clipboard`, e.g. outside secure contexts
+      setFeedback('Copy failed');
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1000);
+    setTimeout(() => setFeedback(undefined), 1000);
   }
 
   return (
@@ -29,12 +30,12 @@ export function CopyButton({
       {...props}
     >
       {children}
-      {copied && (
+      {feedback && (
         <span
           role='status'
-          className='absolute bottom-full left-0 z-10 rounded bg-foreground px-2 py-0.5 text-xs text-background'
+          className='absolute bottom-full left-1/2 z-10 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-2 py-0.5 text-xs text-background'
         >
-          Copied!
+          {feedback}
         </span>
       )}
     </button>

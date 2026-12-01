@@ -34,7 +34,10 @@ export function ActionButton({
   const [status, setStatus] = useState<Status>({type: 'idle'});
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const busy = status.type === 'busy';
+
   async function run() {
+    if (busy) return;
     clearTimeout(timer.current);
     setStatus({type: 'busy'});
     try {
@@ -50,11 +53,12 @@ export function ActionButton({
     <div className='flex flex-col gap-1'>
       <Button
         {...props}
-        className={cn('w-full justify-start', className)}
-        disabled={props.disabled || status.type === 'busy'}
+        className={cn('w-full justify-start aria-disabled:opacity-50', className)}
+        // aria-disabled instead of disabled, so the focus stays on the button while it works.
+        aria-disabled={busy || undefined}
         onClick={run}
       >
-        {status.type === 'busy' ? (
+        {busy ? (
           <Loader2 className='animate-spin' />
         ) : status.type === 'done' ? (
           <Check />
@@ -63,8 +67,11 @@ export function ActionButton({
         )}
         {status.type === 'done' ? doneLabel : children}
       </Button>
-      <p role='status' className='text-destructive text-xs empty:hidden'>
-        {status.type === 'error' && status.message}
+      <p
+        role='status'
+        className={cn('text-xs', status.type === 'error' ? 'text-destructive' : 'sr-only')}
+      >
+        {status.type === 'error' ? status.message : status.type === 'done' && doneLabel}
       </p>
     </div>
   );

@@ -60,6 +60,12 @@ export function NumberField({
     setDraft(undefined);
   }
 
+  /** An empty or invalid draft (which React may not know about) reverts to the current value. */
+  function commitTyped(input: HTMLInputElement) {
+    if (!Number.isFinite(input.valueAsNumber)) input.value = String(value);
+    commit(input.valueAsNumber);
+  }
+
   return (
     <Input
       id={id}
@@ -71,7 +77,7 @@ export function NumberField({
       value={draft ?? String(value)}
       className={cn('w-16 shrink-0 text-right tabular-nums', className)}
       onChange={(event) => setDraft(event.target.value)}
-      onBlur={(event) => commit(event.target.valueAsNumber)}
+      onBlur={(event) => commitTyped(event.target)}
       onKeyDown={(event) => {
         const direction = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
         if (direction) {
@@ -79,7 +85,7 @@ export function NumberField({
           const typed = event.currentTarget.valueAsNumber;
           commit((Number.isFinite(typed) ? typed : value) + direction * (event.shiftKey ? 10 : 1));
         } else if (event.key === 'Enter') {
-          commit(event.currentTarget.valueAsNumber);
+          commitTyped(event.currentTarget);
         }
       }}
     />
@@ -115,7 +121,7 @@ function SegmentedControl({
         <ToggleGroupItem
           key={option}
           value={option}
-          className='text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground hover:bg-background/60 h-7 rounded-md px-1.5 text-xs aria-pressed:shadow-sm'
+          className='text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground hover:bg-background/60 h-7 rounded-md px-1.5 text-xs max-[22rem]:group-data-[spacing=0]/toggle-group:px-1 aria-pressed:shadow-sm'
         >
           {labels?.[option] ?? option}
         </ToggleGroupItem>
@@ -198,8 +204,10 @@ export function SettingControl({name}: {name: SettingKey}) {
       );
       return (
         <Select value={String(value)} onValueChange={(next) => next && setSetting(name, next)}>
-          <SelectTrigger id={id} className='w-44'>
-            <SelectValue>{(option: string) => render(option)}</SelectValue>
+          <SelectTrigger id={id} className='w-44 min-w-0 flex-1 basis-0 max-w-44'>
+            <SelectValue className='min-w-0 overflow-hidden'>
+              {(option: string) => render(option)}
+            </SelectValue>
           </SelectTrigger>
           <SelectContent alignItemWithTrigger={false} className='min-w-44'>
             {definition.options.map((option) => (

@@ -12,9 +12,9 @@ export function EmptyStage({onEdit}: {onEdit: () => void}) {
 
   return (
     <div className='bg-background/60 flex h-full flex-col items-center justify-center gap-3 rounded-lg border px-6 text-center'>
-      <h2 className='text-base font-semibold'>
+      <p className='text-base font-semibold'>
         {blank ? 'Your diagram will appear here' : 'No flows to draw yet'}
-      </h2>
+      </p>
       <p className='text-muted-foreground max-w-sm text-sm'>
         {blank && 'Write one flow per line, like '}
         {!blank && firstIssue && `Line ${firstIssue.line}: ${firstIssue.message}. Flows look like `}

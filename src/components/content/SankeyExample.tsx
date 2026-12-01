@@ -24,22 +24,23 @@ export function SankeyExample({
   return (
     <figure className='not-prose my-8 flex flex-col gap-3'>
       <StaticSankey input={input} settings={settings} label={alt} className='rounded-lg border' />
-      <div className='relative'>
-        <pre className='bg-muted overflow-x-auto rounded-lg border p-4 pr-20 font-mono text-sm'>
+      <div className='bg-muted rounded-lg border'>
+        <div className='flex justify-end px-2 pt-2'>
+          <CopyButton
+            value={input}
+            title='Copy input'
+            className={buttonVariants({
+              variant: 'outline',
+              size: 'xs',
+              className: 'cursor-copy hover:no-underline',
+            })}
+          >
+            Copy
+          </CopyButton>
+        </div>
+        <pre className='overflow-x-auto p-4 pt-2 font-mono text-sm'>
           <code>{input}</code>
         </pre>
-        <CopyButton
-          value={input}
-          title='Copy input'
-          className={buttonVariants({
-            variant: 'outline',
-            size: 'xs',
-            className:
-              'absolute top-2 right-2 cursor-copy hover:no-underline pointer-coarse:h-11 pointer-coarse:px-3',
-          })}
-        >
-          Copy
-        </CopyButton>
       </div>
       {caption && <figcaption className='text-sm text-muted-foreground'>{caption}</figcaption>}
       <a

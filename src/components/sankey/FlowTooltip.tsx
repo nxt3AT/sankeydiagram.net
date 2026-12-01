@@ -11,16 +11,16 @@ interface FlowTooltipProps {
 }
 
 export function FlowTooltip({tooltip, at, stage}: FlowTooltipProps) {
-  const left = at.x > stage.width / 2;
   const above = at.y > stage.height / 2;
   return (
     <div
       role='tooltip'
-      className='bg-popover text-popover-foreground pointer-events-none absolute z-10 max-w-64 rounded-lg border px-2.5 py-1.5 text-xs shadow-md'
+      className='bg-popover text-popover-foreground pointer-events-none absolute z-10 w-max max-w-64 rounded-lg border px-2.5 py-1.5 text-xs shadow-md'
       style={{
         left: at.x,
         top: at.y,
-        transform: `translate(${left ? `calc(-100% - ${OFFSET}px)` : `${OFFSET}px`}, ${above ? `calc(-100% - ${OFFSET}px)` : `${OFFSET}px`})`,
+        // Shifting by the share of its own width that the pointer is across the stage keeps it inside at any width.
+        transform: `translate(${(-at.x / stage.width) * 100}%, ${above ? `calc(-100% - ${OFFSET}px)` : `${OFFSET}px`})`,
       }}
     >
       <p className='font-semibold'>{tooltip.title}</p>

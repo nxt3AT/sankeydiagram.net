@@ -1,4 +1,5 @@
 import {createRouter as createTanStackRouter} from '@tanstack/react-router';
+import {ErrorPage} from '@/components/ErrorPage';
 import {routeTree} from './routeTree.gen';
 
 export function getRouter() {
@@ -6,6 +7,7 @@ export function getRouter() {
     routeTree,
 
     scrollRestoration: true,
+    defaultErrorComponent: ErrorPage,
     defaultPreload: 'intent',
     defaultPreloadStaleTime: 0,
   });

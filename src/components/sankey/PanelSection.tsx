@@ -3,7 +3,7 @@ import type {ReactNode} from 'react';
 import type {LucideIcon} from 'lucide-react';
 import {cn} from '@/lib/utils';
 
-/** A headed block of the editor panel. */
+/** A titled block of the editor panel. The title labels the section but is not a document heading: the panel is app chrome. */
 export function PanelSection({
   title,
   icon: Icon,
@@ -18,10 +18,10 @@ export function PanelSection({
   const id = useId();
   return (
     <section aria-labelledby={id} className={cn('flex flex-col gap-2', className)}>
-      <h3 id={id} className='flex items-center gap-2 text-sm font-semibold'>
+      <div id={id} className='flex items-center gap-2 text-sm font-semibold'>
         {Icon && <Icon aria-hidden className='text-muted-foreground size-4' />}
         {title}
-      </h3>
+      </div>
       {children}
     </section>
   );

@@ -120,19 +120,22 @@ html:has([data-stage]) {
   }
 }
 
-/* Touch targets of 44px, except for the controls that sit on the diagram. */
+/* Touch targets of 44px, except for the controls that sit on the diagram. `group/button` is the class of every
+   `buttonVariants` element, so link-styled buttons and menu triggers rendered as buttons are covered, too. */
 @media (pointer: coarse) {
   :is(
-    [data-slot='button'],
+    .group\/button,
     [data-slot='input'],
     [data-slot='select-trigger'],
+    [data-slot='dropdown-menu-trigger'],
     [data-slot='alert-dialog-trigger'],
     [data-slot$='-item'],
     [data-slot='dropdown-menu-sub-trigger']
   ):not([data-stage] *) {
     min-height: 2.75rem;
   }
-  [data-slot='button']:has(> svg:only-child):not([data-stage] *) {
+  .group\/button:has(> svg):not([data-stage] *),
+  [data-slot='toggle-group-item'] {
     min-width: 2.75rem;
   }
   [data-slot='switch']::after {
@@ -144,6 +147,11 @@ html:has([data-stage]) {
   [data-touch-target]::after {
     inset: -0.75rem;
   }
+}
+
+/* Anchored headings on content pages do not sit flush against the top edge. */
+.prose :is(h1, h2, h3, h4) {
+  scroll-margin-top: 1.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
