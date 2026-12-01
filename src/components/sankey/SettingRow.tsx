@@ -1,10 +1,11 @@
 import {Info, RotateCcw} from 'lucide-react';
 import type {ReactNode} from 'react';
-import {SettingControl} from '@/components/sankey/SettingControl';
+import {SettingControl, settingId} from '@/components/sankey/SettingControl';
 import {Popover, PopoverContent, PopoverDescription, PopoverTrigger} from '@/components/ui/popover';
 import {settingDefinition} from '@/lib/sankey/settings';
 import type {SettingKey} from '@/lib/sankey/settings';
 import {useSankey} from '@/lib/sankey-context';
+import {cn} from '@/lib/utils';
 
 /** Quiet icon buttons keep their small look, `styles.css` gives them a 44px hit area on touch. */
 const QUIET_ICON_BUTTON =
@@ -52,7 +53,8 @@ export function SettingRow({
             data-touch-target
             aria-label={`Reset ${label}`}
             title='Reset to default'
-            className={QUIET_ICON_BUTTON}
+            // On touch both icons have a 44px hit area, which must not overlap.
+            className={cn(QUIET_ICON_BUTTON, 'pointer-coarse:ml-5')}
             onClick={onReset}
           >
             <RotateCcw aria-hidden className='text-primary size-3.5' />
@@ -72,7 +74,7 @@ export function GeneratedSettingRow({name}: {name: SettingKey}) {
     <SettingRow
       label={label}
       help={help}
-      htmlFor={`setting-${name}`}
+      htmlFor={settingId(name)}
       changed={settings[name] !== defaults[name]}
       onReset={() => setSetting(name, defaults[name])}
     >

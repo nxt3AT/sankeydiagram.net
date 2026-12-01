@@ -74,9 +74,18 @@ describe('fitHeightView', () => {
     expect(view.y).toBeCloseTo(16);
   });
 
-  it('never enlarges past 100% and centres a canvas that is shorter than the stage', () => {
-    const view = fitHeightView(stage, {width: 100, height: 100}, 0.1);
-    expect(view).toEqual({scale: 1, x: 16, y: 80});
+  it('never enlarges past 100%, whatever the legible scale would be', () => {
+    expect(fitHeightView(stage, {width: 100, height: 100}, 0.1).scale).toBe(1);
+    expect(fitHeightView(stage, {width: 800, height: 400}, 1.6).scale).toBe(1);
+  });
+
+  it('is centred by the clamp on an axis where the canvas fits', () => {
+    const canvas = {width: 100, height: 100};
+    expect(clampView(fitHeightView(stage, canvas, 0.1), stage, canvas)).toEqual({
+      scale: 1,
+      x: 145,
+      y: 80,
+    });
   });
 
   it('keeps text legible by overflowing vertically, starting at the top', () => {

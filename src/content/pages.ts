@@ -48,7 +48,10 @@ export function resolvePage(path: string): ContentPage | undefined {
     path,
     title,
     description: truncate(
-      `${title} on SankeyDiagram.net: ${children.map((child) => child.title).join(', ')}.`,
+      `${title} on SankeyDiagram.net: ${children
+        .filter((child) => !child.noindex)
+        .map((child) => child.title)
+        .join(', ')}.`,
       DESCRIPTION_LENGTH,
     ),
     lang: 'en',

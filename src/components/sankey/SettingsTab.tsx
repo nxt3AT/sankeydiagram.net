@@ -2,7 +2,7 @@ import {Frame, Hash, Network, RotateCcw, Waypoints, Wrench} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {AnonymizeDialog} from '@/components/sankey/AnonymizeDialog';
 import {PanelSection} from '@/components/sankey/PanelSection';
-import {NumberField} from '@/components/sankey/SettingControl';
+import {NumberField, settingId} from '@/components/sankey/SettingControl';
 import {GeneratedSettingRow, SettingRow} from '@/components/sankey/SettingRow';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
@@ -44,7 +44,7 @@ function AffixRow() {
     <SettingRow
       label='Prefix / suffix'
       help='Text before and after every value, e.g. a currency symbol or a unit.'
-      htmlFor='setting-prefix'
+      htmlFor={settingId('prefix')}
       changed={settings.prefix !== defaults.prefix || settings.suffix !== defaults.suffix}
       onReset={() => {
         setSetting('prefix', defaults.prefix);
@@ -52,7 +52,7 @@ function AffixRow() {
       }}
     >
       <Input
-        id='setting-prefix'
+        id={settingId('prefix')}
         aria-label={settingDefinitions.prefix.label}
         className='w-16'
         value={settings.prefix}
@@ -97,12 +97,12 @@ function SizeRow() {
       <SettingRow
         label='Size'
         help='Diagram width × height in pixels. Fit stage matches the shape of the visible stage.'
-        htmlFor='setting-canvasWidth'
+        htmlFor={settingId('canvasWidth')}
         changed={canvasWidth !== defaults.canvasWidth || canvasHeight !== defaults.canvasHeight}
         onReset={() => apply(defaults.canvasWidth, defaults.canvasHeight)}
       >
         <NumberField
-          id='setting-canvasWidth'
+          id={settingId('canvasWidth')}
           className='w-[4.5rem] px-2'
           aria-label={settingDefinitions.canvasWidth.label}
           value={canvasWidth}
@@ -150,12 +150,11 @@ function SizeRow() {
   );
 }
 
-/** Rows that replace the generated rows of several settings, keyed by the first of them. */
-const COMBINED_ROWS: Partial<Record<SettingKey, () => ReactNode>> = {
-  prefix: AffixRow,
-  canvasWidth: SizeRow,
-};
-const COMBINED_AWAY = new Set<SettingKey>(['suffix', 'canvasHeight']);
+/** Rows composed by hand; each stands in for the generated rows of its settings, at the place of the first. */
+const COMBINED_ROWS: {keys: SettingKey[]; Row: () => ReactNode}[] = [
+  {keys: ['prefix', 'suffix'], Row: AffixRow},
+  {keys: ['canvasWidth', 'canvasHeight'], Row: SizeRow},
+];
 
 function ToolRow({
   title,
@@ -189,11 +188,9 @@ export function SettingsTab() {
             {settingKeys
               .filter((name) => settingDefinition(name).group === group.id)
               .map((name) => {
-                const Combined = COMBINED_ROWS[name];
-                if (Combined) return <Combined key={name} />;
-                return COMBINED_AWAY.has(name) ? null : (
-                  <GeneratedSettingRow key={name} name={name} />
-                );
+                const combined = COMBINED_ROWS.find(({keys}) => keys.includes(name));
+                if (!combined) return <GeneratedSettingRow key={name} name={name} />;
+                return combined.keys[0] === name ? <combined.Row key={name} /> : null;
               })}
           </Card>
         </PanelSection>

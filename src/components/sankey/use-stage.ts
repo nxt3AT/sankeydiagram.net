@@ -3,7 +3,6 @@ import type {PointerEvent as ReactPointerEvent} from 'react';
 import {draggedPosition} from '@/lib/sankey/render/drag';
 import type {Target} from '@/lib/sankey/render/focus';
 import type {Scene, SceneNode} from '@/lib/sankey/render/scene';
-import {SMALL_SCREEN} from '@/lib/sankey/editor-state';
 import {
   clampView,
   fitHeightView,
@@ -13,6 +12,7 @@ import {
   zoomAt,
 } from '@/lib/sankey/render/viewport';
 import type {Size, View} from '@/lib/sankey/render/viewport';
+import {isSmallScreen, subscribeSmallScreen} from '@/lib/sankey/small-screen';
 
 const TAP_DISTANCE = 5;
 const DOUBLE_TAP_MS = 350;
@@ -20,13 +20,6 @@ const BUTTON_ZOOM = 1.25;
 const WHEEL_LINE_PIXELS = 16;
 /** On small screens the default view never shrinks labels below this many CSS pixels. */
 const MIN_LABEL_PX = 10;
-
-function subscribeSmallScreen(notify: () => void) {
-  const query = window.matchMedia(SMALL_SCREEN);
-  query.addEventListener('change', notify);
-  return () => query.removeEventListener('change', notify);
-}
-const isSmallScreen = () => window.matchMedia(SMALL_SCREEN).matches;
 
 interface Point {
   x: number;

@@ -28,7 +28,7 @@ export function EditorLayout({panel, stage, panelOpen = true, stageBoxRef}: Edit
       <div
         ref={stageBoxRef}
         data-stage
-        className='bg-stage sticky top-0 z-10 order-first h-(--stage-h) shrink-0 p-2 split:static split:z-auto split:order-none split:h-auto split:min-w-0 split:flex-1 split:p-3'
+        className='bg-stage sticky top-0 z-10 order-first h-(--stage-h) shrink-0 p-2 split:relative split:z-auto split:order-none split:h-auto split:min-w-0 split:flex-1 split:p-3'
       >
         {stage}
       </div>

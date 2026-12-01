@@ -38,7 +38,7 @@ export function StaticSankey({input, settings, label, className}: StaticSankeyPr
       <div className={cn('overflow-x-auto', className)}>
         <SankeySvg scene={scene} label={label} className='block h-auto w-full min-w-180' />
       </div>
-      {/* Shown exactly when the diagram is narrower than its min-w-180 (45rem) and scrolls. */}
+      {/* Shown while the container is too narrow for the diagram's min-w-180 (45rem), so it scrolls. */}
       <MoveHorizontal
         aria-hidden
         className='text-muted-foreground mx-auto mt-2 hidden size-4 @max-[45rem]:block'

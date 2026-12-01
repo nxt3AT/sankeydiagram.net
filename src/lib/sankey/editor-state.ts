@@ -3,6 +3,7 @@ import {sanitizePositions} from '@/lib/sankey/positions';
 import {readShareUrl} from '@/lib/sankey/share-link';
 import {defaultSettings, nonDefaultSettings, sanitizeSettings} from '@/lib/sankey/settings';
 import type {SankeySettings} from '@/lib/sankey/settings';
+import {isSmallScreen} from '@/lib/sankey/small-screen';
 import {isRecord} from '@/lib/utils';
 
 const STORAGE_KEY = 'sankeydiagram.net:editor:v1';
@@ -64,12 +65,9 @@ function serializeState({input, settings, nodePositions}: EditorState) {
   return {input, settings: nonDefaultSettings(settings), nodePositions};
 }
 
-/** Phones, in either orientation; the one definition of a small screen. */
-export const SMALL_SCREEN = '(max-width: 39.99rem), (max-height: 30rem)';
-
 /** Settings a first visit starts with. The phone stage fits the canvas height and scrolls sideways, so a low and wide canvas keeps labels readable and apart. */
 export function deviceDefaults(): SankeySettings {
-  return window.matchMedia?.(SMALL_SCREEN).matches
+  return isSmallScreen()
     ? {...defaultSettings, canvasWidth: 960, canvasHeight: 400}
     : defaultSettings;
 }

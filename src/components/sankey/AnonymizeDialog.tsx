@@ -31,7 +31,7 @@ export function AnonymizeDialog() {
           <AlertDialogTitle>Anonymize this diagram?</AlertDialogTitle>
           <AlertDialogDescription>
             Node names are replaced with random text and all values are scaled by one random factor.
-            Right afterwards you can bring the current diagram back with &quot;Restore
+            A diagram of your own can be brought back right afterwards with &quot;Restore
             previous&quot;.
           </AlertDialogDescription>
         </AlertDialogHeader>

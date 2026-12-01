@@ -32,14 +32,14 @@ export function fitView(stage: Size, canvas: Size): View {
 }
 
 /**
- * The default view on small screens: the canvas height fills the stage (never above 100%, never below
- * `minScale`, so text stays legible) and the first column sits at the left edge, the rest is swiped into view.
- * A canvas that is still too tall starts at its top.
+ * The default view on small screens, to be clamped like any view: the canvas height fills the stage and
+ * the first column sits at the left edge, the rest is swiped into view. The scale stays above `minScale`
+ * so text is legible (a canvas that is then too tall starts at its top) and never exceeds 100%.
  */
 export function fitHeightView(stage: Size, canvas: Size, minScale: number): View {
   const room = Math.max(1, stage.height - 2 * MARGIN);
-  const scale = clampScale(Math.max(minScale, Math.min(1, room / canvas.height)));
-  return {scale, x: MARGIN, y: Math.max(MARGIN, (stage.height - canvas.height * scale) / 2)};
+  const scale = clampScale(Math.min(1, Math.max(minScale, room / canvas.height)));
+  return {scale, x: MARGIN, y: MARGIN};
 }
 
 /** Keeps a mouse wheel notch (a delta of 100 or more) to about 1.25x while small trackpad pinch deltas stay proportional. */

@@ -16,6 +16,9 @@ import type {SettingKey} from '@/lib/sankey/settings';
 import {useSankey} from '@/lib/sankey-context';
 import {cn} from '@/lib/utils';
 
+/** The id of a setting's control, which its label points to. */
+export const settingId = (name: SettingKey) => `setting-${name}`;
+
 /** Enums with at most this many options show them as a segmented control instead of a select. */
 const SEGMENTED_MAX_OPTIONS = 3;
 
@@ -84,12 +87,14 @@ export function NumberField({
 }
 
 function SegmentedControl({
+  id,
   label,
   value,
   options,
   labels,
   onChange,
 }: {
+  id: string;
   label: string;
   value: string;
   options: readonly string[];
@@ -98,6 +103,7 @@ function SegmentedControl({
 }) {
   return (
     <ToggleGroup
+      id={id}
       aria-label={label}
       value={[value]}
       spacing={0}
@@ -122,7 +128,7 @@ export function SettingControl({name}: {name: SettingKey}) {
   const {settings, setSetting} = useSankey();
   const definition = settingDefinition(name);
   const value = settings[name];
-  const id = `setting-${name}`;
+  const id = settingId(name);
 
   switch (definition.type) {
     case 'boolean':
@@ -174,6 +180,7 @@ export function SettingControl({name}: {name: SettingKey}) {
       if (definition.options.length <= SEGMENTED_MAX_OPTIONS) {
         return (
           <SegmentedControl
+            id={id}
             label={definition.label}
             value={String(value)}
             options={definition.options}

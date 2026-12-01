@@ -110,14 +110,14 @@ export function SankeyDiagram() {
         {thumbs.x && (
           <div
             aria-hidden
-            className='bg-foreground/35 pointer-events-none absolute bottom-1 h-1 rounded-full'
+            className='bg-neutral-500/60 pointer-events-none absolute bottom-1 h-1 rounded-full'
             style={{left: thumbs.x.start, width: thumbs.x.length}}
           />
         )}
         {thumbs.y && (
           <div
             aria-hidden
-            className='bg-foreground/35 pointer-events-none absolute right-1 w-1 rounded-full'
+            className='bg-neutral-500/60 pointer-events-none absolute right-1 w-1 rounded-full'
             style={{top: thumbs.y.start, height: thumbs.y.length}}
           />
         )}

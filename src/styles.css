@@ -114,6 +114,8 @@
 
 /* Where the stage is pinned above the panel (the editor page), keep the caret and focused fields out from under it. */
 html:has([data-stage]) {
+  /* A sideways swipe over a diagram that fits is not consumed by the stage; it must not navigate back either. */
+  overscroll-behavior-x: none;
   scroll-padding-top: var(--stage-h);
   @variant split {
     scroll-padding-top: 0;
@@ -126,6 +128,7 @@ html:has([data-stage]) {
     [data-slot='button'],
     [data-slot='input'],
     [data-slot='select-trigger'],
+    [data-slot='alert-dialog-trigger'],
     [data-slot$='-item'],
     [data-slot='dropdown-menu-sub-trigger']
   ):not([data-stage] *) {
@@ -135,7 +138,7 @@ html:has([data-stage]) {
     min-width: 2.75rem;
   }
   [data-slot='switch']::after {
-    inset-block: -0.8rem;
+    inset-block: -0.875rem;
   }
   [data-slot='slider-thumb']::after {
     inset: -1rem;

@@ -34,7 +34,8 @@ export function SankeyExample({
           className={buttonVariants({
             variant: 'outline',
             size: 'xs',
-            className: 'absolute top-2 right-2 cursor-copy hover:no-underline',
+            className:
+              'absolute top-2 right-2 cursor-copy hover:no-underline pointer-coarse:h-11 pointer-coarse:px-3',
           })}
         >
           Copy
