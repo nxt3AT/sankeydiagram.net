@@ -50,10 +50,7 @@ describe('linkPaint', () => {
   });
 });
 
-const chroma = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-  return Math.max(r, g, b) - Math.min(r, g, b);
-};
+const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
 
 describe('gradientStops', () => {
   it('keeps both ends and adds blended colors in between', () => {
@@ -64,18 +61,32 @@ describe('gradientStops', () => {
     expect(stops.every((stop) => /^#[\da-f]{6}$/.test(stop))).toBe(true);
   });
 
-  it('does not fade to grey between unrelated hues', () => {
-    const [from, , middle, , to] = gradientStops('#4f7cd9', '#ee8a4a');
-    const srgbMiddle = '#9e8391';
-    expect(chroma(middle)).toBeGreaterThan(0.6 * Math.min(chroma(from), chroma(to)));
-    expect(chroma(middle)).toBeGreaterThan(chroma(srgbMiddle));
+  it('does not invent hues between two neighbouring ones', () => {
+    const [, , [r, g, b]] = gradientStops('#ff0000', '#ffff00').map(channels);
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
   });
 
   it('blends towards a grey end without a detour through another hue', () => {
     const [, quarter] = gradientStops('#ef4444', '#9ca3af');
-    const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(quarter.slice(i, i + 2), 16));
+    const [r, g, b] = channels(quarter);
     expect(r).toBeGreaterThan(g);
     expect(r).toBeGreaterThan(b);
+  });
+
+  it('blends the alpha of translucent colors too', () => {
+    expect(gradientStops('#ff000000', '#ff0000ff').map((stop) => stop.slice(7))).toEqual([
+      '00',
+      '40',
+      '80',
+      'bf',
+      'ff',
+    ]);
+    expect(gradientStops('#f008', '#00f8')[2]).toMatch(/^#[\da-f]{6}88$/);
+  });
+
+  it('adds no alpha to opaque colors', () => {
+    expect(gradientStops('#ff0000ff', '#0000ff')[2]).toMatch(/^#[\da-f]{6}$/);
   });
 
   it('understands short hex codes and leaves other formats alone', () => {

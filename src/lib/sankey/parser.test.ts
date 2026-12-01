@@ -204,6 +204,13 @@ describe('[?]', () => {
     ]);
   });
 
+  it('names what is missing further down a chain of [?] flows', () => {
+    expect(parseDiagram('a [?] b\nb [?] c').issues).toEqual([
+      {line: 1, message: '[?] is 0: the flows leaving "b" add up to 0'},
+      {line: 2, message: '[?] found no flows leaving "c"'},
+    ]);
+  });
+
   it('terminates on cycles and reports them', () => {
     const {flows, issues} = parseDiagram('a [?] b\nb [?] a');
     expect(flows).toHaveLength(2);

@@ -1,5 +1,5 @@
-import {describe, expect, it} from 'vitest';
-import {parseSubsets, subsetsFor} from '@/lib/sankey/export-font';
+import {afterEach, describe, expect, it, vi} from 'vitest';
+import {embedSubsets, parseSubsets, subsetsFor} from '@/lib/sankey/export-font';
 
 const css = `
 @font-face {
@@ -54,5 +54,24 @@ describe('subsetsFor', () => {
   it('copes with characters beyond the basic plane and with empty text', () => {
     expect(files('💰')).toEqual([]);
     expect(files('')).toEqual([]);
+  });
+});
+
+describe('embedSubsets', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('embeds the subsets that loaded and skips the ones that did not', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        url.includes('cyrillic')
+          ? new Response('<html>not found</html>', {status: 404})
+          : new Response(new Blob(['font'])),
+      ),
+    );
+    const faces = await embedSubsets(subsetsFor('Бюджет 100', subsets));
+    expect(faces.match(/@font-face/g)).toHaveLength(1);
+    expect(faces).toContain('data:');
+    expect(faces).not.toContain('not found');
   });
 });

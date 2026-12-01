@@ -13,7 +13,7 @@ import {
 import {Slider} from '@/components/ui/slider';
 import {Switch} from '@/components/ui/switch';
 import {anonymize} from '@/lib/sankey/anonymize';
-import {palettes, paletteNames} from '@/lib/sankey/palettes';
+import {isPaletteName, palettes, paletteNames} from '@/lib/sankey/palettes';
 import {settingDefinition, settingGroups, settingKeys} from '@/lib/sankey/settings';
 import type {SettingKey} from '@/lib/sankey/settings';
 import {useSankey} from '@/lib/sankey-context';
@@ -25,11 +25,11 @@ const CANVAS_PRESETS = [
   {label: '9:16 story', width: 1080, height: 1920},
 ] as const;
 
-/** "Fit stage" makes the canvas as wide as the stage, within these pixel widths. */
-const FIT_STAGE_WIDTH = {min: 640, max: 1920};
+/** "Fit stage" makes the canvas this much wider than the stage's artboard area, within these pixel widths. */
+const FIT_STAGE = {widthFactor: 1.6, minWidth: 800, maxWidth: 1920};
 
 function PaletteSwatches({name}: {name: string}) {
-  const colors = palettes[name as keyof typeof palettes] ?? [];
+  const colors = isPaletteName(name) ? palettes[name] : [];
   return (
     <span aria-hidden className='flex gap-0.5'>
       {colors.slice(0, 6).map((color) => (
@@ -188,7 +188,7 @@ function SettingRow({name}: {name: SettingKey}) {
 }
 
 function CanvasPresets() {
-  const {settings, stageRef, setSetting} = useSankey();
+  const {settings, stageBoxRef, setSetting} = useSankey();
   const {canvasWidth, canvasHeight} = settings;
 
   function apply(width: number, height: number) {
@@ -197,10 +197,15 @@ function CanvasPresets() {
   }
 
   function fitStage() {
-    const stage = stageRef.current;
-    if (!stage) return;
-    const width = Math.min(FIT_STAGE_WIDTH.max, Math.max(FIT_STAGE_WIDTH.min, stage.clientWidth));
-    apply(width, Math.round((width * stage.clientHeight) / stage.clientWidth));
+    const artboardArea = stageBoxRef.current?.querySelector('[data-artboard-area]');
+    if (!artboardArea?.clientWidth) return;
+    const width = Math.round(
+      Math.min(
+        FIT_STAGE.maxWidth,
+        Math.max(FIT_STAGE.minWidth, artboardArea.clientWidth * FIT_STAGE.widthFactor),
+      ),
+    );
+    apply(width, Math.round((width * artboardArea.clientHeight) / artboardArea.clientWidth));
   }
 
   return (

@@ -39,6 +39,8 @@ describe('coerceSetting', () => {
     expect(coerceSetting('flowOpacity', '45.6')).toBe(46);
     expect(coerceSetting('nodeWidth', '-4')).toBe(0);
     expect(coerceSetting('canvasWidth', '2300')).toBe(2300);
+    expect(coerceSetting('canvasWidth', 5_000_000)).toBe(10_000);
+    expect(coerceSetting('canvasHeight', 100)).toBe(200);
   });
 
   it('rejects things that are no numbers', () => {

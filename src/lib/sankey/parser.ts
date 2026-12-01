@@ -98,11 +98,17 @@ export function parseDiagram(input: string): ParsedDiagram {
     } else if (amount === 'fill' && !targets.has(source)) {
       issues.push({line, message: `[fill] found no flows entering "${source}"`});
     } else if (values[index] === 0) {
-      const reason = amount === 'auto' ? 'needs nothing more' : 'has nothing left';
-      issues.push({
-        line,
-        message: `[${amount === 'auto' ? '?' : 'fill'}] is 0: "${name}" ${reason}`,
-      });
+      const operator = amount === 'auto' ? '?' : 'fill';
+      const leavesNothing = drafts.every(
+        (draft, other) => draft.source !== target || values[other] === 0,
+      );
+      const reason =
+        amount === 'fill'
+          ? `"${name}" has nothing left`
+          : leavesNothing
+            ? `the flows leaving "${name}" add up to 0`
+            : `"${name}" needs nothing more`;
+      issues.push({line, message: `[${operator}] is 0: ${reason}`});
     } else if (sharedTarget.includes(index)) {
       issues.push({
         line,

@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useCallback, useState} from 'react';
 import {SankeySvg} from '@/components/sankey/SankeySvg';
 import {parseDiagram} from '@/lib/sankey/parser';
 import {placeScene, prepareScene} from '@/lib/sankey/render/scene';
@@ -30,6 +30,26 @@ interface StaticSankeyProps {
  */
 export function StaticSankey({input, settings, label, className}: StaticSankeyProps) {
   const [overflow, setOverflow] = useState({start: false, end: false});
+  // The identity must stay stable: a new ref callback runs again on every render, and it sets state.
+  const trackOverflow = useCallback((scroller: HTMLDivElement | null) => {
+    if (!scroller) return;
+    const update = () => {
+      const {scrollLeft, scrollWidth, clientWidth} = scroller;
+      const start = scrollLeft > 1;
+      const end = scrollLeft + clientWidth < scrollWidth - 1;
+      setOverflow((current) =>
+        current.start === start && current.end === end ? current : {start, end},
+      );
+    };
+    update();
+    scroller.addEventListener('scroll', update, {passive: true});
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    return () => {
+      scroller.removeEventListener('scroll', update);
+      observer.disconnect();
+    };
+  }, []);
   const merged = {...defaultSettings, ...settings};
   const article = {
     ...merged,
@@ -42,25 +62,7 @@ export function StaticSankey({input, settings, label, className}: StaticSankeyPr
   const scene = placeScene(prepareScene(parseDiagram(input), article), article);
   return (
     <div className={cn('overflow-hidden', className)}>
-      <div
-        ref={(scroller) => {
-          if (!scroller) return;
-          const update = () => {
-            const {scrollLeft, scrollWidth, clientWidth} = scroller;
-            setOverflow({start: scrollLeft > 1, end: scrollLeft + clientWidth < scrollWidth - 1});
-          };
-          update();
-          scroller.addEventListener('scroll', update, {passive: true});
-          const observer = new ResizeObserver(update);
-          observer.observe(scroller);
-          return () => {
-            scroller.removeEventListener('scroll', update);
-            observer.disconnect();
-          };
-        }}
-        className='overflow-x-auto'
-        style={{maskImage: fadeMask(overflow)}}
-      >
+      <div ref={trackOverflow} className='overflow-x-auto' style={{maskImage: fadeMask(overflow)}}>
         <SankeySvg scene={scene} label={label} className='block h-auto w-full min-w-180' />
       </div>
     </div>

@@ -69,7 +69,7 @@ const SMALL_SCREEN = '(max-width: 39.99rem), (max-height: 30rem)';
 /** Settings a first visit starts with; on small screens the canvas is cut to the size of the stage, so text is readable without zooming. */
 export function deviceDefaults(): SankeySettings {
   return window.matchMedia?.(SMALL_SCREEN).matches
-    ? {...defaultSettings, canvasWidth: 640, canvasHeight: 560}
+    ? {...defaultSettings, canvasWidth: 800, canvasHeight: 520}
     : defaultSettings;
 }
 

@@ -52,7 +52,10 @@ function fontFace({file, range}: Subset): Promise<string> {
   if (!face) {
     face = fontFiles[`/node_modules/@fontsource-variable/geist/files/${file}`]()
       .then((url) => fetch(url))
-      .then((response) => response.blob())
+      .then((response) => {
+        if (!response.ok) throw new Error(`Could not load ${file}: ${response.status}`);
+        return response.blob();
+      })
       .then(toDataUrl)
       .then(
         (data) =>
@@ -64,7 +67,13 @@ function fontFace({file, range}: Subset): Promise<string> {
   return face;
 }
 
-/** `@font-face` rules with Geist embedded for exactly the characters of `text`, so exports look like the preview anywhere. */
-export async function embeddedFontFaces(text: string): Promise<string> {
-  return (await Promise.all(subsetsFor(text, parseSubsets(geistCss)).map(fontFace))).join('');
+/** `@font-face` rules that embed the given subsets; subsets that fail to load are left out, the rest still come along. */
+export async function embedSubsets(subsets: readonly Subset[]): Promise<string> {
+  const faces = await Promise.allSettled(subsets.map(fontFace));
+  return faces.map((face) => (face.status === 'fulfilled' ? face.value : '')).join('');
+}
+
+/** Geist embedded for exactly the characters of `text`, so exports look like the preview anywhere. */
+export function embeddedFontFaces(text: string): Promise<string> {
+  return embedSubsets(subsetsFor(text, parseSubsets(geistCss)));
 }

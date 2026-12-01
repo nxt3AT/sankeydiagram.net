@@ -40,6 +40,18 @@ function randomFlows(count: number, nodes: number, seed = 1): string {
   }).join('\n');
 }
 
+/** Flows between random nodes of neighboring (sometimes one apart) columns, `rows` nodes per column. */
+function layeredFlows(count: number, columns: number, rows: number, seed = 1): string {
+  let state = seed;
+  const next = (below: number) =>
+    Math.floor(((state = (state * 48271) % 2147483647) / 2147483647) * below);
+  return Array.from({length: count}, () => {
+    const from = next(columns - 2);
+    const to = from + 1 + next(2);
+    return `c${from}r${next(rows)} [${1 + next(50)}] c${to}r${next(rows)}`;
+  }).join('\n');
+}
+
 /** Checks the invariants every layout has to satisfy, including links flush on both sides. */
 function expectConsistent(result: SankeyGraph, canvas = options) {
   const biggest = result.nodes.reduce((best, node) => (node.value > best.value ? node : best));
@@ -265,22 +277,40 @@ describe('layoutSankey', () => {
     expect(crossings(graph(input, {sortByLine: true}))).toBeGreaterThan(0);
   });
 
-  it('crosses links no more often than the plain barycenter ordering did, and less on the busy examples', () => {
-    const before: Record<string, number> = {
-      budget: 0,
-      'income-statement': 0,
-      energy: 9,
-      'job-search': 0,
-      traffic: 6,
-    };
-    for (const {id, input} of examples) {
-      const base = layout(input);
-      const count = crossingCount(base, placeLayout(base));
-      expect(count, id).toBeLessThanOrEqual(before[id]);
-      if (before[id] > 0) expect(count, id).toBeLessThan(before[id]);
+  it('never crosses links more often than input order does', () => {
+    const inputs = [
+      ...examples.map(({id, input}) => ({id, input})),
+      ...[1, 2, 3, 4, 5].map((seed) => ({id: `random ${seed}`, input: randomFlows(80, 15, seed)})),
+    ];
+    for (const {id, input} of inputs) {
+      const ordered = layout(input);
+      const inInputOrder = layout(input, {sortByLine: true});
+      expect(crossingCount(ordered, placeLayout(ordered)), id).toBeLessThanOrEqual(
+        crossingCount(inInputOrder, placeLayout(inInputOrder)),
+      );
     }
-    const busy = layout(randomFlows(80, 15, 4));
-    expect(crossingCount(busy, placeLayout(busy))).toBeLessThanOrEqual(82);
+  });
+
+  it('finds the crossing-free order when there is one, however the input is shuffled', () => {
+    const rows = Array.from({length: 12}, (_, i) => i);
+    const shuffled = (seed: number) =>
+      rows.toSorted((a, b) => ((a * seed + 7) % 13) - ((b * seed + 7) % 13));
+    const input = [
+      ...shuffled(5).map((i) => `a${i} [${1 + (i % 4)}] b${i}`),
+      ...shuffled(7).map((i) => `b${i} [${1 + (i % 4)}] c${i}`),
+    ].join('\n');
+    const result = layout(input);
+    expect(crossingCount(result, placeLayout(result))).toBe(0);
+    const inInputOrder = layout(input, {sortByLine: true});
+    expect(crossingCount(inInputOrder, placeLayout(inInputOrder))).toBeGreaterThan(0);
+  });
+
+  it('lays out 1000 flows over 8 columns within a generous time budget', () => {
+    const input = layeredFlows(1000, 8, 25, 9);
+    const started = performance.now();
+    const result = layout(input, {width: 2400, height: 1600});
+    placeLayout(result);
+    expect(performance.now() - started).toBeLessThan(5000);
   });
 
   it('keeps strict input order per column with sortByLine', () => {

@@ -48,8 +48,6 @@ export interface SceneNode {
 }
 
 export interface SceneLink {
-  /** Index of the flow in the input. */
-  index: number;
   /** Indexes into `Scene.nodes`. */
   source: number;
   target: number;
@@ -250,7 +248,6 @@ export function placeScene(
       fill = {gradient};
     }
     return {
-      index: link.index,
       source: link.source,
       target: link.target,
       value: link.value,

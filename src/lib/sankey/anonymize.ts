@@ -4,6 +4,12 @@ import {readLine} from '@/lib/sankey/syntax';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
+/** Unlike `toString()`, this also counts the decimals of values like 1e-7. */
+function decimalsOf(value: number): number {
+  const plain = value.toLocaleString('en-US', {useGrouping: false, maximumFractionDigits: 20});
+  return plain.split('.')[1]?.length ?? 0;
+}
+
 /**
  * Replaces every node name by a random string of the same length and scales all values by one
  * random factor, so the diagram keeps its proportions. Comments and unreadable lines are dropped.
@@ -33,8 +39,7 @@ export function anonymize(input: string, random: () => number = Math.random): st
 
   function scale(amount: Amount): string {
     if (amount.type !== 'number') return amount.type === 'auto' ? '?' : 'fill';
-    const decimals = amount.value.toString().split('.')[1]?.length ?? 0;
-    return (amount.value * factor).toFixed(decimals);
+    return (amount.value * factor).toFixed(decimalsOf(amount.value));
   }
 
   const lines: string[] = [];

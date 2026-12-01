@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import type {CSSProperties} from 'react';
 import {Maximize2, Minus, Plus, RotateCcw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
@@ -47,7 +47,9 @@ export function SankeyDiagram() {
   const [dragged, setDragged] = useState<DraggedNode | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
 
-  const prepared = prepareScene(diagram, useLayoutSettings(settings));
+  const layoutSettings = useLayoutSettings(settings);
+  // Drag frames re-render this component; they must not redo the expensive layout.
+  const prepared = useMemo(() => prepareScene(diagram, layoutSettings), [diagram, layoutSettings]);
   const positions = dragged
     ? {...nodePositions, [dragged.name]: {x: dragged.x, y: dragged.y}}
     : nodePositions;
@@ -55,7 +57,7 @@ export function SankeyDiagram() {
 
   const {stageRef, handlers, view, size, gesturing, isFitted, fit, zoomBy} = useStage({
     scene,
-    columnX: prepared.layout.nodes.map((node) => node.x),
+    homeX: prepared.layout.nodes.map((node) => node.x),
     onDragNode: setDragged,
     onMoveNode: setNodePosition,
     onReleaseNode: releaseNodePosition,
@@ -73,6 +75,7 @@ export function SankeyDiagram() {
       <div
         ref={stageRef}
         {...handlers}
+        data-artboard-area
         data-gesture={gesturing || undefined}
         className={cn(
           'relative min-h-0 flex-1 touch-none overflow-hidden select-none',

@@ -128,7 +128,7 @@ export const settingDefinitions = {
     id: 'flow-color-based-on-first-word',
     group: 'flows',
     label: 'Color by first word',
-    help: 'Flows from sources starting with the same word share a color.',
+    help: 'Nodes starting with the same word share a color.',
     type: 'boolean',
     default: false,
   },
@@ -202,7 +202,8 @@ export const settingDefinitions = {
     help: 'Diagram width in pixels.',
     type: 'number',
     default: 1920,
-    min: 100,
+    min: 200,
+    max: 10_000,
   },
   canvasHeight: {
     id: 'canvas-height',
@@ -211,7 +212,8 @@ export const settingDefinitions = {
     help: 'Diagram height in pixels.',
     type: 'number',
     default: 1080,
-    min: 100,
+    min: 200,
+    max: 10_000,
   },
   fontSize: {
     id: 'font-size',

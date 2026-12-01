@@ -1,17 +1,15 @@
-import {useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import {draggedPosition} from '@/lib/sankey/render/drag';
 import type {Target} from '@/lib/sankey/render/focus';
 import type {Scene, SceneNode} from '@/lib/sankey/render/scene';
-import {clampView, fitView, zoomAt} from '@/lib/sankey/render/viewport';
+import {clampView, fitView, wheelZoomFactor, zoomAt} from '@/lib/sankey/render/viewport';
 import type {Size, View} from '@/lib/sankey/render/viewport';
 
 const TAP_DISTANCE = 5;
 const DOUBLE_TAP_MS = 350;
 const BUTTON_ZOOM = 1.25;
 const WHEEL_LINE_PIXELS = 16;
-/** Trackpad pinches arrive as small ctrl+wheel deltas, so this is a lot more sensitive than it looks. */
-const PINCH_ZOOM_SPEED = 0.01;
 
 interface Point {
   x: number;
@@ -30,7 +28,7 @@ type Gesture =
 interface StageOptions {
   scene: Scene;
   /** The automatic x of every node, which dragged nodes snap back to. */
-  columnX: readonly number[];
+  homeX: readonly number[];
   /** The node being dragged, live, or null once it was dropped or the drag was aborted. */
   onDragNode: (drag: DraggedNode | null) => void;
   onMoveNode: (name: string, x: number, y: number) => void;
@@ -58,7 +56,7 @@ const stagePoint = (event: ReactPointerEvent<HTMLDivElement>): Point => {
  */
 export function useStage({
   scene,
-  columnX,
+  homeX,
   onDragNode,
   onMoveNode,
   onReleaseNode,
@@ -72,9 +70,9 @@ export function useStage({
   const view = custom ?? fitView(size, canvas);
   const place = (next: View) => setCustom(clampView(next, size, canvas));
 
-  const latest = useRef({size, canvas});
+  const latest = useRef({size, canvas, onFocus});
   useEffect(() => {
-    latest.current = {size, canvas};
+    latest.current = {size, canvas, onFocus};
   });
 
   const dragged = useRef<DraggedNode | null>(null);
@@ -97,11 +95,16 @@ export function useStage({
     frame.current = requestAnimationFrame(flush);
   }
 
-  const stageRef = (stage: HTMLDivElement | null) => {
+  // The identity must stay stable: a new ref callback runs again on every render, and it sets state.
+  const stageRef = useCallback((stage: HTMLDivElement | null) => {
     if (!stage) return;
-    setSize({width: stage.clientWidth, height: stage.clientHeight});
+    const resize = (width: number, height: number) =>
+      setSize((current) =>
+        current.width === width && current.height === height ? current : {width, height},
+      );
+    resize(stage.clientWidth, stage.clientHeight);
     const observer = new ResizeObserver(([entry]) => {
-      setSize({width: entry.contentRect.width, height: entry.contentRect.height});
+      resize(entry.contentRect.width, entry.contentRect.height);
     });
     observer.observe(stage);
 
@@ -111,11 +114,12 @@ export function useStage({
       const zooming = event.ctrlKey || event.metaKey;
       const rect = stage.getBoundingClientRect();
       const anchor = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+      latest.current.onFocus(null, anchor);
       setCustom((current) => {
         const {size: stageSize, canvas: artboard} = latest.current;
         const base = current ?? fitView(stageSize, artboard);
         const next = zooming
-          ? zoomAt(base, anchor, Math.exp(-event.deltaY * lines * PINCH_ZOOM_SPEED))
+          ? zoomAt(base, anchor, wheelZoomFactor(event.deltaY * lines))
           : {...base, x: base.x - event.deltaX * lines, y: base.y - event.deltaY * lines};
         return clampView(next, stageSize, artboard);
       });
@@ -126,7 +130,7 @@ export function useStage({
       stage.removeEventListener('wheel', onWheel);
       cancelAnimationFrame(frame.current);
     };
-  };
+  }, []);
 
   function startPinch() {
     const [a, b] = [...pointers.current.values()];
@@ -204,7 +208,7 @@ export function useStage({
       origin,
       {x: dx / active.view.scale, y: dy / active.view.scale},
       canvas,
-      columnX[active.index],
+      homeX[active.index],
     );
     dragged.current = {name: origin.name, ...position};
     schedule(() => onDragNode(dragged.current));

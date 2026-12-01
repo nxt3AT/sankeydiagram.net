@@ -13,6 +13,11 @@ export interface Edge {
   last: boolean;
 }
 
+const edgeOf = (column: number, lastColumn: number): Edge => ({
+  first: column === 0,
+  last: column === lastColumn,
+});
+
 interface Overhang {
   left: number;
   right: number;
@@ -51,7 +56,7 @@ export function labelRoom(
 ): number {
   const {placement, canvasWidth, margin, nodeWidth, gap, minRoom, columnX} = layout;
   const last = columnX.length - 1;
-  const edge = {first: node.column === 0, last: node.column === last};
+  const edge = edgeOf(node.column, last);
   const between = (column: number) => columnX[column + 1] - columnX[column] - nodeWidth - 2 * gap;
   let room: number;
   if (placement === 'above') {
@@ -70,6 +75,7 @@ export function labelRoom(
 }
 
 export interface LabelTarget {
+  column: number;
   x: number;
   y: number;
   height: number;
@@ -176,10 +182,9 @@ function groups(neighbors: readonly number[][]): number[][] {
 export function placeLabels(nodes: readonly LabelTarget[], layout: LabelLayout): LabelSpot[] {
   const {lineHeight, placement, bounds} = layout;
   const heights = nodes.map((node) => node.lines * lineHeight);
-  const xs = nodes.map((node) => node.x);
-  const [first, last] = [Math.min(...xs), Math.max(...xs)];
+  const lastColumn = Math.max(...nodes.map((node) => node.column));
   const spots = nodes.map((node, i): LabelSpot => {
-    const {x, anchor} = anchorFor(node, {first: node.x <= first, last: node.x >= last}, layout);
+    const {x, anchor} = anchorFor(node, edgeOf(node.column, lastColumn), layout);
     const y = placement === 'above' ? node.y - heights[i] / 2 - 2 : node.y + node.height / 2;
     return {x, y, anchor};
   });

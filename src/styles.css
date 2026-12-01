@@ -112,10 +112,11 @@
   }
 }
 
-/* Where the stage is pinned above the panel, keep the caret and focused fields out from under it. */
-@media not ((min-width: 64rem) or ((orientation: landscape) and (min-width: 40rem))) {
-  html {
-    scroll-padding-top: var(--stage-h);
+/* Where the stage is pinned above the panel (the editor page), keep the caret and focused fields out from under it. */
+html:has([data-stage]) {
+  scroll-padding-top: var(--stage-h);
+  @variant split {
+    scroll-padding-top: 0;
   }
 }
 
@@ -135,6 +136,9 @@
   }
   [data-slot='switch']::after {
     inset-block: -0.8rem;
+  }
+  [data-slot='slider-thumb']::after {
+    inset: -1rem;
   }
 }
 

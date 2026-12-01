@@ -4,7 +4,11 @@ const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const FILENAME = 'sankey-diagram';
 /** Browsers give no signal that a download has started, so the object URL is kept around for a while. */
 const REVOKE_DELAY_MS = 30_000;
-/** Browsers decode the fonts embedded in an SVG image after it has loaded, so drawing it right away would leave out its text. */
+/**
+ * Pause before drawing an SVG image with embedded fonts. Chromium has applied them once `decode()` resolves
+ * (verified: drawing right away is pixel-identical to drawing a second later), but no event tells that
+ * for Firefox or Safari, so the pause stays as a guard there.
+ */
 const FONT_SETTLE_MS = 500;
 
 function downloadBlob(blob: Blob, filename: string): void {

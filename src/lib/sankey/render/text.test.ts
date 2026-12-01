@@ -37,4 +37,23 @@ describe('textWidth', () => {
       );
     }
   });
+
+  it('measures Cyrillic about as wide as Latin text, not narrower', () => {
+    for (const weight of [400, 600]) {
+      for (const [cyrillic, latin] of [
+        ['Бюджет', 'Budget'],
+        ['Зарплата', 'Salaries'],
+        ['Расходы', 'Expense'],
+        ['Прибыль', 'Earning'],
+      ]) {
+        expect(textWidth(cyrillic, 20, weight), cyrillic).toBeGreaterThan(
+          0.9 * textWidth(latin, 20, weight),
+        );
+      }
+    }
+  });
+
+  it('errs on the wide side for characters it has no measurements for', () => {
+    expect(textWidth('αβγδ', 100)).toBeGreaterThan(textWidth('abcd', 100));
+  });
 });

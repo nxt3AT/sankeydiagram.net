@@ -118,6 +118,8 @@ export type PaletteName = keyof typeof palettes;
 
 export const paletteNames = Object.keys(palettes) as PaletteName[];
 
+export const isPaletteName = (name: string): name is PaletteName => Object.hasOwn(palettes, name);
+
 /** The color at `index` of a palette, starting over after its last color. */
 export function paletteColor(palette: PaletteName, index: number): string {
   const colors = palettes[palette];

@@ -24,12 +24,21 @@ function referencedLinks() {
   for (const file of globSync('src/{components,routes}/**/*.tsx')) {
     const source = readFileSync(file, 'utf8');
     for (const [, slug] of source.matchAll(splatLink)) links.push({from: file, href: '/' + slug});
+    for (const [, , html] of source.matchAll(internalLink)) {
+      if (html) links.push({from: file, href: html});
+    }
   }
   return links;
 }
 
+const homeSource = readFileSync('src/components/HomeContent.tsx', 'utf8');
+
 const anchorsOf = (path: string) =>
-  [...(mdxSources.get(path) ?? '').matchAll(/\bid=["']([^"']+)["']/g)].map(([, id]) => id);
+  [
+    ...(path === '/' ? homeSource : (mdxSources.get(path) ?? '')).matchAll(
+      /\bid=["']([^"']+)["']/g,
+    ),
+  ].map(([, id]) => id);
 
 describe('internal links', () => {
   const links = referencedLinks();

@@ -7,7 +7,8 @@ const advances = (widths: readonly number[]) =>
 const regular = advances(REGULAR);
 const semibold = advances(SEMIBOLD);
 
-const AVERAGE_EM = 0.58;
+/** For characters without measured widths (other scripts): wider than any measured average, since clipped text is worse than loose text. */
+const UNMEASURED_EM = 0.72;
 const WIDE_EM = 1.02;
 const WIDE_FROM = 0x2e80;
 
@@ -16,7 +17,7 @@ export function textWidth(text: string, fontSize: number, weight = 400): number 
   const table = weight >= SEMIBOLD_FROM ? semibold : regular;
   let em = 0;
   for (const char of text) {
-    em += table.get(char) ?? ((char.codePointAt(0) ?? 0) >= WIDE_FROM ? WIDE_EM : AVERAGE_EM);
+    em += table.get(char) ?? ((char.codePointAt(0) ?? 0) >= WIDE_FROM ? WIDE_EM : UNMEASURED_EM);
   }
   return em * fontSize;
 }

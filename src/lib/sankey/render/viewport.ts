@@ -32,6 +32,16 @@ export function fitView(stage: Size, canvas: Size): View {
   };
 }
 
+/** Keeps a mouse wheel notch (a delta of 100 or more) to about 1.25x while small trackpad pinch deltas stay proportional. */
+const MAX_WHEEL_DELTA = 22;
+const WHEEL_ZOOM_SPEED = 0.01;
+
+/** The zoom factor of a ctrl+wheel event with the given vertical delta in pixels; scrolling up zooms in. */
+export function wheelZoomFactor(deltaY: number): number {
+  const delta = Math.max(-MAX_WHEEL_DELTA, Math.min(MAX_WHEEL_DELTA, deltaY));
+  return Math.exp(-delta * WHEEL_ZOOM_SPEED);
+}
+
 /** Zooms by `factor` while the canvas point under `anchor` (stage pixels) stays where it is. */
 export function zoomAt(view: View, anchor: {x: number; y: number}, factor: number): View {
   const scale = clampScale(view.scale * factor);

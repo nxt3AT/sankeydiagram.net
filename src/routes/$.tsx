@@ -1,7 +1,7 @@
 import {createFileRoute, notFound} from '@tanstack/react-router';
 import {ContentPageView} from '@/components/content/ContentPageView';
 import {alternatesOf, resolvePage} from '@/content/pages';
-import {notFoundHead, pageHead, pageTitle} from '@/seo';
+import {pageHead, pageTitle} from '@/seo';
 
 export const Route = createFileRoute('/$')({
   loader: ({params}) => {
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/$')({
           alternates: alternatesOf(page),
           jsonLd: !page.generated && !page.noindex ? 'Article' : undefined,
         })
-      : notFoundHead(),
+      : {},
   component: RouteComponent,
 });
 

@@ -32,14 +32,14 @@ const TABS = [
 ];
 
 function EditorContent() {
-  const {diagram, stageRef} = useSankey();
+  const {diagram, stageBoxRef} = useSankey();
   const [tab, setTab] = useState('input');
   const [panelOpen, setPanelOpen] = useState(true);
 
   return (
     <EditorLayout
       panelOpen={panelOpen}
-      stageRef={stageRef}
+      stageBoxRef={stageBoxRef}
       panel={
         <PanelTabs value={tab} onValueChange={setTab}>
           <div className='flex items-stretch border-b'>

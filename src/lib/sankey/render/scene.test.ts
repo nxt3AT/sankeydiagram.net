@@ -195,15 +195,15 @@ describe('scene details', () => {
   it('leaves out flows without a value and their nodes', () => {
     const result = scene({}, 'a [10] b\nb [0] c\nb [4] d');
     expect(result.nodes.map((node) => node.name).toSorted()).toEqual(['a', 'b', 'd']);
-    expect(result.links.map((link) => link.index)).toEqual([0, 2]);
+    expect(result.links.map((link) => link.value)).toEqual([10, 4]);
     expect(scene({}, 'a [0] b').nodes).toEqual([]);
   });
 
   it('refers to the nodes of a link by index', () => {
-    const result = scene({}, 'a [1] b\nc [1] a');
+    const result = scene({}, 'a [1] b\nc [2] a');
     for (const link of result.links) {
-      expect(result.nodes[link.source].name).toBe(link.index === 0 ? 'a' : 'c');
-      expect(result.nodes[link.target].name).toBe(link.index === 0 ? 'b' : 'a');
+      expect(result.nodes[link.source].name).toBe(link.value === 1 ? 'a' : 'c');
+      expect(result.nodes[link.target].name).toBe(link.value === 1 ? 'b' : 'a');
     }
   });
 

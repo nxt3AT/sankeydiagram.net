@@ -68,6 +68,11 @@ describe('anonymize', () => {
     expect(amounts.map((amount) => amount.split('.')[1]?.length ?? 0)).toEqual([0, 2, 1]);
   });
 
+  it('counts the decimals of values that toString() writes with an exponent', () => {
+    const result = anonymize('a [(1/10000000)] b', seeded(2));
+    expect(/\[(.+?)\]/.exec(result)![1].split('.')[1]).toHaveLength(7);
+  });
+
   it('stays unique even when there are more nodes than one-letter names', () => {
     const many = Array.from(
       {length: 200},

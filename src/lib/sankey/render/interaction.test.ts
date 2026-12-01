@@ -1,6 +1,13 @@
 import {describe, expect, it} from 'vitest';
 import {SNAP_DISTANCE, draggedPosition} from '@/lib/sankey/render/drag';
-import {MAX_SCALE, MIN_SCALE, clampView, fitView, zoomAt} from '@/lib/sankey/render/viewport';
+import {
+  MAX_SCALE,
+  MIN_SCALE,
+  clampView,
+  fitView,
+  wheelZoomFactor,
+  zoomAt,
+} from '@/lib/sankey/render/viewport';
 
 describe('fitView', () => {
   it('centres the canvas and shrinks it to fit', () => {
@@ -33,6 +40,25 @@ describe('zoomAt', () => {
   it('limits the zoom', () => {
     expect(zoomAt({x: 0, y: 0, scale: 1}, {x: 0, y: 0}, 1000).scale).toBe(MAX_SCALE);
     expect(zoomAt({x: 0, y: 0, scale: 1}, {x: 0, y: 0}, 0.0001).scale).toBe(MIN_SCALE);
+  });
+});
+
+describe('wheelZoomFactor', () => {
+  it('zooms in when scrolling up and out when scrolling down', () => {
+    expect(wheelZoomFactor(-5)).toBeGreaterThan(1);
+    expect(wheelZoomFactor(5)).toBeLessThan(1);
+    expect(wheelZoomFactor(0)).toBe(1);
+  });
+
+  it('keeps a mouse wheel notch to a gentle step, however large its delta', () => {
+    for (const delta of [100, 120, 480]) {
+      expect(wheelZoomFactor(-delta)).toBeGreaterThan(1.2);
+      expect(wheelZoomFactor(-delta)).toBeLessThan(1.3);
+    }
+  });
+
+  it('follows small trackpad pinch deltas proportionally', () => {
+    expect(Math.log(wheelZoomFactor(-4))).toBeCloseTo(2 * Math.log(wheelZoomFactor(-2)));
   });
 });
 

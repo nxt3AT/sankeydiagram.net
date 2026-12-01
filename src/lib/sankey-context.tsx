@@ -42,8 +42,8 @@ interface SankeyEditor extends EditorState {
   /** Parsed from the input with low priority, so typing stays responsive on big inputs. */
   diagram: ParsedDiagram;
   svgRef: RefObject<SVGSVGElement | null>;
-  /** The element that holds the diagram stage, to size the canvas after it. */
-  stageRef: RefObject<HTMLDivElement | null>;
+  /** The box around the diagram stage, to size the canvas after it. */
+  stageBoxRef: RefObject<HTMLDivElement | null>;
 }
 
 const SankeyContext = createContext<SankeyEditor | null>(null);
@@ -60,10 +60,11 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   const [state, setState] = useState(session.state);
   const [backup, setBackup] = useState(session.backup);
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const stageBoxRef = useRef<HTMLDivElement | null>(null);
   const unsaved = useRef(session.fromShareLink);
 
   const deferredInput = useDeferredValue(state.input);
+  // The diagram's identity keys the layout cache, so it must only change with the input.
   const diagram = useMemo(() => parseDiagram(deferredInput), [deferredInput]);
 
   useEffect(() => {
@@ -73,9 +74,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
     }
   }, [session]);
 
-  useEffect(() => {
-    if (backup !== session.backup) saveBackup(backup);
-  }, [backup, session]);
+  useEffect(() => saveBackup(backup), [backup]);
 
   useEffect(() => {
     if (state !== session.state) unsaved.current = true;
@@ -102,7 +101,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
     ...state,
     diagram,
     svgRef,
-    stageRef,
+    stageBoxRef,
     backup,
     defaults,
     setInput: (input) => {

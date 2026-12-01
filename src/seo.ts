@@ -10,8 +10,6 @@ interface PageHeadOptions {
   path: string;
   lang?: string;
   noindex?: boolean;
-  /** Let crawlers follow links on a `noindex` page. */
-  followLinks?: boolean;
   image?: string;
   published?: string;
   updated?: string;
@@ -70,7 +68,6 @@ export function pageHead(options: PageHeadOptions) {
     path,
     lang = 'en',
     noindex,
-    followLinks = false,
     image,
     published,
     updated,
@@ -83,9 +80,7 @@ export function pageHead(options: PageHeadOptions) {
     meta: [
       {title},
       {name: 'description', content: description},
-      ...(noindex
-        ? [{name: 'robots', content: followLinks ? 'noindex, follow' : 'noindex, nofollow'}]
-        : []),
+      ...(noindex ? [{name: 'robots', content: 'noindex, nofollow'}] : []),
       {property: 'og:title', content: title},
       {property: 'og:description', content: description},
       {property: 'og:type', content: isArticle ? 'article' : 'website'},
@@ -130,13 +125,3 @@ export function pageHead(options: PageHeadOptions) {
       : [],
   };
 }
-
-/** Head of the 404 page and of any URL that matches no page. */
-export const notFoundHead = () =>
-  pageHead({
-    title: pageTitle('404 Not Found'),
-    description: 'The page you are looking for does not exist.',
-    path: '/404',
-    noindex: true,
-    followLinks: true,
-  });

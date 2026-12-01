@@ -10,9 +10,10 @@ import type {ContentPage} from '@/content/pages';
 
 const bodiesByPath = new Map(allBodies.map(({path, mdx}) => [path, mdx]));
 
-/** Site-internal links navigate client-side; everything else stays a plain anchor. */
+/** Site-internal links navigate client-side; everything else, including links with a query, stays a plain anchor. */
 function MdxLink({href = '', ...props}: ComponentProps<'a'>) {
-  if (!href.startsWith('/')) return <a href={href} {...props} />;
+  const isInternal = href.startsWith('/') && !href.startsWith('//') && !href.includes('?');
+  if (!isInternal) return <a href={href} {...props} />;
   const [path, hash] = href.split('#');
   return path === '/' ? (
     <Link to='/' hash={hash} {...props} />

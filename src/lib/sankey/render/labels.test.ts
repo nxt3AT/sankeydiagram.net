@@ -15,6 +15,7 @@ const layout: LabelLayout = {
 const free = {left: 0, right: 0};
 
 const node = (column: number, y: number, height = 20, lines = 1): LabelTarget => ({
+  column,
   x: 100 + column * 350,
   y,
   height,

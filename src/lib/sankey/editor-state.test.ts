@@ -104,8 +104,8 @@ describe('loadSession', () => {
     });
 
     it('starts a first visit with a canvas that fits the stage', () => {
-      expect(loadSession().state.settings).toMatchObject({canvasWidth: 640, canvasHeight: 560});
-      expect(deviceDefaults()).toMatchObject({canvasWidth: 640, canvasHeight: 560});
+      expect(loadSession().state.settings).toMatchObject({canvasWidth: 800, canvasHeight: 520});
+      expect(deviceDefaults()).toMatchObject({canvasWidth: 800, canvasHeight: 520});
     });
 
     it('keeps the canvas a returning visitor chose, even the desktop default', () => {

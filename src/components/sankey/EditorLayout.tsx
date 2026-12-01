@@ -5,7 +5,7 @@ interface EditorLayoutProps {
   panel: ReactNode;
   stage: ReactNode;
   panelOpen?: boolean;
-  stageRef?: Ref<HTMLDivElement>;
+  stageBoxRef?: Ref<HTMLDivElement>;
 }
 
 /**
@@ -13,7 +13,7 @@ interface EditorLayoutProps {
  * beside the stage. On phones the page scrolls instead: the stage stays pinned to the top while the
  * panel runs on below it, followed by the rest of the page.
  */
-export function EditorLayout({panel, stage, panelOpen = true, stageRef}: EditorLayoutProps) {
+export function EditorLayout({panel, stage, panelOpen = true, stageBoxRef}: EditorLayoutProps) {
   return (
     <div className='flex flex-col split:h-[calc(100dvh-3rem)] split:min-h-[11rem] split:flex-row'>
       <aside
@@ -26,7 +26,7 @@ export function EditorLayout({panel, stage, panelOpen = true, stageRef}: EditorL
         {panel}
       </aside>
       <div
-        ref={stageRef}
+        ref={stageBoxRef}
         data-stage
         className='bg-stage sticky top-0 z-10 order-first h-(--stage-h) shrink-0 p-2 split:static split:z-auto split:order-none split:h-auto split:min-w-0 split:flex-1 split:p-3'
       >
