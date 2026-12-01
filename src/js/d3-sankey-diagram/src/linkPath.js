@@ -1,4 +1,6 @@
-import { interpolate } from 'd3-interpolate'
+export function loopReach (thickness) {
+  return Math.max(16, thickness + 5)
+}
 
 // function defaultSegments (d) {
 //   return d.segments
@@ -21,6 +23,9 @@ export default function sankeyLink() {
   }
 
   function link(d) {
+    if (d.points[0]?.loopBase !== undefined) {
+      return selfLink(d)
+    }
     if (d.points.length === 1) {
       return toOrFromElsewherePath(d)
     }
@@ -37,6 +42,7 @@ export default function sankeyLink() {
         r1: d.points[i + 1].ri,
         d0: d.points[i].d,
         d1: d.points[i + 1].d,
+        turnLimit: d.points[i].turnLimit,
         dy: d.dy
       }
       path += segmentPath(seg)
@@ -46,8 +52,8 @@ export default function sankeyLink() {
 
   function segmentPath (d) {
     var dir = (d.d0 || 'r') + (d.d1 || 'r');
-    if (d.source && d.source === d.target) {
-      return selfLink(d);
+    if (d.turnLimit !== undefined && (dir === 'rl' || dir === 'lr')) {
+      return returnBend(d, dir === 'rl' ? 1 : -1);
     }
     if (dir === 'rl') {
       return fbLink(d);
@@ -147,24 +153,43 @@ export default function sankeyLink() {
     return path;
   }
 
-  function selfLink(d) {
-    var h = Math.max(minWidth(d), d.dy) / 2,
-        r = h*1.5,
-        theta = 2 * Math.PI,
-        x0 = d.x0,
-        y0 = d.y0;
+  function returnBend (d, side) {
+    const thickness = Math.max(minWidth(d), d.dy)
+    const reach = loopReach(thickness)
+    const edgeX = side > 0 ? Math.max(d.x0, d.x1) : Math.min(d.x0, d.x1)
+    const width = Math.min(reach, Math.max(0, side * (d.turnLimit - edgeX)))
+    const outerX = edgeX + side * width
+    const innerX = edgeX + side * width * (1 - thickness / reach)
+    const h = (d.y1 >= d.y0 ? 1 : -1) * thickness / 2
 
-    function arc(dir) {
-      var f = (dir > 0) ? 1 : 0,
-          rr = (dir > 0) ? (r + h) : (r - h);
-      return "A" + rr + " " + rr + " " + Math.abs(theta) + " 1 " + f + " ";
-    }
+    // A Bézier stays within its control points, including on narrow canvases.
+    return `M${d.x0},${d.y0 - h} C${outerX},${d.y0 - h} ${outerX},${d.y1 + h} ${d.x1},${d.y1 + h}` +
+      ` L${d.x1},${d.y1 - h} C${innerX},${d.y1 - h} ${innerX},${d.y0 + h} ${d.x0},${d.y0 + h} Z`
+  }
 
-    return ("M"     + [x0+0.1, y0-h] + " " +
-            arc(+1) + [x0-0.1, y0-h] + " " +
-            "L"     + [x0-0.1, y0+h] + " " +
-            arc(-1) + [x0+0.1, y0+h] + " " +
-            "Z");
+  function selfLink (d) {
+    const [start, end] = d.points
+    const h = Math.max(minWidth(d), d.dy) / 2
+    const reach = loopReach(2 * h)
+    const side = Math.sign(start.x - end.x) || (start.d === 'l' ? -1 : 1)
+    const nearLimit = side > 0 ? start.loopRight ?? Infinity : start.loopLeft ?? -Infinity
+    const farLimit = side > 0 ? start.loopLeft ?? -Infinity : start.loopRight ?? Infinity
+    const near = Math.max(0, Math.min(reach, side * (nearLimit - start.x)))
+    const far = Math.max(0, Math.min(reach, side * (end.x - farLimit)))
+    const midX = (start.x + end.x) / 2
+    const base = Math.max(start.loopBase, start.y + h, end.y + h)
+    const bottom = Math.max(base, Math.min((start.loopBottom ?? Infinity) - 5, base + reach))
+    const innerY = (base + bottom) / 2
+    const outerStart = start.x + side * near
+    const outerEnd = end.x - side * far
+    const innerStart = (start.x + outerStart) / 2
+    const innerEnd = (end.x + outerEnd) / 2
+
+    // Leave from the outgoing port and wrap below the node to its incoming port.
+    return `M${start.x},${start.y - h} C${outerStart},${start.y - h} ${outerStart},${bottom} ${midX},${bottom}` +
+      ` C${outerEnd},${bottom} ${outerEnd},${end.y - h} ${end.x},${end.y - h}` +
+      ` L${end.x},${end.y + h} C${innerEnd},${end.y + h} ${innerEnd},${innerY} ${midX},${innerY}` +
+      ` C${innerStart},${innerY} ${innerStart},${start.y + h} ${start.x},${start.y + h} Z`
   }
 
   function fbLink(d) {
