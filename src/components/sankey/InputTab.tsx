@@ -23,7 +23,6 @@ export function InputTab() {
   // Wait for a pause in typing, so half-written lines are not flagged while they are written.
   const issues = useDebounced(diagram.issues, ISSUE_DELAY_MS);
   const listedIssues = issues.slice(0, MAX_LISTED_ISSUES);
-  const issueLines = listedIssues.map((issue) => issue.line);
   const flowCount = diagram.flows.length;
 
   function importFile(file: File | undefined) {
@@ -91,7 +90,7 @@ export function InputTab() {
           setInput(next);
           setImportError(undefined);
         }}
-        markedLines={issueLines}
+        issues={listedIssues}
         onFile={importFile}
         placeholder={'Salary [3000] Budget\nBudget [1200] Rent\nBudget [fill] Savings'}
       />

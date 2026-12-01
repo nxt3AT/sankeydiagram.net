@@ -1,19 +1,54 @@
 import {useState} from 'react';
 import type {DragEvent, Ref} from 'react';
-import {FileUp} from 'lucide-react';
+import {CircleAlert, FileUp} from 'lucide-react';
+import {Popover, PopoverContent, PopoverTrigger} from '@/components/ui/popover';
+import type {Issue} from '@/lib/sankey/parser';
 import {cn} from '@/lib/utils';
 
 interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
-  /** 1-based lines to highlight. */
-  markedLines?: readonly number[];
+  /** Their lines are highlighted and marked in the gutter, where the messages can be read. */
+  issues?: readonly Issue[];
   onFile?: (file: File) => void;
   ref?: Ref<HTMLTextAreaElement>;
   placeholder?: string;
 }
 
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
+
+/** Where a 1-based line starts below the top of the editor: its padding plus the lines above. */
+const lineTop = (line: number) => `calc(0.5rem + ${line - 1} * 1.5rem)`;
+
+/**
+ * Takes the place of a line's number in the gutter: an alert icon and the number, showing what is wrong
+ * on hover or click. It is left out of the tab order, the issue list offers the same by keyboard.
+ */
+function IssueMarker({line, messages}: {line: number; messages: readonly string[]}) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        aria-label={`Line ${line}: ${messages.join('; ')}`}
+        tabIndex={-1}
+        openOnHover
+        delay={150}
+        className='text-destructive hover:bg-destructive/15 focus-visible:ring-ring/50 absolute inset-x-0 flex h-6 items-center justify-between pr-2 pl-1 font-semibold outline-none focus-visible:ring-3'
+        style={{top: lineTop(line)}}
+      >
+        <CircleAlert aria-hidden className='size-3' />
+        {line}
+      </PopoverTrigger>
+      <PopoverContent align='start' className='w-64 gap-1.5'>
+        {messages.map((message, index) => (
+          <p key={index} className='flex gap-1.5'>
+            <CircleAlert aria-hidden className='text-destructive mt-0.5 size-3.5 shrink-0' />
+            {message}
+          </p>
+        ))}
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 function countLines(text: string) {
   let count = 1;
@@ -25,7 +60,7 @@ function countLines(text: string) {
 export function CodeEditor({
   value,
   onChange,
-  markedLines,
+  issues = [],
   onFile,
   ref,
   placeholder,
@@ -33,6 +68,12 @@ export function CodeEditor({
   const [dropping, setDropping] = useState(false);
   const lineCount = countLines(value);
   const rows = value === '' && placeholder ? countLines(placeholder) : lineCount;
+  const messagesByLine = new Map<number, string[]>();
+  for (const {line, message} of issues) {
+    // Issues arrive debounced, so one may still point below the text after lines were deleted.
+    if (line > lineCount) continue;
+    messagesByLine.set(line, [...(messagesByLine.get(line) ?? []), message]);
+  }
 
   function handleDrop(event: DragEvent) {
     event.preventDefault();
@@ -57,19 +98,24 @@ export function CodeEditor({
       onDrop={handleDrop}
     >
       <div className='relative grid grid-cols-[auto_1fr]'>
-        {[...new Set(markedLines)].map((line) => (
+        {[...messagesByLine.keys()].map((line) => (
           <div
             key={line}
             aria-hidden
             className='border-destructive bg-destructive/10 pointer-events-none absolute inset-x-0 h-6 border-l-2'
-            style={{top: `calc(0.5rem + ${line - 1} * 1.5rem)`}}
+            style={{top: lineTop(line)}}
           />
         ))}
-        <div
-          aria-hidden
-          className='bg-muted/50 text-muted-foreground sticky left-0 z-10 py-2 pr-2 pl-3 text-right font-mono text-xs leading-6 whitespace-pre select-none'
-        >
-          {Array.from({length: lineCount}, (_, index) => index + 1).join('\n')}
+        <div className='bg-muted/50 text-muted-foreground sticky left-0 z-10 py-2 pr-2 pl-5 text-right font-mono text-xs leading-6 select-none'>
+          {/* Lines with an issue leave their number to the marker, but keep its width. */}
+          <span aria-hidden className='whitespace-pre'>
+            {Array.from({length: lineCount}, (_, index) =>
+              messagesByLine.has(index + 1) ? ' '.repeat(String(index + 1).length) : index + 1,
+            ).join('\n')}
+          </span>
+          {[...messagesByLine].map(([line, messages]) => (
+            <IssueMarker key={line} line={line} messages={messages} />
+          ))}
         </div>
         <textarea
           ref={ref}
