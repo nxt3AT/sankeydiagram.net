@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import {BuyMeACoffeeButton} from '@/components/BuyMeACoffeeButton';
+import {FeedbackButton} from '@/components/FeedbackButton';
 import {ThemeToggle} from '@/components/ThemeToggle';
 import {Button, buttonVariants} from '@/components/ui/button';
 import {
@@ -25,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type {DropdownMenuActions} from '@/components/ui/dropdown-menu';
-import {navMenus} from '@/content/pages';
+import {formatDate, navMenus} from '@/content/pages';
 import type {NavItem, NavMenu} from '@/content/pages';
 import {AUTHOR, CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
 import {cn} from '@/lib/utils';
@@ -57,13 +58,6 @@ const HOVER_DELAY_MS = 30;
 
 /** Roomier than the stock menu, and never wider than the viewport. */
 const MENU_BOX = 'max-w-[calc(100vw-1.5rem)] p-1.5';
-
-/** Always `en-US` and UTC: the same date for every visitor, whatever their locale or time zone. */
-const formatDate = (isoDate: string) =>
-  new Date(`${isoDate}T00:00:00Z`).toLocaleDateString('en-US', {
-    dateStyle: 'medium',
-    timeZone: 'UTC',
-  });
 
 const sectionLink = (path: string) => <Link to='/$' params={{_splat: path.slice(1)}} />;
 
@@ -285,7 +279,8 @@ function CollapsedMenu() {
 
 export function NavigationBar() {
   return (
-    <header className='bg-card relative z-20 flex h-12 shrink-0 items-center gap-1 border-b px-3 sm:px-4'>
+    // `EditorLayout` subtracts the height from `sm` up (3.5rem) from the viewport.
+    <header className='bg-card relative z-20 flex h-12 shrink-0 items-center gap-1 border-b px-3 sm:h-14 sm:px-4'>
       <Link
         to='/'
         className='focus-visible:ring-ring/50 mr-2 flex items-center gap-2 rounded-md outline-none focus-visible:ring-3'
@@ -306,6 +301,7 @@ export function NavigationBar() {
         </div>
       </nav>
       <div className='ml-auto flex items-center gap-1'>
+        <FeedbackButton />
         <ThemeToggle />
         <BuyMeACoffeeButton />
       </div>

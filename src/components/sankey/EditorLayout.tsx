@@ -15,7 +15,8 @@ interface EditorLayoutProps {
  */
 export function EditorLayout({panel, stage, panelOpen = true, stageBoxRef}: EditorLayoutProps) {
   return (
-    <div className='flex flex-col split:h-[calc(100dvh-3rem)] split:min-h-[11rem] split:flex-row'>
+    // 3.5rem is the header's height from `sm` up (NavigationBar), and `split` never applies below `sm`.
+    <div className='flex flex-col split:h-[calc(100dvh-3.5rem)] split:min-h-[11rem] split:flex-row'>
       <aside
         aria-label='Editor'
         className={cn(
