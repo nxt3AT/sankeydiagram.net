@@ -52,28 +52,29 @@ describe('labelRoom', () => {
     nodeWidth: 10,
     gap: 10,
     minRoom: 50,
-    columnX: [100, 450, 800],
+    columnX: [100, 450, 900],
   };
   const at = (column: number, overhang = free) =>
     labelRoom({column, x: room.columnX[column], overhang}, room);
 
   it('is the space up to the canvas margin on the outer sides', () => {
     expect(at(0)).toBe(100 - 10 - 20);
-    expect(at(2)).toBe(1000 - 20 - (800 + 10 + 10));
+    expect(at(2)).toBe(1000 - 20 - (900 + 10 + 10));
   });
 
+  // The gaps differ (350 and 450), so the room of the middle column is its gap to the next column, not the previous one.
   it('is the gap to the next column in between, shared where the next column puts its labels', () => {
-    expect(at(1)).toBe(450 - 100 - 10 - 20);
+    expect(at(1)).toBe(900 - 450 - 10 - 20);
     expect(labelRoom({column: 0, x: 100, overhang: free}, {...room, placement: 'inside'})).toBe(
-      320,
+      450 - 100 - 10 - 20,
     );
     expect(labelRoom({column: 1, x: 450, overhang: free}, {...room, placement: 'inside'})).toBe(
-      160,
+      (900 - 450 - 10 - 20) / 2,
     );
   });
 
   it('shrinks by loops in the way but never below the minimum', () => {
-    expect(at(1, {left: 1, right: 100})).toBe(220);
+    expect(at(1, {left: 1, right: 100})).toBe(900 - 450 - 10 - 20 - 100);
     expect(at(1, {left: 1, right: 5000})).toBe(50);
   });
 });
@@ -83,20 +84,18 @@ const inMiddle = (targets: LabelTarget[], overrides: Partial<LabelLayout> = {}) 
   placeLabels([node(0, 380), ...targets, node(2, 380)], {...layout, ...overrides}).slice(1, -1);
 
 describe('placeLabels', () => {
-  it('puts outside labels beyond the first and last column', () => {
-    const spots = placeLabels([node(0, 100), node(1, 100), node(2, 100)], layout);
-    expect(spots.map((spot) => spot.anchor)).toEqual(['end', 'start', 'start']);
-    expect(spots[0].x).toBeLessThan(100);
-    expect(spots[2].x).toBeGreaterThan(800);
-  });
-
-  it('keeps inside labels within the diagram', () => {
-    const spots = placeLabels([node(0, 100), node(1, 100), node(2, 100)], {
-      ...layout,
-      placement: 'inside',
-    });
-    expect(spots.map((spot) => spot.anchor)).toEqual(['start', 'start', 'end']);
-  });
+  it.each([
+    ['outside', ['end', 'start', 'start'], true],
+    ['inside', ['start', 'start', 'end'], false],
+  ] as const)(
+    'anchors the %s labels of three columns, beyond the diagram only if outside',
+    (placement, anchors, beyond) => {
+      const spots = placeLabels([node(0, 100), node(1, 100), node(2, 100)], {...layout, placement});
+      expect(spots.map((spot) => spot.anchor)).toEqual(anchors);
+      expect(spots[0].x < 100).toBe(beyond);
+      expect(spots[2].x > 800).toBe(beyond);
+    },
+  );
 
   it('puts a label on the free side of a node with loops, or beyond the loops when both sides have them', () => {
     const [plain] = inMiddle([node(1, 100)]);
@@ -138,19 +137,17 @@ describe('placeLabels', () => {
     expect(ys.toSorted((a, b) => a - b)).toEqual(ys);
   });
 
-  it('makes room for labels of several lines', () => {
-    const [first, second] = inMiddle([node(1, 100, 2, 3), node(1, 104, 2, 1)]);
-    expect(second.y - first.y).toBeGreaterThanOrEqual((3 * 26 + 26) / 2 - 1e-6);
-  });
-
   it('leaves labels of different columns alone', () => {
     const spots = placeLabels([node(0, 100), node(1, 100)], layout);
     expect(spots[0].y).toBe(spots[1].y);
   });
 
-  it('does not let a wrapped label run into the one below it', () => {
-    const [wrapped, below] = inMiddle([node(1, 100, 10, 3), node(1, 130, 10, 2)]);
-    expect(below.y - wrapped.y).toBeGreaterThanOrEqual((3 * 26 + 2 * 26) / 2 - 1e-6);
+  it.each([
+    [[node(1, 100, 2, 3), node(1, 104, 2, 1)], 3 + 1],
+    [[node(1, 100, 10, 3), node(1, 130, 10, 2)], 3 + 2],
+  ])('does not let a label of several lines run into the one below it (%#)', (targets, lines) => {
+    const [wrapped, below] = inMiddle(targets);
+    expect(below.y - wrapped.y).toBeGreaterThanOrEqual((lines * 26) / 2 - 1e-6);
   });
 
   it('keeps nudged labels within the bounds, also when the bottom is crowded', () => {

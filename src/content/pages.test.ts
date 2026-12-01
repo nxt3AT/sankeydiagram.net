@@ -3,9 +3,11 @@ import {
   allPagePaths,
   alternatesOf,
   byNewest,
+  formatDate,
   labelFromSlug,
   navMenus,
   resolvePage,
+  sectionOf,
 } from '@/content/pages';
 import {parentPaths, urlPathFromFile} from '@/content/paths';
 
@@ -42,6 +44,11 @@ describe('resolvePage', () => {
     expect(section.title).toBe(labelFromSlug('how-to'));
     expect(section.children.length).toBeGreaterThan(0);
     expect(section.children.every((child) => child.path.startsWith('/how-to/'))).toBe(true);
+    // A whole sentence that fits a search snippet.
+    expect(section.description).toContain('How To');
+    expect(section.description.endsWith('.')).toBe(true);
+    expect(section.description).not.toContain('…');
+    expect(section.description.length).toBeLessThanOrEqual(155);
   });
 
   it('orders section children by nav order, then title', () => {
@@ -49,14 +56,6 @@ describe('resolvePage', () => {
     const ordered = children.filter((child) => child.nav).map((child) => child.nav?.order ?? 0);
     expect(ordered).toEqual(ordered.toSorted((a, b) => a - b));
     expect(children.slice(0, ordered.length).every((child) => child.nav)).toBe(true);
-  });
-
-  it('describes a generated index as a whole sentence within a snippet length', () => {
-    const {description} = page('/how-to');
-    expect(description).toContain('How To');
-    expect(description.endsWith('.')).toBe(true);
-    expect(description).not.toContain('…');
-    expect(description.length).toBeLessThanOrEqual(155);
   });
 
   it('returns nothing for unknown paths', () => {
@@ -70,6 +69,26 @@ describe('resolvePage', () => {
     expect(paths).toContain('/how-to');
     expect(paths).toContain('/privacypolicy');
     expect(paths.every((path) => resolvePage(path))).toBe(true);
+  });
+});
+
+describe('sectionOf', () => {
+  it('is the folder a page lives in, generated or not', () => {
+    expect(sectionOf(page('/how-to/create-a-sankey-diagram'))?.title).toBe('How To');
+    expect(sectionOf(page('/blog/the-new-sankeydiagram-net'))?.path).toBe('/blog');
+  });
+
+  it('is nothing for top-level pages', () => {
+    expect(sectionOf(page('/privacypolicy'))).toBeUndefined();
+    expect(sectionOf(page('/blog'))).toBeUndefined();
+  });
+});
+
+describe('formatDate', () => {
+  it('formats in the language of the page, without a time zone shift', () => {
+    expect(formatDate('2026-12-01')).toBe('Dec 1, 2026');
+    expect(formatDate('2024-01-31')).toBe('Jan 31, 2024');
+    expect(formatDate('2024-01-31', 'de')).toBe('31.01.2024');
   });
 });
 
@@ -106,32 +125,18 @@ function menuAt(path: string) {
 }
 
 describe('navMenus', () => {
-  it('has one menu per section with navigable pages, then the latest-pages menus', () => {
+  it('has one menu per section, with navigable pages first, then the latest-pages menus', () => {
     expect(navMenus.map((menu) => menu.path)).toEqual(['/how-to', '/blog']);
     expect(navMenus.map((menu) => menu.label)).toEqual(['How To', 'Blog']);
   });
 
-  it('lists only pages with a nav entry, ordered, with their language', () => {
+  it('lists only pages with a nav entry, ordered, with their language; the section index lists the others too', () => {
     const items = menuAt('/how-to').items;
-    const german = items.find((item) => item.path === '/how-to/sankey-diagramm-erstellen');
-    expect(german?.lang).toBe('de');
-    expect(items.map((item) => item.path)).toEqual(
-      page('/how-to')
-        .children.filter((child) => child.nav)
-        .map((child) => child.path),
-    );
-  });
-
-  it('has a section index for every menu, listing its items', () => {
-    for (const {path, items} of navMenus) {
-      const listed = new Set(page(path).children.map((child) => child.path));
-      expect(items.every((item) => listed.has(item.path))).toBe(true);
-    }
-  });
-
-  it('lists the guides that have a `nav` entry, the section index lists the others too', () => {
     const guides = page('/how-to').children;
-    expect(menuAt('/how-to').items.map((item) => item.path)).toEqual(
+    expect(items.find((item) => item.path === '/how-to/sankey-diagramm-erstellen')?.lang).toBe(
+      'de',
+    );
+    expect(items.map((item) => item.path)).toEqual(
       guides.filter((guide) => guide.nav).map((guide) => guide.path),
     );
     expect(guides.map((guide) => guide.path)).toContain('/how-to/css-color-names-list-hex-code');
@@ -168,15 +173,13 @@ describe('navMenus', () => {
       for (const item of menu.items) expect(item.summary).not.toBe('');
     }
     expect(menuAt('/how-to').items.every((item) => item.published === undefined)).toBe(true);
-    expect(menuAt('/blog').items.map((item) => item.published)).toEqual(
+    const dates = menuAt('/blog').items.map((item) => item.published);
+    expect(dates.length).toBeGreaterThan(0);
+    expect(dates.every((date) => date !== undefined)).toBe(true);
+    expect(dates).toEqual(
       page('/blog')
         .children.slice(0, 5)
         .map((child) => child.published),
     );
-  });
-
-  it('gives every section one menu', () => {
-    const paths = navMenus.map((menu) => menu.path);
-    expect(new Set(paths).size).toBe(paths.length);
   });
 });

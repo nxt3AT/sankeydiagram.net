@@ -29,7 +29,7 @@ describe('scene', () => {
     }
   });
 
-  it('numbers gradients by pair of colors, so no two pairs can share one', () => {
+  it('gives different color pairs different gradients, even when their digits concatenate alike', () => {
     const result = scene(
       {},
       'p [1] a [#abc]\nr [1] b [#def123]\na [1] b\nq [1] x [#abcdef]\ns [1] y [#123]\nx [1] y',
@@ -95,7 +95,7 @@ describe('scene', () => {
     }
   });
 
-  it('is deterministic and independent of the DOM', () => {
+  it('is deterministic: no hidden state in colors, labels or text measuring', () => {
     expect(scene()).toEqual(scene());
   });
 
@@ -155,7 +155,7 @@ describe('label layout', () => {
     }
   });
 
-  it('wraps no label that has as much room as its neighbors in the same column', () => {
+  it('keeps the labels of the last column on one line when they fit, on landscape and portrait canvases', () => {
     for (const [text, size] of [
       [budget, {}],
       [budget, {canvasWidth: 1080, canvasHeight: 1920}],

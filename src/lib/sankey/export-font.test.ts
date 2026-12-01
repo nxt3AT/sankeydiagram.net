@@ -51,7 +51,15 @@ describe('subsetsFor', () => {
     ]);
   });
 
-  it('copes with characters beyond the basic plane and with empty text', () => {
+  it('matches characters beyond the basic plane by code point, and needs nothing for empty text', () => {
+    const emoji = parseSubsets(`@font-face {
+  font-family: 'Geist Variable';
+  src: url(./files/geist-emoji-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+1F300-1F5FF;
+}`);
+    expect(subsetsFor('💰 100', emoji).map(({file}) => file)).toEqual([
+      'geist-emoji-wght-normal.woff2',
+    ]);
     expect(files('💰')).toEqual([]);
     expect(files('')).toEqual([]);
   });

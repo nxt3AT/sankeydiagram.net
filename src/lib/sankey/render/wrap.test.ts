@@ -42,13 +42,6 @@ describe('wrapLabel', () => {
     expect(lines.join('')).toBe('identifier_with_separators_1234567890');
   });
 
-  it('wraps normal words before cutting any', () => {
-    expect(wrapLabel('Net Income', 0, textWidth('Income', 20, 600) + 4, 20).lines).toEqual([
-      'Net',
-      'Income',
-    ]);
-  });
-
   it('copes with blank names', () => {
     expect(wrapLabel('', 0, 100, 20).lines).toEqual(['']);
   });

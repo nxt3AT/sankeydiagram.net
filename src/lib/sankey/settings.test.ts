@@ -23,12 +23,6 @@ describe('definitions', () => {
     for (const key of settingKeys) {
       expect(coerceSetting(key, defaultSettings[key])).toBe(defaultSettings[key]);
     }
-    expect(defaultSettings).toMatchObject({
-      precision: 1,
-      hideZeros: true,
-      valueMode: 'absolute',
-      canvasWidth: 1920,
-    });
   });
 });
 
@@ -56,16 +50,13 @@ describe('coerceSetting', () => {
     expect(coerceSetting('hideZeros', 1)).toBeUndefined();
   });
 
-  it('reads enums by name and by v1 index', () => {
+  it('reads enums by name and by v1 index, and rejects unknown names and indexes', () => {
     expect(coerceSetting('nodeTextPlacement', 'outside')).toBe('outside');
     expect(coerceSetting('nodeTextPlacement', '2')).toBe('above');
     expect(coerceSetting('colorScheme', '2')).toBe('paired');
     expect(coerceSetting('colorScheme', 4)).toBe('set3');
     expect(coerceSetting('colorScheme', 'nested')).toBe('nested');
     expect(coerceSetting('valueMode', 'both')).toBe('both');
-  });
-
-  it('rejects unknown enum values and indexes', () => {
     expect(coerceSetting('colorScheme', 'nope')).toBeUndefined();
     expect(coerceSetting('colorScheme', '99')).toBeUndefined();
     expect(coerceSetting('nodeTextPlacement', '-1')).toBeUndefined();

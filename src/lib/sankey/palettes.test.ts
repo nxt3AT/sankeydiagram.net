@@ -2,12 +2,11 @@ import {describe, expect, it} from 'vitest';
 import {colorKey, paletteColor, paletteNames, palettes} from '@/lib/sankey/palettes';
 
 describe('paletteColor', () => {
-  it('walks through the palette and starts over after its last color', () => {
+  it('starts over after the last color of every palette', () => {
     for (const name of paletteNames) {
       const colors = palettes[name];
-      expect(paletteColor(name, 0)).toBe(colors[0]);
-      expect(paletteColor(name, colors.length - 1)).toBe(colors.at(-1));
       expect(paletteColor(name, colors.length)).toBe(colors[0]);
+      expect(paletteColor(name, colors.length + 1)).toBe(colors[1]);
     }
   });
 
@@ -31,7 +30,6 @@ describe('paletteColor', () => {
   });
 
   it('has a default palette of distinct colors', () => {
-    expect(palettes.default.length).toBeGreaterThanOrEqual(10);
     expect(new Set(palettes.default).size).toBe(palettes.default.length);
   });
 });

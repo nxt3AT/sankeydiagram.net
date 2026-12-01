@@ -22,11 +22,14 @@ afterEach(() => {
 });
 
 describe('applyTheme', () => {
-  it('sets the class, color scheme and data-theme of an explicit mode', () => {
+  it('sets the class, color scheme and data-theme of an explicit mode and replaces the previous one', () => {
     applyTheme('dark');
     expect(root.className).toBe('dark');
     expect(root.style.colorScheme).toBe('dark');
     expect(root.dataset.theme).toBe('dark');
+    applyTheme('light');
+    expect(root.className).toBe('light');
+    expect(root.dataset.theme).toBe('light');
   });
 
   it('follows the system in auto mode and leaves data-theme off', () => {
@@ -34,13 +37,6 @@ describe('applyTheme', () => {
     applyTheme('auto');
     expect(root.className).toBe('dark');
     expect(root.dataset.theme).toBeUndefined();
-  });
-
-  it('replaces the previous mode', () => {
-    applyTheme('dark');
-    applyTheme('light');
-    expect(root.className).toBe('light');
-    expect(root.dataset.theme).toBe('light');
   });
 });
 

@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {compressToBase64} from 'lz-string';
 import {MAX_IMPORT_KB, buildShareUrl, readShareUrl} from '@/lib/sankey/share-link';
 import {parseDiagram} from '@/lib/sankey/parser';
@@ -8,7 +8,12 @@ const read = (search: string) => readShareUrl(search)!;
 const readUrl = (url: string) => read(url.slice(1));
 
 describe('buildShareUrl', () => {
-  it('returns a root-relative url and works without a window', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('returns a root-relative url and works without a window (prerendering)', () => {
+    vi.stubGlobal('window', undefined);
     expect(buildShareUrl('a [1] b')).toMatch(/^\/\?content=[^&]+$/);
   });
 
@@ -20,7 +25,7 @@ describe('buildShareUrl', () => {
     );
   });
 
-  it('includes only non-default settings, enums by name', () => {
+  it('includes only non-default settings, enums by name, and no positions without manual ones', () => {
     const url = buildShareUrl('a [1] b', {
       precision: 1,
       hideZeros: false,
@@ -33,9 +38,6 @@ describe('buildShareUrl', () => {
     expect(params.get('sankey-settings-suffix')).toBe(' $');
     expect(params.has('sankey-settings-precision')).toBe(false);
     expect(url).not.toContain('+');
-  });
-
-  it('adds no positions parameter without manual positions', () => {
     expect(buildShareUrl('a [1] b', {}, {})).not.toContain('positions');
   });
 });
@@ -100,37 +102,29 @@ describe('reading v1 links', () => {
   });
 
   it('decodes the small report example', () => {
-    const link =
-      '?content=IYAg2gjADAuiBGAoe4CscDG4BOBTAJjIkA==&sankey-settings-hidezeros=false&sankey-settings-node-width=3&sankey-settings-colorscheme=2';
-    expect(read(link)).toEqual({
+    expect(read(v1ShareLinks.at(-1)!)).toEqual({
       input: 'a [10] b\nb [5] c [red]\n',
       settings: {hideZeros: false, nodeWidth: 3, colorScheme: 'paired'},
       nodePositions: {},
     });
   });
 
-  it('keeps raw + / = of unencoded base64 (no plus-to-space conversion)', () => {
-    const input = Array.from({length: 40}, (_, i) => `~~ ${i}? [${i * 7}] ::${i * 13}`).join('\n');
+  const reportInput = 'a [10] b\nb [5] c [red]\n';
+  const manyInput = Array.from({length: 40}, (_, i) => `~~ ${i}? [${i * 7}] ::${i * 13}`).join(
+    '\n',
+  );
+  const plusInput = 'x'.repeat(18) + '\nä [1] ö';
+
+  // `needs` makes sure the compressed text really contains what the row is about.
+  it.each([
+    ['raw + / = of unencoded base64', manyInput, /[+/]/, (raw: string) => `${raw}&`],
+    ['+ that was turned into a space', plusInput, /\+/, (raw: string) => raw.replaceAll('+', ' ')],
+    ['fully percent-encoded content and padding', reportInput, /=$/, encodeURIComponent],
+    ['content without padding', reportInput, /=$/, (raw: string) => raw.replace(/=+$/, '')],
+  ])('reads %s', (_, input, needs, encode) => {
     const raw = compressToBase64(input);
-    expect(raw).toMatch(/[+/]/);
-    expect(read(`?content=${raw}&`).input).toBe(input);
-  });
-
-  it('survives + that was turned into a space', () => {
-    const raw = compressToBase64('x'.repeat(18) + '\nä [1] ö');
-    expect(raw).toContain('+');
-    expect(read(`?content=${raw.replaceAll('+', ' ')}`).input).toBe('x'.repeat(18) + '\nä [1] ö');
-  });
-
-  it('reads fully percent-encoded content and padding', () => {
-    const input = 'a [10] b\nb [5] c [red]\n';
-    expect(read(`?content=${encodeURIComponent(compressToBase64(input))}`).input).toBe(input);
-  });
-
-  it('reads content without padding', () => {
-    const input = 'a [10] b\nb [5] c [red]\n';
-    const unpadded = compressToBase64(input).replace(/=+$/, '');
-    expect(read(`?content=${unpadded}`).input).toBe(input);
+    expect(raw).toMatch(needs);
+    expect(read(`?content=${encode(raw)}`).input).toBe(input);
   });
 
   it('ignores trailing ampersands, stray parameters and unknown keys', () => {
@@ -186,13 +180,11 @@ describe('unreadable links', () => {
 });
 
 describe('unreadable content', () => {
-  it('returns undefined instead of throwing when the decompressor does', () => {
-    expect(() => readShareUrl('content=yaU4uk214f3Bw9UvR3Qc')).not.toThrow();
-    expect(readShareUrl('content=yaU4uk214f3Bw9UvR3Qc')).toBeUndefined();
-  });
-
-  it('treats content that decodes to nothing as unreadable', () => {
-    expect(readShareUrl('content=abc')).toBeUndefined();
+  it.each([
+    ['content the decompressor throws on', 'content=yaU4uk214f3Bw9UvR3Qc'],
+    ['content that decodes to nothing', 'content=abc'],
+  ])('treats %s as unreadable', (_, search) => {
+    expect(readShareUrl(search)).toBeUndefined();
   });
 
   it('refuses content that unpacks beyond the import limit', () => {

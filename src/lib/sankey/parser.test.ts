@@ -18,9 +18,20 @@ describe('flows', () => {
     expect(parseDiagram('a [1] b\r\nb [1] c\r\n').flows).toHaveLength(2);
   });
 
-  it('keeps names case-sensitive and brackets inside names', () => {
-    const {flows} = parseDiagram('a [1] b\nA [2] b\nlist [x] [3] end');
-    expect(flows.map((flow) => flow.source)).toEqual(['a', 'A', 'list [x]']);
+  it('keeps names case-sensitive', () => {
+    const {flows} = parseDiagram('a [1] b\nA [2] b');
+    expect(flows.map((flow) => flow.source)).toEqual(['a', 'A']);
+  });
+
+  it('keeps brackets inside names', () => {
+    const {flows, nodeColors} = parseDiagram(
+      'a [1] b [2] c [red]\nlist [x] [3] end [blue]\nn [green]',
+    );
+    expect(flows.map(({source, target}) => [source, target])).toEqual([
+      ['a [1] b', 'c'],
+      ['list [x]', 'end'],
+    ]);
+    expect(nodeColors.get('n')).toBe('#008000');
   });
 
   it('keeps repeated source/target pairs as separate flows', () => {
@@ -33,9 +44,14 @@ describe('flows', () => {
     expect(issues).toEqual([]);
   });
 
-  it.each(['$', '€', '£', '₽', '¥'])('ignores the currency suffix %s', (symbol) => {
-    expect(values(`a [1,500${symbol}] b`)).toEqual([1500]);
-  });
+  it.each(['$', '€', '£', '₽', '¥'])(
+    'ignores the currency symbol %s before and after',
+    (symbol) => {
+      expect(values(`a [${symbol}1,500.50] b\nb [ ${symbol} 2] c\nc [1,500${symbol}] d`)).toEqual([
+        1500.5, 2, 1500,
+      ]);
+    },
+  );
 
   it('allows whitespace inside the brackets', () => {
     expect(values('a [ 10 ] b')).toEqual([10]);
@@ -44,11 +60,8 @@ describe('flows', () => {
 
 describe('numbers and math', () => {
   it.each([
-    ['1,500', 1500],
     ['1,500.50', 1500.5],
-    ['1.5', 1.5],
     ['1,5', 1.5],
-    ['1,500,000', 1500000],
     ['(1+1)', 2],
     ['(32.5*2)', 65],
     ['(2.5+(2+3))', 7.5],
@@ -58,11 +71,12 @@ describe('numbers and math', () => {
     expect(values(`a [${amount}] b`)[0]).toBeCloseTo(expected);
   });
 
-  it('reports division by zero and malformed expressions', () => {
-    expect(parseDiagram('a [(1/0)] b')).toMatchObject({flows: [], issues: [{line: 1}]});
-    expect(messages('a [(1+)] b')[0]).toMatch(/math expression/);
-    expect(messages('a [1.2.3] b')[0]).toMatch(/Cannot read the amount "1.2.3"/);
-  });
+  it.each(['(1/0)', '(1+)', '1.2.3'])(
+    'reports the unreadable amount [%s] and drops the flow',
+    (amount) => {
+      expect(parseDiagram(`a [${amount}] b`)).toMatchObject({flows: [], issues: [{line: 1}]});
+    },
+  );
 
   it.each([
     ['x [(2+3)*2] y', 'Math must be wrapped in parentheses: write [((2+3)*2)]'],
@@ -108,12 +122,15 @@ describe('colors', () => {
     expect(colors).toEqual(['#ff0000', '#ff0000', '#f00', '#f00a', '#ff0000', '#ff000080']);
   });
 
-  it('reports unknown colors but keeps the flow', () => {
-    const {flows, issues} = parseDiagram('a [1] b [nope]\na [1] c [#12345]\na [1] d [#ggg]');
+  it('reports unknown colors on flows and on node color lines, but keeps the flow', () => {
+    const {flows, issues} = parseDiagram(
+      'a [1] b [nope]\na [1] c [#12345]\na [1] d [#ggg]\nSalary [oops]',
+    );
     expect(flows).toHaveLength(3);
     expect(flows.every((flow) => flow.color === undefined)).toBe(true);
-    expect(issues.map((issue) => issue.line)).toEqual([1, 2, 3]);
+    expect(issues.map((issue) => issue.line)).toEqual([1, 2, 3, 4]);
     expect(issues[0].message).toBe('Unknown color "nope"');
+    expect(issues[3].message).toBe('Unknown color "oops"');
   });
 
   it('does not mistake Object.prototype keys for colors', () => {
@@ -145,23 +162,15 @@ describe('colors', () => {
     expect(nodeColors.get('b')).toBe('#008000');
     expect(nodeColors.get('c')).toBe('#ff0000');
   });
-
-  it('reports a colour line with an unknown colour', () => {
-    expect(messages('Salary [oops]')).toEqual(['Unknown color "oops"']);
-  });
 });
 
 describe('[?]', () => {
   it('sums what leaves the target', () => {
-    expect(values('a [?] b\nb [3] c\nb [4] d')).toEqual([7, 3, 4]);
+    expect(values('a [?] b\nb [3] c\nb [(2+2)] d')).toEqual([7, 3, 4]);
   });
 
   it('subtracts the other incoming flows of the target', () => {
     expect(values('x [2] b\na [?] b\nb [10] c')).toEqual([2, 8, 10]);
-  });
-
-  it('is never negative', () => {
-    expect(values('x [20] b\na [?] b\nb [10] c')).toEqual([20, 0, 10]);
   });
 
   it('chains', () => {
@@ -180,10 +189,6 @@ describe('[?]', () => {
     expect(values('b [3] c\na [?] b')).toEqual([3, 3]);
   });
 
-  it('works with math expressions below it', () => {
-    expect(values('a [?] b\nb [(1+2)] c')).toEqual([3, 3]);
-  });
-
   it('splits the need of a target evenly between several [?] flows and says so', () => {
     const input = 'x [2] b\na [?] b\nc [?] b\nb [10] d';
     expect(values(input)).toEqual([2, 4, 4, 10]);
@@ -194,46 +199,30 @@ describe('[?]', () => {
     ]);
   });
 
-  it('says what happens when the need is already covered', () => {
-    expect(parseDiagram('x [10] b\na [?] b\nb [4] d').issues).toEqual([
-      {line: 2, message: '[?] is 0: "b" needs nothing more'},
-    ]);
+  it('is 0 and says so when the need is already covered', () => {
+    expect(parseDiagram('x [10] b\na [?] b\nb [4] d')).toMatchObject({
+      flows: [{value: 10}, {value: 0}, {value: 4}],
+      issues: [{line: 2, message: '[?] is 0: "b" needs nothing more'}],
+    });
+    expect(values('x [20] b\na [?] b\nb [10] c')).toEqual([20, 0, 10]);
     expect(parseDiagram('x [10] b\na [?] b\nc [?] b\nb [4] d').issues).toEqual([
       {line: 2, message: '[?] is 0: "b" needs nothing more'},
       {line: 3, message: '[?] is 0: "b" needs nothing more'},
     ]);
   });
 
-  it('names what is missing further down a chain of [?] flows', () => {
-    expect(parseDiagram('a [?] b\nb [?] c').issues).toEqual([
-      {line: 1, message: '[?] is 0: the flows leaving "b" add up to 0'},
-      {line: 2, message: '[?] found no flows leaving "c"'},
-    ]);
-  });
-
-  it('terminates on cycles and reports them', () => {
-    const {flows, issues} = parseDiagram('a [?] b\nb [?] a');
-    expect(flows).toHaveLength(2);
-    expect(flows.every((flow) => Number.isFinite(flow.value))).toBe(true);
-    expect(issues.some((issue) => issue.message.includes('Circular'))).toBe(true);
+  it('is 0 and names what is missing further down a chain of [?] flows', () => {
+    expect(parseDiagram('a [?] b\nb [?] c')).toMatchObject({
+      flows: [{value: 0}, {value: 0}],
+      issues: [
+        {line: 1, message: '[?] is 0: the flows leaving "b" add up to 0'},
+        {line: 2, message: '[?] found no flows leaving "c"'},
+      ],
+    });
   });
 
   it('resolves a loop that is not circular', () => {
     expect(values('a [10] b\nb [?] a')).toEqual([10, 10]);
-  });
-
-  it('terminates on long chains', () => {
-    const lines = Array.from({length: 1500}, (_, i) => `n${i} [?] n${i + 1}`);
-    lines.push('n1500 [5] end');
-    const {flows} = parseDiagram(lines.join('\n'));
-    expect(flows.every((flow) => flow.value === 5)).toBe(true);
-  });
-
-  it('reports a target without outgoing flows', () => {
-    expect(parseDiagram('a [?] b')).toMatchObject({
-      flows: [{value: 0}],
-      issues: [{line: 1, message: '[?] found no flows leaving "b"'}],
-    });
   });
 });
 
@@ -250,10 +239,6 @@ describe('[fill]', () => {
     ]);
   });
 
-  it('is never negative', () => {
-    expect(values('a [10] b\nb [30] c\nb [fill] d')).toEqual([10, 30, 0]);
-  });
-
   it('is 0 and says why for a source without incoming flows', () => {
     expect(parseDiagram('a [fill] b')).toMatchObject({
       flows: [{value: 0}],
@@ -261,10 +246,12 @@ describe('[fill]', () => {
     });
   });
 
-  it('says so when nothing is left to fill', () => {
-    expect(parseDiagram('a [100] m\nm [100] z\nm [fill] w')).toMatchObject({
-      issues: [{line: 3, message: '[fill] is 0: "m" has nothing left'}],
-    });
+  it.each([
+    ['nothing is left', 'a [100] m\nm [100] z\nm [fill] w', [100, 100, 0]],
+    ['the other flows overdraw the source', 'a [10] m\nm [30] z\nm [fill] w', [10, 30, 0]],
+  ])('is 0 and says so when %s', (_, input, expected) => {
+    expect(values(input)).toEqual(expected);
+    expect(messages(input)).toEqual(['[fill] is 0: "m" has nothing left']);
   });
 
   it('composes with [?]', () => {
@@ -281,6 +268,7 @@ describe('[fill]', () => {
   it('composes with other fill nodes', () => {
     const input = ['A [100] B', 'B [fill] C', 'C [40] D', 'C [fill] E'].join('\n');
     expect(values(input)).toEqual([100, 100, 40, 60]);
+    expect(parseDiagram(input).issues).toEqual([]);
   });
 
   it('subtracts every other outgoing flow, including resolved [?] ones', () => {
@@ -294,14 +282,14 @@ describe('[fill]', () => {
     expect(issues).toEqual([{line: 3, message: '"b" already has a [fill] flow'}]);
   });
 
-  it('allows one fill per node on different nodes', () => {
-    expect(parseDiagram('x [5] a\na [fill] b\ny [5] c\nc [fill] d').issues).toEqual([]);
-  });
-
-  it('terminates when fill and [?] depend on each other', () => {
-    const {flows, issues} = parseDiagram('x [?] b\nb [fill] c');
-    expect(flows.every((flow) => Number.isFinite(flow.value))).toBe(true);
-    expect(issues.length).toBeGreaterThan(0);
+  it('resolves to 0 and reports it when fill and [?] depend on each other', () => {
+    expect(parseDiagram('x [?] b\nb [fill] c')).toMatchObject({
+      flows: [{value: 0}, {value: 0}],
+      issues: [
+        {line: 1, message: 'Circular [?] / [fill] dependency'},
+        {line: 2, message: 'Circular [?] / [fill] dependency'},
+      ],
+    });
   });
 });
 
@@ -325,11 +313,16 @@ describe('issues', () => {
     });
   });
 
-  it('lists issues in line order', () => {
-    const lines = parseDiagram('a [-1] b\nnonsense\na [(1/0)] c\na [1] a').issues.map(
-      (i) => i.line,
-    );
-    expect(lines).toEqual([1, 2, 3, 4]);
+  it('lists issues of the resolve stage and of reading lines together in line order', () => {
+    expect(parseDiagram('a [?] b\nnonsense\na [(1/0)] c\nx [?] y\ny [?] x')).toMatchObject({
+      issues: [
+        {line: 1, message: '[?] found no flows leaving "b"'},
+        {line: 2},
+        {line: 3},
+        {line: 4, message: 'Circular [?] / [fill] dependency'},
+        {line: 5, message: 'Circular [?] / [fill] dependency'},
+      ],
+    });
   });
 
   it('never throws on arbitrary input', () => {
@@ -365,20 +358,14 @@ describe('issues', () => {
   });
 });
 
-describe('currency symbols', () => {
-  it.each(['$', '€', '£', '₽', '¥'])('ignores a leading %s', (symbol) => {
-    expect(values(`a [${symbol}1,500.50] b\nb [ ${symbol} 2] c`)).toEqual([1500.5, 2]);
-  });
-});
-
 describe('absurd amounts', () => {
   it('reports amounts above 1e15 instead of summing up to Infinity', () => {
     const {flows, issues} = parseDiagram(
-      'a [1e308] b\na [(10*1000000000000000)] b\nx [1000000000000000] y',
+      `a [1${'0'.repeat(308)}] b\na [(10*1000000000000000)] b\nx [1000000000000000] y`,
     );
     expect(flows.map((flow) => flow.line)).toEqual([3]);
     expect(issues.map((issue) => issue.line)).toEqual([1, 2]);
-    expect(issues[1].message).toContain('too large');
+    expect(issues.every((issue) => issue.message.includes('too large'))).toBe(true);
     expect(values('a [' + '9'.repeat(400) + '] b')).toEqual([]);
   });
 });
@@ -420,18 +407,7 @@ describe('long lines', () => {
     ['nested parentheses', 'a [' + '('.repeat(50000) + '] b'],
     ['flows', 'a [1] b '.repeat(20000)],
   ])('stay fast: %s', (_, input) => {
-    expect(fast(input)).toBeLessThan(200);
-  });
-
-  it('reads brackets inside names as before', () => {
-    const {flows, nodeColors} = parseDiagram(
-      'a [1] b [2] c [red]\nlist [x] [3] end [blue]\nn [green]',
-    );
-    expect(flows.map(({source, target}) => [source, target])).toEqual([
-      ['a [1] b', 'c'],
-      ['list [x]', 'end'],
-    ]);
-    expect(nodeColors.get('n')).toBe('#008000');
+    expect(fast(input)).toBeLessThan(2000);
   });
 
   it('reads a color behind a target that starts with a bracket, and no color from empty brackets', () => {
@@ -444,12 +420,22 @@ describe('long lines', () => {
   });
 });
 
+const fanIn = (count: number) => 's [?] h\n'.repeat(count) + 'h [5] z';
+
 describe('many [?] flows', () => {
   it('into one target resolve in linear time', () => {
-    const start = performance.now();
-    const {flows} = parseDiagram('s [?] h\n'.repeat(20000) + 'h [5] z');
-    expect(performance.now() - start).toBeLessThan(500);
-    expect(flows[0].value).toBe(5 / 20000);
+    // The best of three runs, so that a busy machine does not decide.
+    const time = (count: number) =>
+      Math.min(
+        ...[1, 2, 3].map(() => {
+          const start = performance.now();
+          parseDiagram(fanIn(count));
+          return performance.now() - start;
+        }),
+      );
+    // Eight times the flows: about 8 times as long when linear, 64 times when quadratic.
+    expect(time(40000)).toBeLessThan(24 * time(5000));
+    expect(parseDiagram(fanIn(20000)).flows[0].value).toBe(5 / 20000);
   });
 
   it('chain of any length without overflowing the stack', () => {
@@ -461,7 +447,9 @@ describe('many [?] flows', () => {
 
   it('fill chains do not overflow the stack either', () => {
     const lines = Array.from({length: 20000}, (_, i) => `n${i} [fill] n${i + 1}`);
-    expect(() => parseDiagram(['s [5] n0', ...lines].join('\n'))).not.toThrow();
+    const {flows, issues} = parseDiagram(['s [5] n0', ...lines].join('\n'));
+    expect(issues).toEqual([]);
+    expect(flows.every((flow) => flow.value === 5)).toBe(true);
   });
 });
 

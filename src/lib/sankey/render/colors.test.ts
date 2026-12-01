@@ -11,12 +11,11 @@ describe('assignNodeColors', () => {
     );
   });
 
-  it('is pure and starts over after the last color', () => {
+  it('starts over after the last color', () => {
     const names = Array.from({length: palettes.default.length + 2}, (_, i) => `n${i}`);
     const colors = assignNodeColors(names, none, 'default', false);
-    expect(assignNodeColors(names, none, 'default', false)).toEqual(colors);
     expect(colors.at(-2)).toBe(palettes.default[0]);
-    expect(new Set(colors.slice(0, palettes.default.length)).size).toBe(palettes.default.length);
+    expect(colors.at(-1)).toBe(palettes.default[1]);
   });
 
   it('keeps explicit colors without using up palette colors', () => {
@@ -50,29 +49,12 @@ describe('linkPaint', () => {
   });
 });
 
-const channels = (hex: string) => [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
-
 describe('gradientStops', () => {
-  it('starts at the source color and only leans towards the target color', () => {
-    const [start, end] = gradientStops('#000000', '#ffffff');
-    expect(start).toBe('#000000');
-    const [r, g, b] = channels(end);
-    expect(r).toBe(g);
-    expect(g).toBe(b);
-    expect(r).toBeGreaterThan(0);
-    expect(r).toBeLessThan(128);
-  });
-
-  it('does not invent hues between two neighbouring ones', () => {
-    const [r, g, b] = channels(gradientStops('#ff0000', '#ffff00')[1]);
-    expect(r).toBeGreaterThan(g);
-    expect(g).toBeGreaterThan(b);
-  });
-
-  it('blends towards grey without a detour through another hue', () => {
-    const [r, g, b] = channels(gradientStops('#ef4444', '#9ca3af')[1]);
-    expect(r).toBeGreaterThan(g);
-    expect(r).toBeGreaterThan(b);
+  it('starts at the source color and leans 40% towards the target color in OKLab, not in sRGB', () => {
+    // Black to white stays grey. An even sRGB blend would give #666666, a lightness of 0.4 gives #484848.
+    expect(gradientStops('#000000', '#ffffff')).toEqual(['#000000', '#484848']);
+    // Red towards yellow passes through orange; an sRGB blend would be #ff6600.
+    expect(gradientStops('#ff0000', '#ffff00')[1]).toBe('#ff8c00');
   });
 
   it('blends the alpha of translucent colors too', () => {

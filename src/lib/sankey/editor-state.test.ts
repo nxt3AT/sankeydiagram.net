@@ -3,9 +3,12 @@ import {
   defaultEditorState,
   defaultInput,
   deviceDefaults,
+  clearEditorStorage,
+  isSavingEnabled,
   loadSession,
   saveBackup,
   saveEditorState,
+  setSavingEnabled,
 } from '@/lib/sankey/editor-state';
 import {examples} from '@/lib/sankey/examples';
 import {buildShareUrl} from '@/lib/sankey/share-link';
@@ -25,7 +28,6 @@ afterEach(() => {
 describe('loadSession', () => {
   it('starts with the defaults', () => {
     expect(loadSession().state).toEqual(defaultEditorState);
-    expect(defaultEditorState.input).toBe(defaultInput);
   });
 
   it('restores what was saved, storing only non-default settings', () => {
@@ -69,7 +71,7 @@ describe('loadSession', () => {
     });
   });
 
-  it('prefers a share link over stored state', () => {
+  it('prefers a share link over stored state and says it came from one', () => {
     saveEditorState({...defaultEditorState, input: 'stored [1] state'});
     window.history.replaceState(
       null,
@@ -81,6 +83,7 @@ describe('loadSession', () => {
       settings: {...defaultSettings, valueMode: 'percent'},
       nodePositions: {shared: {x: 5, y: 6}},
     });
+    expect(loadSession().fromShareLink).toBe(true);
   });
 
   it('ignores a query string that is no share link', () => {
@@ -88,11 +91,6 @@ describe('loadSession', () => {
     window.history.replaceState(null, '', '/?utm_source=x');
     expect(loadSession().state.input).toBe('stored [1] state');
     expect(loadSession().fromShareLink).toBe(false);
-  });
-
-  it('says whether the state came from a share link', () => {
-    window.history.replaceState(null, '', buildShareUrl('shared [2] diagram'));
-    expect(loadSession().fromShareLink).toBe(true);
   });
 
   describe('on a small screen', () => {
@@ -126,17 +124,14 @@ describe('loadSession', () => {
 });
 
 describe('unreadable share links', () => {
-  it('opens with the stored state and says so', () => {
+  it('is not flagged without a content parameter, otherwise opens with the stored state and says so', () => {
+    expect(loadSession().unreadableLink).toBe(false);
     saveEditorState({...defaultEditorState, input: 'stored [1] state'});
     window.history.replaceState(null, '', '/?content=garbage');
     const session = loadSession();
     expect(session.state.input).toBe('stored [1] state');
     expect(session.fromShareLink).toBe(false);
     expect(session.unreadableLink).toBe(true);
-  });
-
-  it('is not flagged without a content parameter', () => {
-    expect(loadSession().unreadableLink).toBe(false);
   });
 });
 
@@ -179,16 +174,18 @@ describe('loadSession backup', () => {
     expect(loadSession().backup).toEqual({message: 'Opened a shared diagram.', state: work});
   });
 
-  it('has nothing to back up when the saved diagram was untouched or empty', () => {
-    open('shared [2] diagram');
-    expect(loadSession().backup).toBeUndefined();
-    saveEditorState({...defaultEditorState, input: '  '});
-    expect(loadSession().backup).toBeUndefined();
-  });
-
-  it('has nothing to back up when the link is the saved diagram', () => {
-    saveEditorState({...work, input: 'same [1] diagram'});
-    open('same [1] diagram');
+  it.each([
+    ['the saved diagram was never touched', undefined, 'shared [2] diagram'],
+    ['the saved diagram is empty', {...defaultEditorState, input: '  '}, 'shared [2] diagram'],
+    ['the link is the saved diagram', {...work, input: 'same [1] diagram'}, 'same [1] diagram'],
+    [
+      'the saved diagram is a built-in example',
+      {...defaultEditorState, input: examples[0].input},
+      'shared [2] diagram',
+    ],
+  ])('offers no backup when %s', (_, saved, link) => {
+    if (saved) saveEditorState(saved);
+    open(link);
     expect(loadSession().backup).toBeUndefined();
   });
 
@@ -199,19 +196,39 @@ describe('loadSession backup', () => {
     expect(loadSession().backup).toBeUndefined();
   });
 
-  it('ignores a backup without a diagram', () => {
-    localStorage.setItem('sankeydiagram.net:backup:v1', '{"message":"x","state":{}}');
+  it.each([
+    ['without a diagram', '{"message":"x","state":{}}'],
+    ['with a message that is no text', '{"message":1}'],
+  ])('ignores a malformed backup %s', (_, stored) => {
+    localStorage.setItem('sankeydiagram.net:backup:v1', stored);
     expect(loadSession().backup).toBeUndefined();
   });
+});
 
-  it('has nothing to back up when the saved diagram is a built-in example', () => {
-    saveEditorState({...defaultEditorState, input: examples[0].input});
-    open('shared [2] diagram');
-    expect(loadSession().backup).toBeUndefined();
+describe('saving preference', () => {
+  const state = {...defaultEditorState, input: 'a [1] b'};
+
+  it('deletes what is stored when turned off and writes nothing afterwards', () => {
+    saveEditorState(state);
+    saveBackup({message: 'Cleared.', state});
+    setSavingEnabled(false);
+    expect(isSavingEnabled()).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem('sankeydiagram.net:backup:v1')).toBeNull();
+
+    saveEditorState(state);
+    saveBackup({message: 'Cleared.', state});
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(localStorage.getItem('sankeydiagram.net:backup:v1')).toBeNull();
+    expect(loadSession().state.input).toBe(defaultInput);
   });
 
-  it('ignores a corrupt backup', () => {
-    localStorage.setItem('sankeydiagram.net:backup:v1', '{"message":1}');
-    expect(loadSession().backup).toBeUndefined();
+  it('survives clearEditorStorage and saves again once turned on', () => {
+    setSavingEnabled(false);
+    clearEditorStorage();
+    expect(isSavingEnabled()).toBe(false);
+    setSavingEnabled(true);
+    saveEditorState(state);
+    expect(loadSession().state.input).toBe('a [1] b');
   });
 });

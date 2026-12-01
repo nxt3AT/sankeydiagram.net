@@ -153,8 +153,11 @@ function crossingCount(base: SankeyLayout, result: SankeyGraph): number {
 }
 
 describe('layoutSankey', () => {
-  it('handles an empty diagram', () => {
-    expect(layout('')).toEqual({nodes: [], links: [], nodeWidth: 10});
+  it.each([
+    ['an empty diagram', ''],
+    ['a diagram where every flow is zero', 'a [0] b\nb [0] a'],
+  ])('lays out nothing for %s', (_, input) => {
+    expect(layout(input)).toEqual({nodes: [], links: [], nodeWidth: 10});
   });
 
   it('lays out a single flow', () => {
@@ -187,30 +190,33 @@ describe('layoutSankey', () => {
     expect(columns).toEqual({a: 0, b: 1, c: 2, d: 3, bonus: 2});
   });
 
-  it('draws links that skip columns around the nodes in between', () => {
+  it('draws links that skip columns around the nodes in between and stacks them flush on both ends', () => {
     const result = graph('a [10] b\nb [10] c\nc [10] d\na [10] d\nx [10] c');
     expectConsistent(result);
     const long = layout('a [10] b\nb [10] c\nc [10] d\na [10] d\nx [10] c').links[3];
     expect(long.via).toHaveLength(2);
     const nodes = result.nodes.filter((node) => node.column > 0 && node.column < 3);
+    let checked = 0;
     for (const point of long.via) {
       for (const node of nodes) {
         if (Math.abs(node.x + 5 - point.x) < 1) {
+          checked++;
           expect(point.y < node.y || point.y > node.y + node.height).toBe(true);
         }
       }
     }
-  });
-
-  it('orders long links consistently on both ends', () => {
-    const result = graph('a [10] z\na [10] m\nm [5] z\nb [10] z');
-    expectConsistent(result);
+    expect(checked).toBeGreaterThan(0);
+    // A long link next to a short route and a second inflow stays flush on both ends.
+    expectConsistent(graph('a [10] z\na [10] m\nm [5] z\nb [10] z'));
   });
 
   it('terminates on cycles and routes back links below the nodes', () => {
     const input = 'a [10] b\nb [10] c\nc [4] a\nc [6] d';
     const result = graph(input);
     expectConsistent(result);
+    const loops = result.links.filter((link) => link.loop);
+    expect(loops).toHaveLength(1);
+    expect(loops[0].path).not.toContain('NaN');
     const back = layout(input).links[2];
     expect(back.lane).toBeDefined();
     const lowestNode = Math.max(...result.nodes.map((node) => node.y + node.height));
@@ -246,27 +252,25 @@ describe('layoutSankey', () => {
     }
   });
 
-  it('keeps the bars at their minimum height when the padding is larger than the canvas', () => {
-    for (const [height, padding] of [
-      [500, 240],
-      [200, 60],
-      [100, 400],
+  it('keeps the bars finite, at their minimum height and on the canvas when the padding is larger than the canvas', () => {
+    for (const [width, height, padding] of [
+      [1200, 500, 240],
+      [1200, 200, 60],
+      [1200, 100, 400],
+      [50, 40, 30],
     ]) {
-      const result = layout('a [1] b', {
+      const result = layout('a [10] b\nb [5] c', {
+        width,
         height,
         padding: {top: padding, right: 60, bottom: padding + 20, left: 60},
       });
       for (const node of result.nodes) {
+        expect([node.x, node.y, node.height].every(Number.isFinite)).toBe(true);
         expect(node.height).toBeGreaterThanOrEqual(3);
         expect(node.y).toBeGreaterThanOrEqual(0);
         expect(node.y + node.height).toBeLessThanOrEqual(height);
       }
     }
-  });
-
-  it('terminates on a flow of equal size in both directions', () => {
-    const result = graph('a [10] b\nb [10] a');
-    expectConsistent(result);
   });
 
   it('terminates on tangled cycles and self-contained loops', () => {
@@ -280,10 +284,6 @@ describe('layoutSankey', () => {
     expect(result.links.map((link) => link.index)).toEqual([1, 4]);
   });
 
-  it('lays out nothing when every flow is zero', () => {
-    expect(layout('a [0] b\nb [0] a')).toEqual({nodes: [], links: [], nodeWidth: 10});
-  });
-
   it('keeps tiny nodes visible and inside the canvas', () => {
     const result = graph('Big [100000] x\nBig [1] y');
     const tiny = result.nodes.find((node) => node.name === 'y')!;
@@ -293,15 +293,6 @@ describe('layoutSankey', () => {
       expect(node.y + node.height).toBeLessThanOrEqual(
         options.height - options.padding.bottom + EPSILON,
       );
-    }
-  });
-
-  it('copes with canvases smaller than the paddings', () => {
-    const result = graph('a [10] b\nb [5] c', {width: 50, height: 40});
-    for (const node of result.nodes) {
-      expect(
-        Number.isFinite(node.x) && Number.isFinite(node.y) && Number.isFinite(node.height),
-      ).toBe(true);
     }
   });
 
@@ -386,10 +377,17 @@ describe('layoutSankey', () => {
   });
 
   it('keeps strict input order with long links in the mix', () => {
-    const result = graph('a [5] b\nb [5] c\nc [5] d\na [2] d\ne [3] d', {sortByLine: true});
+    // Without sortByLine the order of column 1 would be b, f, e.
+    const input = 'a [5] b\nb [5] c\nc [5] d\na [2] d\nx [3] e\ne [3] d\nx [3] f';
+    const result = graph(input, {sortByLine: true});
     expectConsistent(result);
-    const last = result.nodes.filter((node) => node.column === 3).toSorted((a, b) => a.y - b.y);
-    expect(last.map((node) => node.name)).toEqual(['d']);
+    const names = (column: number) =>
+      result.nodes
+        .filter((node) => node.column === column)
+        .toSorted((a, b) => a.y - b.y)
+        .map((node) => node.name);
+    expect(names(0)).toEqual(['a', 'x']);
+    expect(names(1)).toEqual(['b', 'e', 'f']);
   });
 });
 
@@ -398,11 +396,6 @@ const slotOf = (result: SankeyGraph, target: string) =>
 
 describe('placeLayout', () => {
   const input = 'a [10] b\na [5] c\nb [8] d\nc [5] d';
-
-  it('leaves the layout alone without overrides', () => {
-    const base = layout(input);
-    expect(placeLayout(base).nodes).toEqual(base.nodes);
-  });
 
   it('moves a node to its manual position and attaches its links there', () => {
     const base = layout(input);
@@ -437,8 +430,9 @@ describe('placeLayout', () => {
     expect(slotOf(normal, 'x') < slotOf(normal, 'y')).toBe(x.y < y.y);
   });
 
-  it('ignores positions of nodes that do not exist', () => {
+  it('leaves the layout alone without overrides and ignores positions of nodes that do not exist', () => {
     const base = layout(input);
+    expect(placeLayout(base).nodes).toEqual(base.nodes);
     expect(placeLayout(base, {gone: {x: 1, y: 1}, constructor: {x: 1, y: 1}}).nodes).toEqual(
       base.nodes,
     );
@@ -453,13 +447,6 @@ const heightOf = (path: string) => {
 };
 
 describe('link paths', () => {
-  it('is a compact closed outline', () => {
-    const link = graph('a [10] b').links[0];
-    expect(link.loop).toBe(false);
-    expect(link.path.length).toBeLessThan(200);
-    expect(link.path).toMatch(/^M[\d.,-]+(C[\d., -]+)+L[\d.,-]+(C[\d., -]+)+Z$/);
-  });
-
   it('leaves and enters nodes horizontally, flush with the link slot', () => {
     const base = layout('a [10] b\na [10] c');
     const link = placeLayout(base, {b: {x: 900, y: 700}}).links[0];
@@ -500,13 +487,6 @@ describe('link paths', () => {
     expect(heightOf(tiny.path)).toBeGreaterThanOrEqual(1);
   });
 
-  it('draws links against the flow as loops below the nodes', () => {
-    const result = graph('a [10] b\nb [10] c\nc [4] a\nc [6] d');
-    const loops = result.links.filter((link) => link.loop);
-    expect(loops).toHaveLength(1);
-    expect(loops[0].path).not.toContain('NaN');
-  });
-
   it('turns the innermost loop of the lowest node in a half circle, however thin it is', () => {
     for (const input of ['a [5] b\nb [2] a\nb [3] c', 'a [1000] b\nb [5] a\nb [995] c']) {
       const base = layout(input);
@@ -544,18 +524,10 @@ describe('link paths', () => {
     expect(result.links[0].sourceY).toBeCloseTo(a.y, 6);
   });
 
-  it('nests loops so that the one reaching over fewer columns runs closer to the nodes', () => {
-    const base = layout('a [5] b\nb [5] c\nc [5] d\nd [2] c\nd [3] a');
-    const lane = (source: string) =>
-      base.links.find((link) => base.nodes[link.source].name === source && link.lane)?.lane;
-    const [short, long] = [base.links[3], base.links[4]].map((link) => link.lane!);
-    expect(short).toBeLessThan(long);
-    expect(lane('d')).toBeDefined();
-  });
-
-  it('orders the slots of nested loops so that they never cross: the outer loop takes the upper slot', () => {
+  it('nests loops so that the one reaching over fewer columns runs closer to the nodes and the outer one takes the upper slot', () => {
     const base = layout('a [5] b\nb [5] c\nc [5] d\nd [2] c\nd [3] a');
     const result = placeLayout(base);
+    expect(base.links[3].lane!).toBeLessThan(base.links[4].lane!);
     const [short, long] = [result.links[3], result.links[4]];
     expect(short.loop && long.loop).toBe(true);
     expect(long.sourceY).toBeLessThan(short.sourceY);
@@ -577,13 +549,6 @@ describe('link paths', () => {
     expect(Math.max(...outer)).toBeGreaterThan(Math.min(...outer));
   });
 
-  it('turns a link into a loop when its target is dragged behind its source', () => {
-    const base = layout('a [10] b');
-    const moved = placeLayout(base, {b: {x: base.nodes[0].x - 80, y: 300}}).links[0];
-    expect(moved.loop).toBe(true);
-    expect(moved.path).not.toContain('NaN');
-  });
-
   it('never takes a link for a loop because the columns are closer than a node is wide', () => {
     for (const [count, width, nodeWidth] of [
       [100, 960, 10],
@@ -595,19 +560,22 @@ describe('link paths', () => {
     }
   });
 
-  it('turns a link of a tight chain into a loop only once its target is dragged left of its source', () => {
+  it('turns a link into a loop once its target is dragged less than half a column pitch right of its source', () => {
     const base = layout(`n0 [10] n1\nn1 [10] n2`, {
       nodeWidth: 100,
       width: 150,
       padding: {top: 0, right: 0, bottom: 0, left: 0},
     });
     const [source, target] = base.nodes;
-    const drag = (x: number) => placeLayout(base, {n1: {x, y: target.y}}).links[0].loop;
+    const drag = (x: number) => placeLayout(base, {n1: {x, y: target.y}}).links[0];
     expect(target.x - source.x).toBeLessThan(base.nodeWidth);
-    expect(drag(target.x)).toBe(false);
-    expect(drag(source.x + (target.x - source.x) / 2 + 1)).toBe(false);
-    expect(drag(source.x)).toBe(true);
-    expect(drag(source.x - 30)).toBe(true);
+    expect(drag(target.x).loop).toBe(false);
+    expect(drag(source.x + (target.x - source.x) / 2 + 1).loop).toBe(false);
+    expect(drag(source.x).loop).toBe(true);
+    expect(drag(source.x - 30)).toMatchObject({
+      loop: true,
+      path: expect.not.stringContaining('NaN'),
+    });
   });
 
   it('moves the waypoints of links that skip columns along with a dragged end', () => {

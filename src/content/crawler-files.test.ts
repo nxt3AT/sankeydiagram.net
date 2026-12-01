@@ -2,14 +2,10 @@ import {describe, expect, it} from 'vitest';
 import {robotsTxt, sitemapXml} from '@/content/crawler-files';
 
 describe('robotsTxt', () => {
-  it('points to the sitemap and blocks only /cdn-cgi/', () => {
+  it('points to the sitemap and blocks only /cdn-cgi/, not noindex pages (crawlers must see their tag)', () => {
     expect(robotsTxt()).toBe(
       'User-agent: *\nDisallow: /cdn-cgi/\n\nSitemap: https://sankeydiagram.net/sitemap.xml\n',
     );
-  });
-
-  it('does not block noindex pages, crawlers must see their noindex tag', () => {
-    expect(robotsTxt()).not.toContain('privacypolicy');
   });
 });
 

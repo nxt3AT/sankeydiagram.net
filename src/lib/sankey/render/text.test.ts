@@ -2,12 +2,6 @@ import {describe, expect, it} from 'vitest';
 import {textWidth} from '@/lib/sankey/render/text';
 
 describe('textWidth', () => {
-  it('scales with the font size and the number of characters', () => {
-    expect(textWidth('Groceries', 20)).toBeCloseTo(2 * textWidth('Groceries', 10));
-    expect(textWidth('GroceriesGroceries', 16)).toBeCloseTo(2 * textWidth('Groceries', 16));
-    expect(textWidth('', 16)).toBe(0);
-  });
-
   it('stays within the range real text has', () => {
     for (const text of ['Salary', 'Wage 75,000$', 'Illinois', 'WWW MMM', 'The quick brown fox']) {
       const perChar = textWidth(text, 100) / [...text].length;

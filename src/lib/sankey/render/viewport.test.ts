@@ -79,15 +79,6 @@ describe('fitHeightView', () => {
     expect(fitHeightView(stage, {width: 800, height: 400}, 1.6).scale).toBe(1);
   });
 
-  it('is centred by the clamp on an axis where the canvas fits', () => {
-    const canvas = {width: 100, height: 100};
-    expect(clampView(fitHeightView(stage, canvas, 0.1), stage, canvas)).toEqual({
-      scale: 1,
-      x: 145,
-      y: 80,
-    });
-  });
-
   it('keeps text legible by overflowing vertically, starting at the top', () => {
     const view = fitHeightView(stage, {width: 1920, height: 1080}, 0.5);
     expect(view).toEqual({scale: 0.5, x: 16, y: 16});
@@ -98,11 +89,19 @@ describe('clampView', () => {
   const stage = {width: 800, height: 600};
   const canvas = {width: 1920, height: 1080};
 
-  it('centres a canvas that fits with its margins and does not let it move', () => {
+  it('centres a canvas that fits, on each axis, and does not let it move', () => {
     const scale = 0.25;
     const view = clampView({x: 700, y: -50, scale}, stage, canvas);
     expect(view.x).toBeCloseTo((stage.width - canvas.width * scale) / 2);
     expect(view.y).toBeCloseTo((stage.height - canvas.height * scale) / 2);
+
+    // Also on an axis where only a small canvas starting at the margin has to be centred.
+    const small = {width: 100, height: 100};
+    expect(clampView(fitHeightView(stage, small, 0.1), stage, small)).toEqual({
+      scale: 1,
+      x: 350,
+      y: 250,
+    });
   });
 
   it('pans an overflowing canvas until its edge is one margin from the stage edge', () => {

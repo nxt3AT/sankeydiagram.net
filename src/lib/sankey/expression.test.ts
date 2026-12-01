@@ -30,9 +30,12 @@ describe('evaluateExpression', () => {
     },
   );
 
-  it('does not hide division by zero', () => {
-    expect(Number.isFinite(evaluateExpression('1/0'))).toBe(false);
-    expect(Number.isFinite(evaluateExpression('0/0'))).toBe(false);
+  it.each([
+    ['1/0', Infinity],
+    ['-1/0', -Infinity],
+    ['0/0', NaN],
+  ])('does not hide division by zero: %s is %d', (expression, expected) => {
+    expect(evaluateExpression(expression)).toBe(expected);
   });
 
   it('refuses absurdly long expressions instead of overflowing the stack', () => {
@@ -66,26 +69,19 @@ describe('parseNumber', () => {
 });
 
 describe('parseAmount', () => {
-  it('recognises the special amounts case-insensitively', () => {
+  it('recognises the special amounts case-insensitively and reads numbers and expressions', () => {
     expect(parseAmount('?')).toEqual({type: 'auto'});
     expect(parseAmount('fill')).toEqual({type: 'fill'});
     expect(parseAmount('FILL')).toEqual({type: 'fill'});
-  });
-
-  it('reads numbers and expressions', () => {
     expect(parseAmount('100')).toEqual({type: 'number', value: 100});
     expect(parseAmount('(32.5*2)')).toEqual({type: 'number', value: 65});
   });
 
-  it('describes what is wrong', () => {
-    expect(parseAmount('1.2.3')).toMatchObject({
-      type: 'error',
-      message: expect.stringContaining('number'),
-    });
-    expect(parseAmount('(1/0)')).toMatchObject({
-      type: 'error',
-      message: expect.stringContaining('division'),
-    });
+  it.each([
+    ['1.2.3', 'Cannot read the amount "1.2.3": use a number, [(math)], [?] or [fill]'],
+    ['(1/0)', 'Invalid math expression "(1/0)" (check the parentheses and division by zero)'],
+  ])('describes what is wrong with %s', (raw, message) => {
+    expect(parseAmount(raw)).toEqual({type: 'error', message});
   });
 });
 
