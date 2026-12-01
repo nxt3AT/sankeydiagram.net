@@ -429,6 +429,30 @@ tape('sankey() gives parallel backward flows a shared boundary at both turns', t
   test.end()
 })
 
+tape('sankey() nests returns that leave the same node for different targets', test => {
+  for (const width of [700, 260]) {
+    const graph = {
+      nodes: ['A', 'B', 'C'].map(id => ({ id })),
+      links: [
+        { source: 'A', target: 'B', value: 10 },
+        { source: 'B', target: 'C', value: 10 },
+        { source: 'C', target: 'A', value: 1 },
+        { source: 'C', target: 'B', value: 8 }
+      ]
+    }
+
+    sankey().size([width, 300])(graph)
+
+    // Both returns turn down at C. The one leaving the higher port goes round the other.
+    const [outer, inner] = graph.links.slice(2)
+      .map(link => pathCoordinates(sankeyLink()(link).split('Z')[0]))
+      .sort((a, b) => a[0][1] - b[0][1])
+    test.equal(inner[1][0], outer[5][0], `the inner return follows the outer one's inner edge at width ${width}`)
+    test.ok(inner[5][0] > inner[0][0], `the inner return still bends past the node at width ${width}`)
+  }
+  test.end()
+})
+
 tape('sankey() routes a self-loop around its node', test => {
   const graph = {
     nodes: [{ id: 'A' }],

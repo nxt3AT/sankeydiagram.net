@@ -25,25 +25,35 @@ export default function positionHorizontally (G, width, nodeWidth, nodeTitleWith
   let leftTurn = 0
   let rightTurn = 0
   for (const u of G.nodes()) {
-    const source = G.node(u)
-    const rank = source.rank || 0
-    if (rank !== 0 && rank !== maxRank) continue
-
+    const rank = G.node(u).rank || 0
     const loops = G.outEdges(u, u)
-    if (loops.length) {
-      const reach = loopReach(sum(loops, edge => G.edge(edge).dy))
-      if (rank === 0) leftTurn = Math.max(leftTurn, reach)
-      if (rank === maxRank) rightTurn = Math.max(rightTurn, reach)
-    }
+    if (!loops.length || (rank !== 0 && rank !== maxRank)) continue
 
-    for (const v of G.successors(u)) {
-      const target = G.node(v)
-      if (rank !== (target.rank || 0) || !!source.backwards === !!target.backwards) continue
+    const reach = loopReach(sum(loops, edge => G.edge(edge).dy))
+    if (rank === 0) leftTurn = Math.max(leftTurn, reach)
+    if (rank === maxRank) rightTurn = Math.max(rightTurn, reach)
+  }
 
-      const reach = loopReach(sum(G.outEdges(u, v), edge => G.edge(edge).dy))
-      if (rank === 0 && source.backwards) leftTurn = Math.max(leftTurn, reach)
-      if (rank === maxRank && !source.backwards) rightTurn = Math.max(rightTurn, reach)
-    }
+  // Returns that turn at the same node share one bend. A forward node turns
+  // back on its right side, and a backward chain turns forward on its left.
+  // Link positions aren't known yet, so upward and downward turns count together.
+  const bends = new Map()
+  for (const e of G.edges()) {
+    const source = G.node(e.v)
+    const target = G.node(e.w)
+    const rank = source.rank || 0
+    if (rank !== (target.rank || 0) || !!source.backwards === !!target.backwards) continue
+
+    const right = !source.backwards
+    if (rank !== (right ? maxRank : 0)) continue
+    const key = JSON.stringify(right ? ['out', e.v] : ['in', e.w])
+    const bend = bends.get(key) ?? { right, thickness: 0 }
+    bend.thickness += G.edge(e).dy
+    bends.set(key, bend)
+  }
+  for (const { right, thickness } of bends.values()) {
+    if (right) rightTurn = Math.max(rightTurn, loopReach(thickness))
+    else leftTurn = Math.max(leftTurn, loopReach(thickness))
   }
 
   const available = Math.max(0, width - nodeWidth)
