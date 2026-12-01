@@ -131,7 +131,7 @@ export default function sankeyLayout (settings) {
 
       // position nodes
       verticalLayout(nested, y1 - y0, whitespace)
-      positionHorizontally(G, x1 - x0, dx, settings.nodeTitleWithPreAndSuffix)
+      positionHorizontally(G, x1 - x0, dx, settings?.nodeTitleWithPreAndSuffix)
 
       // adjust origin
       G.nodes().forEach(u => {
@@ -148,7 +148,7 @@ export default function sankeyLayout (settings) {
     layoutLinks(G)
 
     removeDummyNodes(G)
-    addLinkEndpoints(G)
+    addLinkEndpoints(G, nodePosition ? undefined : { left: x0, right: x1, bottom: y1 })
 
     copyResultsToGraph(G, graph)
 
@@ -404,11 +404,28 @@ function required (f) {
   return f
 }
 
-function addLinkEndpoints (G) {
+function addLinkEndpoints (G, bounds) {
   G.edges().forEach(e => {
     const edge = G.edge(e)
     edge.points.unshift({x: edge.x0, y: edge.y0, ro: edge.r0, d: edge.d0})
     edge.points.push({x: edge.x1, y: edge.y1, ri: edge.r1, d: edge.d1})
+
+    if (e.v === e.w) {
+      const node = G.node(e.v)
+      Object.assign(edge.points[0], {
+        loopBase: node.y + node.dy,
+        loopLeft: bounds?.left,
+        loopRight: bounds?.right,
+        loopBottom: bounds?.bottom
+      })
+    } else if (bounds) {
+      for (let i = 0; i < edge.points.length - 1; i++) {
+        const point = edge.points[i]
+        const next = edge.points[i + 1]
+        if (point.d === 'r' && next.d === 'l') point.turnLimit = bounds.right
+        if (point.d === 'l' && next.d === 'r') point.turnLimit = bounds.left
+      }
+    }
   })
 
   G.nodes().forEach(u => {

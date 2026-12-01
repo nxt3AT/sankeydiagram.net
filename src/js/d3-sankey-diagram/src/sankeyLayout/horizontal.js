@@ -1,47 +1,14 @@
 import { max } from 'd3-array'
 import {measureTextWidth} from '../util';
 
-// export function minEdgeDx (w, y0, y1) {
-//   console.log('mindx', w, y0, y1)
-//   const dy = y1 - y0
-//   const ay = Math.abs(dy) - w  // final sign doesn't matter
-//   const dx2 = w * w - ay * ay
-//   const dx = dx2 >= 0 ? Math.sqrt(dx2) : w
-//   return dx
-// }
+import { loopReach } from '../linkPath.js'
 
 export default function positionHorizontally (G, width, nodeWidth, nodeTitleWithPreAndSuffix) {
-  // const minWidths = new Array(maxRank).fill(0)
-  // G.edges().forEach(e => {
-  //   const r0 = G.node(e.v).rank || 0
-  //   minWidths[r0] = Math.max(minWidths[r0], minEdgeDx(G.edge(e).dy, G.node(e.v).y, G.node(e.w).y))
-  // })
-  // for (let i = 0; i < nested.length - 1; ++i) {
-  //   minWidths[i] = 0
-  //   nested[i].forEach(band => {
-  //     band.forEach(d => {
-  //       // edges for dummy nodes, outgoing for real nodes
-  //       (d.outgoing || d.edges).forEach(e => {
-  //         minWidths[i] = Math.max(minWidths[i], minEdgeDx(e))
-  //       })
-  //     })
-  //   })
-  // }
-  // const totalMinWidth = sum(minWidths)
-  // let dx
-  // if (totalMinWidth > width) {
-  //   // allocate fairly
-  //   dx = minWidths.map(w => width * w / totalMinWidth)
-  // } else {
-  //   const spare = (width - totalMinWidth) / (nested.length - 1)
-  //   dx = minWidths.map(w => w + spare)
-  // }
-
   const maxRank = max(G.nodes(), u => G.node(u).rank || 0) || 0
 
   let leftMargin = 0
-  let scaleFactor = 1
-  if (document.getElementById('sankey-settings-node-text-placement').value === 'outside') {
+  let rightMargin = 0
+  if (globalThis.document?.getElementById('sankey-settings-node-text-placement')?.value === 'outside') {
     const sankeySvg = document.querySelector('.nodes text')
     const widthInRank = rank => max(G.nodes(), u => {
       const node = G.node(u)
@@ -51,11 +18,38 @@ export default function positionHorizontally (G, width, nodeWidth, nodeTitleWith
     }) ?? 0
 
     leftMargin = 50 + widthInRank(0)
-    const rightMargin = maxRank === 0 ? 0 : widthInRank(maxRank)
-    scaleFactor = width > 0 ? 1 - (leftMargin + rightMargin) / width : 0
+    rightMargin = maxRank === 0 ? 0 : widthInRank(maxRank)
   }
 
-  const dx = maxRank === 0 ? 0 : (width - nodeWidth) / maxRank * scaleFactor
+  // Reserve space for the widest turn on each outer column. In narrow
+  // layouts, the path renderer compresses the turns to fit the available space.
+  let leftTurn = 0
+  let rightTurn = 0
+  for (const edge of G.edges()) {
+    const source = G.node(edge.v)
+    const target = G.node(edge.w)
+    const rank = source.rank || 0
+    const selfLoop = edge.v === edge.w
+    if (!selfLoop && (rank !== (target.rank || 0) || !!source.backwards === !!target.backwards)) continue
+
+    const reach = loopReach(G.edge(edge).dy)
+    if (rank === 0 && (selfLoop || source.backwards)) leftTurn = Math.max(leftTurn, reach)
+    if (rank === maxRank && (selfLoop || !source.backwards)) rightTurn = Math.max(rightTurn, reach)
+  }
+
+  const available = Math.max(0, width - nodeWidth)
+  const labelTotal = leftMargin + rightMargin
+  const labelScale = labelTotal > available ? available / labelTotal : 1
+  leftMargin *= labelScale
+  rightMargin *= labelScale
+
+  const turnTotal = leftTurn + rightTurn
+  const turnSpace = Math.max(0, available - leftMargin - rightMargin) / 2
+  const turnScale = turnTotal > turnSpace ? turnSpace / turnTotal : 1
+  leftMargin += leftTurn * turnScale
+  rightMargin += rightTurn * turnScale
+
+  const dx = maxRank === 0 ? 0 : Math.max(0, available - leftMargin - rightMargin) / maxRank
 
   G.nodes().forEach(u => {
     const node = G.node(u)

@@ -1,4 +1,5 @@
 import sankeyLink from '../src/linkPath.js'
+import sankey from '../src/sankey.js'
 import tape from 'tape'
 import compareSVGPath from './compareSVGPath.js'
 
@@ -349,3 +350,49 @@ tape('sankeyLink() with multiple segments', test => {
                  'Z')
   test.end()
 })
+
+
+tape('sankey() fits a thick backward flow within the layout width', test => {
+  for (const width of [1860, 320]) {
+    const graph = {
+      nodes: [{ id: 'A' }, { id: 'B' }],
+      links: [
+        { source: 'A', target: 'B', value: 5 },
+        { source: 'B', target: 'A', value: 5 }
+      ]
+    }
+
+    sankey().size([width, 1080])(graph)
+
+    const [a, b] = graph.nodes
+    const coordinates = pathCoordinates(sankeyLink()(graph.links[1]))
+    const xs = coordinates.map(([x]) => x)
+    test.ok(Math.min(...xs) >= 0 && Math.max(...xs) <= width, `return path fits width ${width}`)
+    test.ok(Math.min(...xs) < a.x0 && Math.max(...xs) > b.x1, 'both turns extend past their nodes')
+    test.ok(a.x1 < b.x0, 'columns remain separated')
+  }
+  test.end()
+})
+
+tape('sankey() routes a self-loop around its node', test => {
+  const graph = {
+    nodes: [{ id: 'A' }],
+    links: [{ source: 'A', target: 'A', value: 5 }]
+  }
+
+  sankey().size([1860, 1080])(graph)
+
+  const [node] = graph.nodes
+  const coordinates = pathCoordinates(sankeyLink()(graph.links[0]))
+  const xs = coordinates.map(([x]) => x)
+  const ys = coordinates.map(([, y]) => y)
+  test.ok(Math.min(...xs) < node.x0 && Math.max(...xs) > node.x1, 'loop extends past both ports')
+  test.ok(Math.max(...ys) > node.y1, 'loop curves below the node')
+  test.ok(coordinates.every(([x, y]) => x >= 0 && x <= 1860 && y >= 0 && y <= 1080), 'loop fits in the layout')
+  test.end()
+})
+
+function pathCoordinates (path) {
+  return [...path.matchAll(/([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?),([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/gi)]
+    .map(([, x, y]) => [Number(x), Number(y)])
+}
