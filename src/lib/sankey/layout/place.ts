@@ -8,6 +8,11 @@ const MAX_GAP_SHARE = 0.5;
 const LANE_GAP = 6;
 /** Space between a loop's innermost corner and its node. */
 const LOOP_CLEARANCE = 8;
+/** Bars are at least this tall, so that nodes of tiny flows do not vanish... */
+const MIN_BAR_HEIGHT = 3;
+/** ...unless that would take more than this share of a column's height. */
+const MAX_FLOOR_SHARE = 0.25;
+const SCALE_SEARCH_STEPS = 32;
 const RELAX_ITERATIONS = 24;
 
 /** Turns an ordered layer graph into pixel positions: one scale for nodes and links, relaxed y positions. */
@@ -24,30 +29,44 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
 
   const crowding = Math.max(1, ...columns.map(gapUnits));
   const gap = Math.min(options.nodeGap, (MAX_GAP_SHARE * height) / crowding);
-  let scale = Infinity;
-  for (const column of columns) {
-    const total = column.reduce((sum, node) => sum + node.size, 0) + backValue;
-    if (total > 0) scale = Math.min(scale, (height - laneGaps - gap * gapUnits(column)) / total);
-  }
-  scale = Number.isFinite(scale) ? Math.max(0, scale) : 0;
+  const barCount = Math.max(1, ...columns.map((column) => column.filter(isReal).length));
+  const minBar = Math.min(MIN_BAR_HEIGHT, (MAX_FLOOR_SHARE * height) / barCount);
+  const heightOf = (node: LayerNode, scale: number) =>
+    isReal(node) ? Math.max(node.size * scale, minBar) : node.size * scale;
+  const columnHeight = (column: LayerNode[], scale: number) =>
+    column.reduce((sum, node) => sum + heightOf(node, scale), 0) +
+    gap * gapUnits(column) +
+    backValue * scale +
+    laneGaps;
+
+  /** The largest scale at which the column still fits: its height grows with the scale, bars never shrinking below `minBar`. */
+  const fittingScale = (column: LayerNode[]) => {
+    const total = column.reduce((sum, node) => sum + node.size, 0);
+    let [low, high] = [0, height / total];
+    for (let step = 0; step < SCALE_SEARCH_STEPS; step++) {
+      const middle = (low + high) / 2;
+      if (columnHeight(column, middle) <= height) low = middle;
+      else high = middle;
+    }
+    return low;
+  };
+  const scale = Math.min(...columns.map(fittingScale));
 
   const laneStart = top + height - backValue * scale - laneGaps;
-  arrange(columns, scale, gap, top, laneStart - top);
+  arrange(columns, (node) => heightOf(node, scale), gap, top, laneStart - top);
 
   const loops = new Map<LayerLink, {lane: number; reach: number}>();
   let laneY = laneStart + laneGap;
-  let reach = LOOP_CLEARANCE;
   const nodeOverhang = graph.nodes.map(() => ({left: 0, right: 0}));
   for (const link of backLinks.toSorted((a, b) => loopSpan(a) - loopSpan(b))) {
     const width = link.flow.value * scale;
-    reach += width / 2;
-    loops.set(link, {lane: laneY + width / 2, reach});
     const source = nodeOverhang[link.source.id];
     const target = nodeOverhang[link.target.id];
-    source.right = Math.max(source.right, reach + width / 2);
-    target.left = Math.max(target.left, reach + width / 2);
+    const inner = Math.max(source.right, target.left);
+    const reach = (inner > 0 ? inner + laneGap : LOOP_CLEARANCE) + width / 2;
+    loops.set(link, {lane: laneY + width / 2, reach});
+    source.right = target.left = reach + width / 2;
     laneY += width + laneGap;
-    reach += width / 2 + laneGap;
   }
 
   const columnOf = (id: number) => graph.nodes[id].column;
@@ -77,7 +96,7 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
     outflow: graph.outflow[node.id],
     x: columnX(node.column),
     y: node.y,
-    height: node.size * scale,
+    height: heightOf(node, scale),
     overhang: nodeOverhang[node.id],
   }));
 
@@ -92,7 +111,7 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
       color: link.flow.color,
       via: link.dummies.map((dummy) => ({
         x: columnX(dummy.column) + nodeWidth / 2,
-        y: dummy.y + (dummy.size * scale) / 2,
+        y: dummy.y + heightOf(dummy, scale) / 2,
       })),
     };
     const loop = loops.get(link);
@@ -106,8 +125,10 @@ export function placeNodes(graph: LayerGraph, options: LayoutOptions): SankeyLay
 /** Loops reaching over fewer columns get the lane closest to the nodes, so nested loops do not cross. */
 const loopSpan = (link: LayerLink) => link.source.column - link.target.column;
 
+const isReal = (node: LayerNode) => node.id >= 0;
+
 function gapWeight(a: LayerNode, b: LayerNode): number {
-  return a.id >= 0 && b.id >= 0 ? 1 : DUMMY_GAP;
+  return isReal(a) && isReal(b) ? 1 : DUMMY_GAP;
 }
 
 /** Total gap of a column in units of the real-node gap. */
@@ -117,9 +138,14 @@ function gapUnits(column: LayerNode[]): number {
   return units;
 }
 
-/** Stacks each column centred, then pulls nodes towards their neighbours without changing their order. */
-function arrange(columns: LayerNode[][], scale: number, gap: number, top: number, height: number) {
-  const heightOf = (node: LayerNode) => node.size * scale;
+/** Stacks each column centered, then pulls nodes towards their neighbors without changing their order. */
+function arrange(
+  columns: LayerNode[][],
+  heightOf: (node: LayerNode) => number,
+  gap: number,
+  top: number,
+  height: number,
+) {
   const gapBefore = (column: LayerNode[], i: number) =>
     i > 0 ? gap * gapWeight(column[i - 1], column[i]) : 0;
 

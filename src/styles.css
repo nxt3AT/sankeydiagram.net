@@ -35,6 +35,8 @@
   --stage: oklch(0.955 0.005 255);
   --radius: 0.625rem;
   --link: oklch(0.5 0.19 255);
+  /* Height of the diagram stage pinned above the panel on phones; it shrinks with the viewport, e.g. when the keyboard is open. */
+  --stage-h: clamp(5.5rem, 40dvh, 26rem);
 }
 
 .dark {
@@ -107,6 +109,32 @@
   }
   ::selection {
     @apply bg-primary/25;
+  }
+}
+
+/* Where the stage is pinned above the panel, keep the caret and focused fields out from under it. */
+@media not ((min-width: 64rem) or ((orientation: landscape) and (min-width: 40rem))) {
+  html {
+    scroll-padding-top: var(--stage-h);
+  }
+}
+
+/* Touch targets of 44px, except for the controls that sit on the diagram. */
+@media (pointer: coarse) {
+  :is(
+    [data-slot='button'],
+    [data-slot='input'],
+    [data-slot='select-trigger'],
+    [data-slot$='-item'],
+    [data-slot='dropdown-menu-sub-trigger']
+  ):not([data-stage] *) {
+    min-height: 2.75rem;
+  }
+  [data-slot='button']:has(> svg:only-child):not([data-stage] *) {
+    min-width: 2.75rem;
+  }
+  [data-slot='switch']::after {
+    inset-block: -0.8rem;
   }
 }
 

@@ -9,7 +9,7 @@ export interface LayerNode {
   size: number;
   /** Position within the column. */
   order: number;
-  /** Centre of the node as a fraction of the column's total size, used to order columns. */
+  /** Center of the node as a fraction of the column's total size, used to order columns. */
   fraction: number;
   /** Top edge in pixels. */
   y: number;
@@ -18,7 +18,7 @@ export interface LayerNode {
   outs: LayerEdge[];
 }
 
-/** An edge between two neighbouring columns. */
+/** An edge between two neighboring columns. */
 export interface LayerEdge {
   from: LayerNode;
   to: LayerNode;
@@ -27,6 +27,7 @@ export interface LayerEdge {
 
 export interface LayerLink {
   flow: Flow;
+  /** Index of the flow in the parsed input. */
   index: number;
   source: LayerNode;
   target: LayerNode;
@@ -44,8 +45,12 @@ export interface LayerGraph {
   outflow: number[];
 }
 
-/** Layers a flow network: breaks cycles, assigns columns and adds dummy nodes for long links. */
-export function buildLayers(flows: readonly Flow[]): LayerGraph {
+/**
+ * Layers a flow network: breaks cycles, assigns columns and adds dummy nodes for long links.
+ * Flows without a value are left out, and so are nodes that only have such flows.
+ */
+export function buildLayers(allFlows: readonly Flow[]): LayerGraph {
+  const flows = allFlows.map((flow, index) => ({flow, index})).filter(({flow}) => flow.value > 0);
   const ids = new Map<string, number>();
   const names: string[] = [];
   const lines: number[] = [];
@@ -59,7 +64,7 @@ export function buildLayers(flows: readonly Flow[]): LayerGraph {
     }
     return id;
   };
-  const ends = flows.map((flow) => [idOf(flow.source, flow.line), idOf(flow.target, flow.line)]);
+  const ends = flows.map(({flow}) => [idOf(flow.source, flow.line), idOf(flow.target, flow.line)]);
 
   const nodeCount = names.length;
   const back = findBackEdges(nodeCount, ends);
@@ -67,12 +72,12 @@ export function buildLayers(flows: readonly Flow[]): LayerGraph {
 
   const inflow = filled(nodeCount, 0);
   const outflow = filled(nodeCount, 0);
-  flows.forEach((flow, index) => {
-    outflow[ends[index][0]] += flow.value;
-    inflow[ends[index][1]] += flow.value;
+  flows.forEach(({flow}, k) => {
+    outflow[ends[k][0]] += flow.value;
+    inflow[ends[k][1]] += flow.value;
   });
 
-  const columnCount = Math.max(...column) + 1;
+  const columnCount = Math.max(-1, ...column) + 1;
   const columns: LayerNode[][] = Array.from({length: columnCount}, () => []);
   const nodes = names.map((_, id): LayerNode => {
     const node = layerNode(id, column[id], Math.max(inflow[id], outflow[id]), lines[id]);
@@ -80,11 +85,11 @@ export function buildLayers(flows: readonly Flow[]): LayerGraph {
     return node;
   });
 
-  const links = flows.map((flow, index): LayerLink => {
-    const source = nodes[ends[index][0]];
-    const target = nodes[ends[index][1]];
+  const links = flows.map(({flow, index}, k): LayerLink => {
+    const source = nodes[ends[k][0]];
+    const target = nodes[ends[k][1]];
     const dummies: LayerNode[] = [];
-    if (!back[index]) {
+    if (!back[k]) {
       let previous = source;
       for (let c = source.column + 1; c < target.column; c++) {
         const dummy = layerNode(-1, c, flow.value, flow.line);
@@ -95,7 +100,7 @@ export function buildLayers(flows: readonly Flow[]): LayerGraph {
       }
       connect(previous, target, flow.value);
     }
-    return {flow, index, source, target, back: back[index], dummies};
+    return {flow, index, source, target, back: back[k], dummies};
   });
 
   return {nodes, names, links, columns, inflow, outflow};

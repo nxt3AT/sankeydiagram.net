@@ -13,10 +13,15 @@ import {EditorLayout} from '@/components/sankey/EditorLayout';
 import {EmptyStage} from '@/components/sankey/EmptyStage';
 import {ExportTab} from '@/components/sankey/ExportTab';
 import {InputTab} from '@/components/sankey/InputTab';
+import {
+  PanelTabs,
+  PanelTabsContent,
+  PanelTabsList,
+  PanelTabsTrigger,
+} from '@/components/sankey/PanelTabs';
 import {SankeyDiagram} from '@/components/sankey/SankeyDiagram';
 import {SettingsTab} from '@/components/sankey/SettingsTab';
 import {Button} from '@/components/ui/button';
-import {Tabs, TabsContent, TabsList, TabsTrigger} from '@/components/ui/tabs';
 import {SankeyProvider, useSankey} from '@/lib/sankey-context';
 
 const TABS = [
@@ -27,24 +32,25 @@ const TABS = [
 ];
 
 function EditorContent() {
-  const {diagram} = useSankey();
+  const {diagram, stageRef} = useSankey();
   const [tab, setTab] = useState('input');
   const [panelOpen, setPanelOpen] = useState(true);
 
   return (
     <EditorLayout
       panelOpen={panelOpen}
+      stageRef={stageRef}
       panel={
-        <Tabs value={tab} onValueChange={setTab} className='flex-1'>
+        <PanelTabs value={tab} onValueChange={setTab}>
           <div className='flex items-stretch border-b'>
-            <TabsList className='flex-1 border-b-0'>
+            <PanelTabsList>
               {TABS.map(({value, label, icon: Icon}) => (
-                <TabsTrigger key={value} value={value}>
+                <PanelTabsTrigger key={value} value={value}>
                   <Icon />
                   {label}
-                </TabsTrigger>
+                </PanelTabsTrigger>
               ))}
-            </TabsList>
+            </PanelTabsList>
             <Button
               variant='ghost'
               size='icon'
@@ -56,17 +62,13 @@ function EditorContent() {
               <PanelLeftClose />
             </Button>
           </div>
-          <BackupNotice />
           {TABS.map(({value, content}) => (
-            <TabsContent
-              key={value}
-              value={value}
-              className='overflow-y-auto overscroll-contain p-3 split:p-4'
-            >
+            <PanelTabsContent key={value} value={value}>
               {content}
-            </TabsContent>
+            </PanelTabsContent>
           ))}
-        </Tabs>
+          <BackupNotice />
+        </PanelTabs>
       }
       stage={
         <>

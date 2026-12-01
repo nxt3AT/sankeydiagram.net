@@ -1,5 +1,8 @@
 import {textWidth} from '@/lib/sankey/render/text';
 
+/** Absorbs rounding noise, so that a label measuring exactly the room it was given fits. */
+const FIT_TOLERANCE = 0.01;
+
 export interface WrappedLabel {
   /** The name broken at word boundaries; the value follows the last line. */
   lines: string[];
@@ -21,7 +24,7 @@ export function wrapLabel(
   words.forEach((word, i) => {
     const extra = i === words.length - 1 ? valueWidth : 0;
     const candidate = line ? `${line} ${word}` : word;
-    if (line && measure(candidate) + extra > maxWidth) {
+    if (line && measure(candidate) + extra > maxWidth + FIT_TOLERANCE) {
       lines.push(line);
       line = word;
     } else {

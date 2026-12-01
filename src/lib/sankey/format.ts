@@ -6,17 +6,19 @@ export type ValueFormatSettings = Pick<
   'precision' | 'hideZeros' | 'separators' | 'prefix' | 'suffix' | 'hideNumbers' | 'valueMode'
 >;
 
+/** Output is always formatted as `en-US`, so a diagram looks the same for everyone and in exports. */
+const LOCALE = 'en-US';
+
 const formatters = new Map<string, Intl.NumberFormat>();
 
 function numberFormat(
-  locale: string,
   style: 'decimal' | 'percent',
   {precision, hideZeros, separators}: ValueFormatSettings,
 ): Intl.NumberFormat {
-  const key = [locale, style, precision, hideZeros, separators].join('|');
+  const key = [style, precision, hideZeros, separators].join('|');
   let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(locale, {
+    formatter = new Intl.NumberFormat(LOCALE, {
       style,
       minimumFractionDigits: hideZeros ? 0 : precision,
       maximumFractionDigits: precision,
@@ -28,28 +30,18 @@ function numberFormat(
 }
 
 /** `value` as a share of `total`, with the precision of the settings. */
-export function formatPercent(
-  value: number,
-  total: number,
-  settings: ValueFormatSettings,
-  locale: string,
-): string {
-  return numberFormat(locale, 'percent', settings).format(total > 0 ? value / total : 0);
+export function formatPercent(value: number, total: number, settings: ValueFormatSettings): string {
+  return numberFormat('percent', settings).format(total > 0 ? value / total : 0);
 }
 
 /**
  * Formats a node or flow value for display. Percentages are shares of `total`
  * (see `diagramTotal`) and use the same precision as absolute values.
  */
-export function formatValue(
-  value: number,
-  settings: ValueFormatSettings,
-  total: number,
-  locale: string,
-): string {
+export function formatValue(value: number, settings: ValueFormatSettings, total: number): string {
   if (settings.hideNumbers) return '';
-  const absolute = `${settings.prefix}${numberFormat(locale, 'decimal', settings).format(value)}${settings.suffix}`;
-  const percent = formatPercent(value, total, settings, locale);
+  const absolute = `${settings.prefix}${numberFormat('decimal', settings).format(value)}${settings.suffix}`;
+  const percent = formatPercent(value, total, settings);
   if (settings.valueMode === 'percent') return percent;
   return settings.valueMode === 'both' ? `${absolute} (${percent})` : absolute;
 }

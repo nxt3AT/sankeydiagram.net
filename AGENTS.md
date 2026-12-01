@@ -55,7 +55,7 @@ source [green]
 - Names are case-sensitive. ("a" is treated different as "A").
 - Loops referencing previous nodes are allowed. Self-loops are an issue.
 - Amounts accept `1500`, `1,500`, `1,500.50`, `1.5` and the decimal comma `1,5` (a lone comma is a thousands separator only if every group after it has exactly three digits). Negative or non-finite amounts are issues.
-- Math Expressions must be wrapped in () parantheses, e.g. `[(1+1)]`. Operators `+ - * /`, unary minus and (nested) parentheses are supported, e.g. `[(2.5+(2+3))]`. Division by zero is an issue.
+- Math Expressions must be wrapped in () parantheses, e.g. `[(1+1)]`. Operators `+ - * /`, unary minus and (nested) parentheses are supported, e.g. `[(2.5+(2+3))]`. Division by zero is an issue. A line shaped like a flow whose amount cannot be read (`[(2+3)*2]`, `[1e3]`, `[100%]`, `[]`) gets an amount-specific issue, with a hint to wrap math in parentheses.
 - The value can be suffixed with a currency symbol ($€£₽¥) which is stripped/ignored when processing.
 - Colors are CSS color names (any case, `CSS3_NAMES_TO_HEX` in `src/lib/colors.ts`) or `#hex` with 3, 4, 6 or 8 digits. An explicit flow color also colors the target node, unless that node has its own color line. Flows leaving a node with a color line use that color unless they set their own.
 - `parseDiagram` returns `{flows, nodeColors, issues}`. `issues` (`{line, message}`) lists unreadable lines and semantic problems; nothing throws and nothing fails silently.
@@ -72,7 +72,7 @@ fruits [10] apples
 fruits [5] bananas
 ```
 
-- `[?]` is what the target still needs: the sum of the target's outgoing flows minus its incoming flows with a fixed value, never negative. Several `[?]` flows into one target split that need evenly (independent of line order) and each gets an issue.
+- `[?]` is what the target still needs: the sum of the target's outgoing flows minus its incoming flows with a fixed value, never negative. Several `[?]` flows into one target split that need evenly (independent of line order) and each gets an issue. A `[?]` or `[fill]` that resolves to 0 gets an issue saying why (nothing leaves the target, nothing enters the source, or nothing is left).
 - You can chain multiple "[?]" as long as there are some numeric values to sum-up in the end. Circular dependencies are an issue (and resolve to 0).
 
 ### Filling the remainder ([fill]-operator)
@@ -94,46 +94,49 @@ Every `content/**/*.mdx` file is a page; its path is the URL (`content/how-to/fo
 Frontmatter (validated in `content-collections.ts`, the build fails on mistakes):
 
 - `title`, `description` (required): `<title>` is "`title` | SankeyDiagram.net"
+- `summary` (optional): short plain blurb for link lists such as the home page; falls back to `description`
 - `published`, `updated` (optional, `YYYY-MM-DD`): used for `Article` JSON-LD and sitemap `lastmod`
 - `lang` (default `en`): sets `<html lang>`
 - `translations` (optional, `lang: /path`): hreflang alternates; declaring it on one page links both pages
-- `noindex` (default `false`): adds robots noindex, excludes the page from the sitemap and disallows it in `robots.txt`
-- `nav` (optional, `{label, order}`): lists the page in the header menu of its top-level section (pages inside a folder only)
+- `noindex` (default `false`): adds robots noindex, excludes the page from the sitemap. It is deliberately not disallowed in `robots.txt`, crawlers have to fetch the page to see the tag
+- `nav` (optional, `{label, order}`): lists the page in the header menu of its top-level section (pages inside a folder only); also orders it in section indexes
 - `image` (optional, root-relative): Open Graph / Twitter image instead of the default banner
+
+Metadata and bodies are separate collections in `content-collections.ts`: `pages` (frontmatter and `path`, used by navigation, link lists, the sitemap and loaders) and `bodies` (compiled MDX, only imported by `ContentPageView`, so it ships with the content route and not with the entry bundle or the editor). Never import `allBodies` outside `src/components/content/`. `src/content/pages.ts` is the lookup API (`resolvePage`, `navMenus`, `alternatesOf`); `src/content/*.test.ts` covers it and checks that every internal link and `#anchor` in MDX and components resolves.
 
 Write one `#` heading per page. A folder without an `index.mdx` gets a generated index page that lists its pages (ordered by `nav.order`, then title); an `index.mdx` replaces it and still lists its children.
 
-MDX components: `<SankeyExample input={`...`} settings={{...}} alt="..." caption editLabel />` renders the diagram as a prerendered inline SVG (`StaticSankey`: always a 1200px-wide canvas with the aspect ratio of the `settings` canvas and font size 18, scrolling sideways below 720px so text stays legible on phones; `alt` is its accessible label), the input below it and an "Open in editor" link built with `buildShareUrl`; `<ColorTable />` and `<ColorCount />` render the CSS colours from `CSS3_NAMES_TO_HEX`. Do not add screenshots of diagrams, use `<SankeyExample />`. Heading anchors are written explicitly (`<h2 id="custom-colors">`).
+MDX components: `<SankeyExample input={`...`} settings={{...}} alt="..." caption editLabel />` renders the diagram as a prerendered inline SVG (`StaticSankey`: always a 1200px-wide canvas with the aspect ratio of the `settings` canvas and font size 18, scrolling sideways below 720px so text stays legible on phones; `alt` is its accessible label), the input below it and an "Open in editor" link built with `buildShareUrl`; `<ColorTable />` and `<ColorCount />` render the CSS colours from `CSS3_NAMES_TO_HEX`. Do not add screenshots of diagrams, use `<SankeyExample />`. Heading anchors are written explicitly (`<h2 id="custom-colors">`) and are linked from other pages, so don't rename them. Internal links in MDX (`[text](/how-to/page#anchor)`) become router links.
 
 ## Rendering
 
 Rendering is split so that the same code draws the editor preview, the prerendered how-to pages and the exports:
 
-- `src/lib/sankey/layout` (`layoutSankey` expensive: columns, ordering, sizes; `placeLayout` cheap: manual positions, restacked links, paths)
-- `src/lib/sankey/render/scene.ts`: `prepareScene(diagram, settings)` runs the layout plus colours and label texts (memoised in the editor on `layoutSettingKeys` only); `placeScene(prepared, settings, positions)` is the cheap per-drag-frame part and returns a plain-data `Scene` (nodes, links, gradients, label spots). Colours: `render/colors.ts`, label placement and collision nudging: `render/labels.ts`, themes and font: `render/theme.ts`, deterministic text width estimate (no canvas measuring, so server and client agree): `render/text.ts`
-- `SankeySvg` (`src/components/sankey`) draws a `Scene`, nothing else: no DOM access, no layout. `StaticSankey` is the non-interactive wrapper for content pages. `SankeyDiagram` is the editor stage: zoom/pan/pinch and node dragging (`use-stage.ts`, pointer events), hover/tap focus, `FlowTooltip`
+- `src/lib/sankey/layout` (`layoutSankey` expensive: columns, ordering, sizes; `placeLayout` cheap: manual positions, restacked links, paths). Flows with a value of 0 and nodes that only have such flows are left out entirely; links refer to nodes by index. Nodes of one column are ordered by barycenter sweeps plus swapping neighbors that cross (long links take part through dummy nodes); bars are at least 3px tall, never leave the canvas (gaps shrink first, then the value scale)
+- `src/lib/sankey/render/scene.ts`: `prepareScene(diagram, settings)` runs the layout plus colours and label texts (memoised in the editor on `layoutSettingKeys` only); `placeScene(prepared, settings, positions)` is the cheap per-drag-frame part and returns a plain-data `Scene` (nodes, links, gradients, label spots, the watermark's position; coordinates rounded to 2 decimals). Links reference gradients by index (`paint: {gradient: n}`), the component adds its own id prefix. Colours: `render/colors.ts`, label placement and collision nudging: `render/labels.ts`, themes and font: `render/theme.ts`, deterministic text width estimate (no canvas measuring, so server and client agree): `render/text.ts`
+- `SankeySvg` (`src/components/sankey`) draws a `Scene`, nothing else: no DOM access, no layout. `StaticSankey` is the non-interactive wrapper for content pages. `SankeyDiagram` is the editor stage: zoom/pan/pinch and node dragging (`use-stage.ts`, pointer events), hover/tap focus, `FlowTooltip`. Every `SankeySvg` prefixes its gradient ids with its own `useId`, so several diagrams can share a page
 
 Look:
 
 - Nodes are crisp rounded bars. Every node gets its own colour from the palette in order of first appearance (so neighbours differ; with "colour by first word" the first word decides); node colour lines and explicit flow colours override (`assignNodeColors`)
-- Flows are filled ribbons leaving and entering nodes horizontally, stacked flush; their height is proportional to the value. Top and bottom edge are the same curve shifted by the width (`ribbonPath`), so sibling ribbons tile exactly at any steepness; steep ribbons only get a gentler curve. Flows scaling below 1px are drawn 1px thick (`drawnWidth`, layout stays proportional). Flows default to a gradient from the source to the target colour (gradients are shared per colour pair)
-- Flows against the flow direction (cycles) run as rounded loops (stroked centre line, `loopPath`) in lanes below the diagram. Shorter loops are nested inside longer ones, and the longer ones take the upper slot on both nodes so loops never cross. Flows skipping columns pass through reserved waypoints that follow a dragged end
-- Labels: name in semibold, value regular and muted, with a thin halo (`paint-order`) and an optional background pill. Labels wider than the room next to their node (the column gap, or at most 22% of the canvas beyond the diagram) wrap at word boundaries with the value on the last line (`wrapLabel`). Overlapping labels are nudged apart vertically (multi-line aware) and stay on the canvas; labels move clear of loops attached to their node. Text widths come from measured Geist advances (`render/text-metrics.ts`)
+- Flows are filled ribbons leaving and entering nodes horizontally, stacked flush; their height is proportional to the value. Top and bottom edge are the same curve shifted by the width (`ribbonPath`), so sibling ribbons tile exactly at any steepness; steep ribbons only get a gentler curve. Flows scaling below 1px are drawn 1px thick (`drawnWidth`, layout stays proportional). Flows default to a gradient from the source to the target colour with in-between stops blended in OKLCH, so unrelated hues do not go grey in the middle (`gradientStops`; gradients are shared per colour pair)
+- Flows against the flow direction (cycles) run as rounded loops (stroked centre line, `loopPath`) in lanes below the diagram. Shorter loops are nested inside longer ones, and the longer ones take the upper slot on both nodes so loops never cross. Loops only stack up on the nodes they share, and their corner radius is their thickness plus a small clearance, so back edges in big graphs stay compact. Flows skipping columns pass through reserved waypoints that follow a dragged end
+- Labels: name in semibold, value regular in a slightly transparent ink (`muted`, readable over any flow), with a thin halo (`paint-order`) and an optional background pill. Labels wider than the room next to their node (the column gap, or at most 22% of the canvas beyond the diagram) wrap at word boundaries with the value on the last line (`wrapLabel`). The outermost labels keep a margin to the canvas edge: the margin beside the diagram is reserved from the widest label of that column (capped), so all labels of a column wrap alike. A label sits on the side of its node that has no loops (else beyond them). Overlapping labels are nudged apart vertically (multi-line aware) and stay on the canvas; a column whose labels cannot all fit is spread over the whole height and overlaps evenly (`placeLabels`). Text widths come from measured Geist advances (`render/text-metrics.ts`)
 - The canvas background is part of the SVG, so exports match the preview and do not depend on the site theme. On the dark canvas flows are drawn 40% stronger
 - Hovering (mouse) or tapping (touch) a node or flow dims everything not connected to it and shows a tooltip with `Source → Target`, the value and its share of the total and of the source
 
 Interaction:
 
 - Nodes are dragged by their bar or label (pointer events: mouse, touch, pen). They stay on the canvas and snap to the x of their column within 14px. Double-click / double-tap releases a node to automatic placement. Positions persist through `setNodePosition`; the "reset node positions" button clears them
-- The stage fits the canvas into the available space. Plain wheel and two-finger trackpad scroll pan; pinch (wheel with ctrl) and ctrl/cmd+wheel zoom towards the cursor; touch pinch zooms, dragging empty space pans, buttons zoom and fit. Zoom is a CSS transform on a wrapper, never on the `<svg>`, so exports are unaffected
+- The stage fits the canvas into the available space. Plain wheel and two-finger trackpad scroll pan; pinch (wheel with ctrl) and ctrl/cmd+wheel zoom towards the cursor; touch pinch zooms, dragging empty space pans, buttons zoom and fit. Panning always keeps part of the canvas in view. The zoom controls and the "Reset node positions" button (shown only while an existing node has a manual position) live in a bar below the stage, never over the canvas; double-click/double-tap a node releases its position. Nodes get an invisible wider hit area (`data-hit`, 24px on touch, sized via `--node-hit`) that exports drop. Zoom is a CSS transform on a wrapper, never on the `<svg>`, so exports are unaffected
 
-Exports (`src/lib/sankey/download.ts`) serialise a clean copy of the `<svg>`: `data-*` attributes, inline styles and classes (all interaction state) are removed and the Geist font is embedded, so SVG and PNG look like the preview anywhere. `exportAsPNG`/`copyPNG` render at canvas size times `scale`.
+Exports (`src/lib/sankey/download.ts`) serialise a clean copy of the `<svg>`: `data-*` attributes, inline styles and classes (all interaction state) are removed and only the Geist subsets the diagram's text needs are embedded, so SVG and PNG look like the preview anywhere. `exportAsPNG`/`copyPNG` render at canvas size times `scale`.
 
 ## Sankey Diagram Settings
 
-Settings are defined once in `src/lib/sankey/settings.ts` (key, URL id, group, type, default, bounds/options, label, help). Types, defaults, URL/storage validation (numbers clamped, enums by name or v1 index) and the Settings tab are all derived from it; this list is a summary. Settings, input and manual node positions persist to localStorage (`src/lib/sankey/editor-state.ts`, saved 300 ms after an edit and flushed on `pagehide`); a share link in the URL wins over stored state. A first visit on a portrait phone starts with a 1000x800 canvas, because 16:9 is unreadably small on a phone stage.
+Settings are defined once in `src/lib/sankey/settings.ts` (key, URL id, group, type, default, bounds/options, label, help). Types, defaults, URL/storage validation (numbers clamped, enums by name or v1 index) and the Settings tab are all derived from it; this list is a summary. Settings, input and manual node positions persist to localStorage (`src/lib/sankey/editor-state.ts`, saved 300 ms after an edit and flushed on `pagehide`); a share link in the URL wins over stored state. A tab only saves when it changed something since its last save, so a second tab never overwrites newer work with its stale state. `loadSession()` reads share link, storage and backup once. A first visit on a small screen (narrower than 40rem or shorter than 30rem) starts with a 640x560 canvas, because 16:9 is unreadably small on a phone stage; the settings reset buttons return to that device default (`defaults` in the context), and the "Fit stage" canvas preset sizes the canvas to the stage's aspect ratio (640-1920px wide).
 
-A diagram that gets replaced (share link, loaded example, import, clear, anonymize) is kept as a single-slot `backup` (`replaceInput`, `restoreBackup`, `dismissBackup` in `src/lib/sankey-context.tsx`) when it holds something the user wrote. It is persisted separately, survives reloads until dismissed, and the editor offers "Undo" (a swap, so undoing is undoable) in `BackupNotice`.
+A diagram that gets replaced (share link, loaded example, import, clear, anonymize) is kept as a single-slot `backup` (`replaceInput`, `restoreBackup`, `dismissBackup` in `src/lib/sankey-context.tsx`) when it holds something the user wrote. It is persisted separately and survives reloads until it is dismissed or the input is edited. `BackupNotice` floats over the editor (never shifting it) and offers "Restore previous", which brings the diagram back and closes the notice. Imports are limited to 500 KB, and the issue list shows the first 50 issues.
 
 The following settings can be configured in the settings menu, grouped by category:
 
@@ -141,7 +144,7 @@ The following settings can be configured in the settings menu, grouped by catego
 
 - sankey-settings-precision (integer, default: 1, min: 0, max: 15): Number of decimals to show for values
 - sankey-settings-hidezeros (boolean, default: true): Trim numbers like "100.0" to "100", regardless of the precision setting
-- sankey-settings-separators (boolean, default: false): Add thousands separators of the locale (e.g. 5,000,000)
+- sankey-settings-separators (boolean, default: false): Add thousands separators (e.g. 5,000,000). All numbers are always formatted as `en-US`, so a diagram looks the same for everyone and in exports
 - sankey-settings-prefix (string, default: ""): Prefix to add to each value (e.g. "€")
 - sankey-settings-suffix (string, default: ""): Suffix to add to each value (e.g. "%")
 - sankey-settings-hidenumbers (boolean, default: false): Hide all numbers from the diagram
@@ -164,25 +167,25 @@ The following settings can be configured in the settings menu, grouped by catego
   - "inside": all labels sit right of their node, except the last column's, which sit left of it, so nothing is placed beyond the diagram
   - "above": the label sits above its node, left-aligned in the first column, right-aligned in the last column and centred otherwise
 - sankey-settings-sort-nodes-by-linenumber (boolean, default: false): If checked nodes keep the order of their first appearance in each column; otherwise the layout minimises link crossings
-- sankey-settings-font-size (integer, default: 20, min: 0): Font size for the node labels and other text elements
+- sankey-settings-font-size (integer, default: 20, min: 6): Font size for the node labels and other text elements
 
 **Canvas:**
 
 - sankey-settings-canvas-theme (enum, default: "light", options: light, dark): Background and text colours of the diagram, independent of the site theme
 - sankey-settings-transparent-background (boolean, default: false): Draw no background (PNG and SVG exports are transparent)
-- sankey-settings-canvas-width (integer, default: 1920, min: 0): Width of the canvas in pixels
-- sankey-settings-canvas-height (integer, default: 1080, min: 0): Height of the canvas in pixels
+- sankey-settings-canvas-width (integer, default: 1920, min: 100): Width of the canvas in pixels
+- sankey-settings-canvas-height (integer, default: 1080, min: 100): Height of the canvas in pixels
 - sankey-settings-disable-watermark (boolean, default: false): If checked the "SankeyDiagram.net" watermark rendered at the bottom-center of the canvas will be hidden
 
-**Debug:**
+**Tools:**
 
-- sankey-anonymize-data-button (button): On click the input data will be anonymized (`anonymize` in `src/lib/sankey/anonymize.ts`): node names are replaced with random strings of equal length, all values are multiplied with one random factor so it stays proportional, comments are dropped
+- sankey-anonymize-data-button (button): On click the input data will be anonymized (`anonymize` in `src/lib/sankey/anonymize.ts`): node names are replaced with random strings of equal length, all values are multiplied with one random factor so it stays proportional (each value keeps its number of decimals), comments are dropped
 - Reset settings (button)
 
 ## Editor UI
 
 - `src/routes/index.tsx`: the editor (`ClientOnly`, with the prerendered `EditorSkeleton` as fallback) followed by the prerendered `HomeContent` (h1, syntax, features, guide links) and `SiteFooter`. The first viewport is the tool only.
-- Layout (`EditorLayout`): below the header the editor fills `100dvh`. Where there is room (`split:` variant in `styles.css`: width >= 64rem, or landscape >= 40rem) the panel (25rem, collapsible) sits beside the stage. Otherwise the stage is pinned on top (`clamp(16rem, 38dvh, 26rem)`) and the panel below it, so the diagram stays visible while editing. The stage captures touch gestures, so on phones it must not fill the viewport.
+- Layout (`EditorLayout`): where there is room (`split:` variant in `styles.css`: width >= 64rem, or landscape >= 40rem) the editor is an app filling `100dvh` below the header, with the panel (25rem, collapsible, its own scroll container) beside the stage. Otherwise the page scrolls: the stage is `sticky top-0` with `--stage-h` (`clamp(5.5rem, 40dvh, 26rem)`, so it shrinks with the viewport and the keyboard), the panel is not a scroll container and the home content follows it. The stage captures touch gestures, so a swipe has to start on the panel to scroll the page. Touch targets are raised to 44px by one `pointer: coarse` rule in `styles.css` (not on the stage).
 - Panel tabs: Input (`CodeEditor` textarea with line-number gutter, no wrapping; issues debounced 700 ms, click jumps to the line; `.txt` import by button or drop; example picker from `src/lib/sankey/examples.ts`; syntax cheat sheet), Settings (rendered generically from `settingDefinitions`: groups, switch/slider+number/select/text by type, palette swatches for enums that use `paletteNames`, per-setting reset, canvas presets), Export (PNG at 1x-3x, copy PNG, SVG, share link with length, text file; `ActionButton` shows progress, success and errors), About.
 - Theme: `ThemeToggle` stores `light | dark | auto` under `theme`; the no-flash script in `__root.tsx` applies it before paint. The TanStack devtools are loaded lazily in development only (`components/Devtools.tsx`).
 - Touch targets: `pointer-coarse:` variants raise buttons and menu items to 40-44px; text inputs are 16px below `md`.
@@ -221,35 +224,25 @@ export {Button};
 
 ### TanStack Router Patterns
 
-- Use `createFileRoute()` for file-based routes
-- Server routes: `export const Route = createFileRoute('/path')({ server: { handlers: { GET: async ... } } })`
-- Route components: Named `RouteComponent`
-- Define context interfaces: `interface MyRouterContext { queryClient: QueryClient }`
+- Use `createFileRoute()` for file-based routes; route components are named `RouteComponent`
+- The site is prerendered, there is no server: server routes (`server: {handlers: {GET}}`) only exist to be prerendered into files (`sitemap.xml`, `robots.txt`, see `vite.config.ts`)
+- Content pages share one splat route (`src/routes/$.tsx`). Its `to='/$'` links are not type-checked, `src/content/links.test.ts` checks every literal internal link in components and MDX instead
+- Keep `src/routes/` free of non-route files (tests, helpers), the router would treat them as routes
 
-Example:
+### State
 
-```tsx
-export const Route = createFileRoute('/users/')({
-  component: RouteComponent,
-});
+- Page data comes from route loaders (content pages) or is static
+- The editor's state (input, settings, node positions) lives in one React context, `src/lib/sankey-context.tsx`. It is persisted to `localStorage` and read from share links by `src/lib/sankey/editor-state.ts`; there is no state library
+- Derive values during render instead of syncing them with effects
 
-function RouteComponent() {
-  return <div>User page</div>;
-}
-```
+### React Compiler
 
-### State Management
-
-- Route data: Use TanStack Router loaders
-- Client data: Use TanStack Query `useQuery`
-- State updates: Immer patterns with React state
+The React Compiler is enabled (`babel-plugin-react-compiler` through `@rolldown/plugin-babel` in `vite.config.ts`), so components and hooks must stay compiler-friendly: follow the Rules of React, do not read or write `ref.current` during render, do not mutate props, state or values created during render. Do not add `useMemo`, `useCallback` or `memo` for performance; add them only where identity is semantically needed.
 
 ### Testing
 
-- Use Vitest + Testing Library
-- Test files: `*.test.ts` or `*.spec.ts`
-- Component testing with `render`, `screen`, `waitFor`
-- Run single test: `pnpm test path/to/test.test.ts`
+- Vitest (`jsdom` environment), test files are colocated `*.test.ts` and cover pure logic: the parser, layout, settings, share links and the content layer. There are no component tests
+- Run a single file: `pnpm test path/to/test.test.ts`
 
 ### General Rules
 
@@ -259,5 +252,5 @@ function RouteComponent() {
 - Leverage Tailwind CSS v4 features
 - Use path alias `@/*` for all src imports (configured in tsconfig.json)
 - Use `as` assertions sparingly - prefer type guards
-- Leverage TanStack's inferred types for routes and queries
+- Leverage TanStack's inferred types for routes and loader data
 - Use the `agent-browser` skill for testing the UI and your changes in a controllable browser

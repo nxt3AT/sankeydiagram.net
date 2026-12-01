@@ -1,4 +1,4 @@
-import {memo} from 'react';
+import {memo, useId} from 'react';
 import type {ComponentProps} from 'react';
 import {FONT_FAMILY} from '@/lib/sankey/render/theme';
 import type {Focus} from '@/lib/sankey/render/focus';
@@ -12,8 +12,10 @@ const HALO = 0.16;
 
 interface SankeySvgProps extends Omit<ComponentProps<'svg'>, 'children'> {
   scene: Scene;
-  /** Emphasises these parts and dims the rest. */
+  /** Emphasizes these parts and dims the rest. */
   focus?: Focus | null;
+  /** Gives nodes tap targets whose size follows `--node-hit` (a stroke width), so they stay usable when zoomed out. */
+  interactive?: boolean;
   /** Accessible description of the diagram. */
   label?: string;
 }
@@ -22,8 +24,15 @@ interface SankeySvgProps extends Omit<ComponentProps<'svg'>, 'children'> {
  * Draws a scene. Pure and free of DOM access, so it renders the same on the server and in the browser.
  * `data-*` attributes and inline styles only exist for interaction and are dropped from exports.
  */
-export function SankeySvg({scene, focus, label = 'Sankey diagram', ...props}: SankeySvgProps) {
+export function SankeySvg({
+  scene,
+  focus,
+  interactive = false,
+  label = 'Sankey diagram',
+  ...props
+}: SankeySvgProps) {
   const {width, height} = scene;
+  const idPrefix = useId().replace(/\W/g, '');
   return (
     <svg
       xmlns='http://www.w3.org/2000/svg'
@@ -36,10 +45,11 @@ export function SankeySvg({scene, focus, label = 'Sankey diagram', ...props}: Sa
       {...props}
     >
       <defs>
-        {scene.gradients.map(({id, from, to}) => (
-          <linearGradient key={id} id={id}>
-            <stop offset='0' stopColor={from} />
-            <stop offset='1' stopColor={to} />
+        {scene.gradients.map(({stops}, i) => (
+          <linearGradient key={i} id={`${idPrefix}g${i}`}>
+            {stops.map((color, stop) => (
+              <stop key={stop} offset={stop / (stops.length - 1)} stopColor={color} />
+            ))}
           </linearGradient>
         ))}
       </defs>
@@ -50,7 +60,11 @@ export function SankeySvg({scene, focus, label = 'Sankey diagram', ...props}: Sa
             key={i}
             index={i}
             path={link.path}
-            paint={link.paint}
+            paint={
+              typeof link.paint === 'string'
+                ? link.paint
+                : `url(#${idPrefix}g${link.paint.gradient})`
+            }
             width={link.width}
             loop={link.loop}
             opacity={scene.flowOpacity}
@@ -68,6 +82,7 @@ export function SankeySvg({scene, focus, label = 'Sankey diagram', ...props}: Sa
             width={node.width}
             height={node.height}
             fill={node.fill}
+            interactive={interactive}
             state={stateOf(focus?.nodes, i)}
           />
         ))}
@@ -92,7 +107,7 @@ export function SankeySvg({scene, focus, label = 'Sankey diagram', ...props}: Sa
       {scene.watermark && (
         <text
           x={width / 2}
-          y={height - 12}
+          y={scene.watermark.y}
           textAnchor='middle'
           fontSize={13}
           fill={scene.muted}
@@ -113,6 +128,7 @@ function stateOf(lit: ReadonlySet<number> | undefined, index: number): State {
 }
 
 const dimmedStyle = {opacity: DIMMED};
+const hitStyle = {strokeWidth: 'var(--node-hit, 0)'};
 
 const Ribbon = memo(function Ribbon({
   index,
@@ -160,6 +176,7 @@ const Bar = memo(function Bar({
   width,
   height,
   fill,
+  interactive,
   state,
 }: {
   index: number;
@@ -168,19 +185,36 @@ const Bar = memo(function Bar({
   width: number;
   height: number;
   fill: string;
+  interactive: boolean;
   state: State;
 }) {
+  const barHeight = Math.max(height, 1);
   return (
-    <rect
-      x={x}
-      y={y}
-      width={width}
-      height={Math.max(height, 1)}
-      rx={Math.min(3, width / 2, height / 2)}
-      fill={fill}
-      data-node={index}
-      style={state === 'dimmed' ? dimmedStyle : undefined}
-    />
+    <>
+      <rect
+        x={x}
+        y={y}
+        width={width}
+        height={barHeight}
+        rx={Math.min(3, width / 2, height / 2)}
+        fill={fill}
+        data-node={index}
+        style={state === 'dimmed' ? dimmedStyle : undefined}
+      />
+      {interactive && (
+        <rect
+          x={x}
+          y={y}
+          width={width}
+          height={barHeight}
+          fill='transparent'
+          stroke='transparent'
+          data-node={index}
+          data-hit=''
+          style={hitStyle}
+        />
+      )}
+    </>
   );
 });
 

@@ -15,7 +15,7 @@ export function EditorSkeleton() {
           </div>
           <div className='flex flex-1 flex-col gap-3 p-3 split:p-4'>
             <div className={`${bar} h-8 w-2/3`} />
-            <div className={`${bar} min-h-32 flex-1`} />
+            <div className={`${bar} min-h-48 flex-1`} />
           </div>
         </div>
       }

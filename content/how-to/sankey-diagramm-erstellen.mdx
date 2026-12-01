@@ -2,11 +2,13 @@
 title: Sankey-Diagramm erstellen – kostenlos online mit Beispiel
 description: Erstelle kostenlos und ohne Anmeldung ein Sankey-Diagramm. Bearbeite das Beispiel mit eigenen Zahlen und lade dein Diagramm als PNG oder SVG herunter.
 lang: de
+published: 2026-11-29
+summary: Schritt für Schritt zum Sankey-Diagramm, mit Beispiel für ein Monatsbudget.
 translations:
   en: /how-to/create-a-sankey-diagram
 nav:
   label: Sankey-Diagramm erstellen (Deutsch)
-  order: 5
+  order: 6
 ---
 
 # Sankey-Diagramm kostenlos online erstellen
@@ -38,12 +40,14 @@ Wenn deine Daten in Excel stehen, ordne Quelle, Betrag und Ziel den Spalten A, B
 
 ## 2. Sankey-Diagramm aus den Daten erzeugen
 
-Öffne das Beispiel oben oder starte mit dem [Sankey-Diagramm-Generator](/). Füge deine Zeilen im Reiter **Input** ein. Der Generator zeigt dir das Diagramm direkt neben oder unter der Eingabe.
+Öffne das Beispiel oben oder starte mit dem [Sankey-Diagramm-Generator](/). Füge deine Zeilen im Reiter **Input** ein. Der Generator zeigt dir das Diagramm sofort neben oder über der Eingabe.
 
-Schreibe gemeinsame Knoten in jeder Zeile gleich, damit die Flüsse zusammenlaufen. Im Beispiel sammelt `Monatsbudget` beide Einnahmen und verteilt sie auf die Ausgaben und Rücklagen. Für ein ausgeglichenes Budget müssen die 3.500 € auf beiden Seiten übereinstimmen. Falls die Vorschau nach dem Einfügen noch die alten Daten zeigt, klicke neben dem Eingabefeld auf den Aktualisieren-Knopf.
+Schreibe gemeinsame Knoten in jeder Zeile gleich, damit die Flüsse zusammenlaufen. Im Beispiel sammelt `Monatsbudget` beide Einnahmen und verteilt sie auf die Ausgaben und Rücklagen. Für ein ausgeglichenes Budget müssen die 3.500 € auf beiden Seiten übereinstimmen.
+
+Du musst nicht jeden Betrag selbst ausrechnen. Schreibst du `[fill]` statt eines Betrags, fließt alles zum Ziel, was vom Eingang der Quelle nach ihren anderen Flüssen übrig ist. Im Beispiel könnte die letzte Zeile `Monatsbudget [fill] Sonstiges` lauten und würde ebenfalls 400 € ergeben. Mit `[?]` übernimmt ein Fluss den Betrag, den sein Ziel noch weitergibt, abzüglich der Flüsse mit festem Betrag, die es bereits erreichen.
 
 ## 3. Diagramm als PNG oder SVG herunterladen
 
-Öffne den Reiter **Export** und wähle **Download as PNG** für eine Bilddatei, die du direkt in Dokumente und Präsentationen einfügen kannst. Mit **Download as SVG** erhältst du eine Vektorgrafik, die beim Vergrößern scharf bleibt.
+Öffne den Reiter **Export** und wähle **Download PNG** für eine Bilddatei, die du direkt in Dokumente und Präsentationen einfügen kannst. Mit **Download SVG** erhältst du eine Vektorgrafik, die beim Vergrößern scharf bleibt.
 
-[Read the English guide](/how-to/create-a-sankey-diagram)
+Alle Funktionen der Eingabe, etwa Farben, Rechenausdrücke und Prozentwerte, erklärt die [englische Anleitung](/how-to/create-a-sankey-diagram).

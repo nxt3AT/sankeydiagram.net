@@ -18,7 +18,7 @@ export function SyntaxGuide() {
         <ChevronRight className='text-muted-foreground size-4 transition-transform group-open:rotate-90' />
         Syntax cheat sheet
       </summary>
-      <dl className='grid gap-x-3 gap-y-2 px-3 pb-3 text-xs sm:grid-cols-1'>
+      <dl className='grid gap-x-3 gap-y-2 px-3 pb-3 text-xs'>
         {SYNTAX.map(([code, meaning]) => (
           <div key={code}>
             <dt>

@@ -6,17 +6,22 @@ import {cn} from '@/lib/utils';
 interface CodeEditorProps {
   value: string;
   onChange: (value: string) => void;
-  /** 1-based lines to mark in the gutter. */
-  markedLines?: ReadonlySet<number>;
-  /** Called with a dropped text file's content and name. */
-  onFile?: (text: string, name: string) => void;
+  /** 1-based lines to highlight. */
+  markedLines?: readonly number[];
+  onFile?: (file: File) => void;
   ref?: Ref<HTMLTextAreaElement>;
   placeholder?: string;
 }
 
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
 
-/** A plain textarea with a line-number gutter. Lines never wrap, so numbers always line up. */
+function countLines(text: string) {
+  let count = 1;
+  for (let at = text.indexOf('\n'); at !== -1; at = text.indexOf('\n', at + 1)) count++;
+  return count;
+}
+
+/** A plain textarea with a line-number gutter. Lines never wrap, so numbers always line up. The page scrolls on after the editor's last line. */
 export function CodeEditor({
   value,
   onChange,
@@ -26,20 +31,21 @@ export function CodeEditor({
   placeholder,
 }: CodeEditorProps) {
   const [dropping, setDropping] = useState(false);
-  const lineCount = value.split('\n').length;
+  const lineCount = countLines(value);
+  const rows = value === '' && placeholder ? countLines(placeholder) : lineCount;
 
   function handleDrop(event: DragEvent) {
     event.preventDefault();
     setDropping(false);
     const file = event.dataTransfer.files[0];
-    if (file && onFile) void file.text().then((text) => onFile(text, file.name));
+    if (file) onFile?.(file);
   }
 
   return (
     <div
       data-editor-scroll
       className={cn(
-        'bg-background focus-within:border-ring focus-within:ring-ring/30 relative min-h-48 flex-1 overflow-auto overscroll-contain rounded-lg border transition-shadow focus-within:ring-3',
+        'bg-background isolate focus-within:border-ring focus-within:ring-ring/30 relative max-h-[50dvh] min-h-32 flex-1 overflow-auto rounded-lg border transition-shadow focus-within:ring-3 split:max-h-none',
         dropping && 'border-primary ring-primary/30 ring-3',
       )}
       onDragOver={(event) => {
@@ -50,25 +56,26 @@ export function CodeEditor({
       onDragLeave={() => setDropping(false)}
       onDrop={handleDrop}
     >
-      <div className='grid min-h-full grid-cols-[auto_1fr]'>
-        <ol
+      <div className='relative grid min-h-full grid-cols-[auto_1fr]'>
+        {markedLines?.map((line) => (
+          <div
+            key={line}
+            aria-hidden
+            className='border-destructive bg-destructive/10 pointer-events-none absolute inset-x-0 h-6 border-l-2'
+            style={{top: `calc(0.5rem + ${line - 1} * 1.5rem)`}}
+          />
+        ))}
+        <div
           aria-hidden
-          className='bg-muted/50 text-muted-foreground sticky left-0 z-10 py-2 pr-2 pl-3 text-right font-mono text-xs leading-6 select-none'
+          className='bg-muted/50 text-muted-foreground sticky left-0 z-10 py-2 pr-2 pl-3 text-right font-mono text-xs leading-6 whitespace-pre select-none'
         >
-          {Array.from({length: lineCount}, (_, index) => (
-            <li
-              key={index}
-              className={cn(markedLines?.has(index + 1) && 'text-destructive font-semibold')}
-            >
-              {index + 1}
-            </li>
-          ))}
-        </ol>
+          {Array.from({length: lineCount}, (_, index) => index + 1).join('\n')}
+        </div>
         <textarea
           ref={ref}
           aria-label='Diagram data'
           value={value}
-          rows={lineCount}
+          rows={rows}
           wrap='off'
           spellCheck={false}
           autoCapitalize='off'

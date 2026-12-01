@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {assignNodeColors, linkPaint} from '@/lib/sankey/render/colors';
+import {assignNodeColors, gradientStops, linkPaint} from '@/lib/sankey/render/colors';
 import {palettes} from '@/lib/sankey/palettes';
 
 const none = new Map<string, string>();
@@ -47,5 +47,39 @@ describe('linkPaint', () => {
 
   it('lets an explicit flow color win', () => {
     expect(linkPaint('#ff0000', '#111111', '#222222', 'gradient')).toEqual({color: '#ff0000'});
+  });
+});
+
+const chroma = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16));
+  return Math.max(r, g, b) - Math.min(r, g, b);
+};
+
+describe('gradientStops', () => {
+  it('keeps both ends and adds blended colors in between', () => {
+    const stops = gradientStops('#4f7cd9', '#ee8a4a');
+    expect(stops).toHaveLength(5);
+    expect(stops[0]).toBe('#4f7cd9');
+    expect(stops.at(-1)).toBe('#ee8a4a');
+    expect(stops.every((stop) => /^#[\da-f]{6}$/.test(stop))).toBe(true);
+  });
+
+  it('does not fade to grey between unrelated hues', () => {
+    const [from, , middle, , to] = gradientStops('#4f7cd9', '#ee8a4a');
+    const srgbMiddle = '#9e8391';
+    expect(chroma(middle)).toBeGreaterThan(0.6 * Math.min(chroma(from), chroma(to)));
+    expect(chroma(middle)).toBeGreaterThan(chroma(srgbMiddle));
+  });
+
+  it('blends towards a grey end without a detour through another hue', () => {
+    const [, quarter] = gradientStops('#ef4444', '#9ca3af');
+    const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(quarter.slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(g);
+    expect(r).toBeGreaterThan(b);
+  });
+
+  it('understands short hex codes and leaves other formats alone', () => {
+    expect(gradientStops('#f00', '#00f')).toHaveLength(5);
+    expect(gradientStops('red', '#00f')).toEqual(['red', '#00f']);
   });
 });

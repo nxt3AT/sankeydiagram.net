@@ -9,17 +9,16 @@ import {
 } from 'react';
 import type {ReactNode, RefObject} from 'react';
 import {
+  deviceDefaults,
   hasWork,
-  initialBackup,
-  initialEditorState,
+  loadSession,
   saveBackup,
   saveEditorState,
 } from '@/lib/sankey/editor-state';
 import type {Backup, EditorState} from '@/lib/sankey/editor-state';
 import {parseDiagram} from '@/lib/sankey/parser';
 import type {ParsedDiagram} from '@/lib/sankey/parser';
-import {readShareUrl} from '@/lib/sankey/share-link';
-import {coerceSetting, defaultSettings} from '@/lib/sankey/settings';
+import {coerceSetting} from '@/lib/sankey/settings';
 import type {SettingKey, SankeySettings} from '@/lib/sankey/settings';
 
 const SAVE_DELAY_MS = 300;
@@ -33,14 +32,18 @@ interface SankeyEditor extends EditorState {
   resetNodePositions: () => void;
   /** Swaps in a new diagram (settings stay). Whatever was there is kept as `backup` unless it was untouched. */
   replaceInput: (input: string, message: string) => void;
-  /** The diagram that was replaced last, if any; it survives reloads until dismissed. */
+  /** The diagram that was replaced last. It survives reloads until dismissed or until the input is edited. */
   backup: Backup | undefined;
-  /** Brings the backup back and keeps the diagram it replaces as the new backup. */
+  /** Brings the backup back, replacing the current diagram. */
   restoreBackup: () => void;
   dismissBackup: () => void;
+  /** The settings this device starts with, which the reset buttons return to. */
+  defaults: SankeySettings;
   /** Parsed from the input with low priority, so typing stays responsive on big inputs. */
   diagram: ParsedDiagram;
   svgRef: RefObject<SVGSVGElement | null>;
+  /** The element that holds the diagram stage, to size the canvas after it. */
+  stageRef: RefObject<HTMLDivElement | null>;
 }
 
 const SankeyContext = createContext<SankeyEditor | null>(null);
@@ -52,24 +55,36 @@ export function useSankey(): SankeyEditor {
 }
 
 export function SankeyProvider({children}: {children: ReactNode}) {
-  const [state, setState] = useState<EditorState>(initialEditorState);
-  const [backup, setBackup] = useState<Backup | undefined>(initialBackup);
+  const [session] = useState(loadSession);
+  const [defaults] = useState(deviceDefaults);
+  const [state, setState] = useState(session.state);
+  const [backup, setBackup] = useState(session.backup);
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const unsaved = useRef(session.fromShareLink);
 
   const deferredInput = useDeferredValue(state.input);
   const diagram = useMemo(() => parseDiagram(deferredInput), [deferredInput]);
 
   useEffect(() => {
     // Drop a share link from the address bar so a reload restores the saved edits instead.
-    if (readShareUrl(window.location.search)) {
+    if (session.fromShareLink) {
       window.history.replaceState(null, '', window.location.pathname + window.location.hash);
     }
-  }, []);
-
-  useEffect(() => saveBackup(backup), [backup]);
+  }, [session]);
 
   useEffect(() => {
-    const save = () => saveEditorState(state);
+    if (backup !== session.backup) saveBackup(backup);
+  }, [backup, session]);
+
+  useEffect(() => {
+    if (state !== session.state) unsaved.current = true;
+    // Another tab may have saved newer work, so a tab that changed nothing must not overwrite it.
+    const save = () => {
+      if (!unsaved.current) return;
+      unsaved.current = false;
+      saveEditorState(state);
+    };
     const timer = setTimeout(save, SAVE_DELAY_MS);
     const saveWhenLeaving = () => {
       if (document.visibilityState === 'hidden') save();
@@ -81,14 +96,19 @@ export function SankeyProvider({children}: {children: ReactNode}) {
       window.removeEventListener('pagehide', save);
       document.removeEventListener('visibilitychange', saveWhenLeaving);
     };
-  }, [state]);
+  }, [state, session]);
 
   const editor: SankeyEditor = {
     ...state,
     diagram,
     svgRef,
+    stageRef,
     backup,
-    setInput: (input) => setState((current) => ({...current, input})),
+    defaults,
+    setInput: (input) => {
+      setState((current) => ({...current, input}));
+      setBackup(undefined);
+    },
     setSetting: (key, value) => {
       const settingValue = coerceSetting(key, value);
       if (settingValue === undefined) return;
@@ -97,7 +117,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
         settings: {...current.settings, [key]: settingValue},
       }));
     },
-    resetSettings: () => setState((current) => ({...current, settings: defaultSettings})),
+    resetSettings: () => setState((current) => ({...current, settings: defaults})),
     setNodePosition: (name, x, y) =>
       setState((current) => ({
         ...current,
@@ -113,13 +133,13 @@ export function SankeyProvider({children}: {children: ReactNode}) {
     resetNodePositions: () => setState((current) => ({...current, nodePositions: {}})),
     replaceInput: (input, message) => {
       if (input === state.input) return;
-      if (hasWork(state)) setBackup({message, state});
+      setBackup(hasWork(state) ? {message, state} : undefined);
       setState({...state, input, nodePositions: {}});
     },
     restoreBackup: () => {
       if (!backup) return;
-      setBackup({message: 'Went back to your previous diagram.', state});
       setState(backup.state);
+      setBackup(undefined);
     },
     dismissBackup: () => setBackup(undefined),
   };

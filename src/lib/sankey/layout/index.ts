@@ -19,7 +19,7 @@ export function layoutSankey(
   options: LayoutOptions,
   graph: LayerGraph = buildLayers(flows),
 ): SankeyLayout {
-  if (flows.length === 0) return {nodes: [], links: [], nodeWidth: options.nodeWidth};
+  if (graph.links.length === 0) return {nodes: [], links: [], nodeWidth: options.nodeWidth};
   orderColumns(graph, options.sortByLine);
   return placeNodes(graph, options);
 }

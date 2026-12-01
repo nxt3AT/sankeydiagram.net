@@ -6,10 +6,10 @@ const guides = (resolvePage('/how-to')?.children ?? []).filter((page) => !page.n
 /** Links to the pages of the how-to section, written in the language of each page. */
 export function GuideLinks({
   className,
-  showDescriptions = false,
+  showSummaries = false,
 }: {
   className?: string;
-  showDescriptions?: boolean;
+  showSummaries?: boolean;
 }) {
   return (
     <ul className={className}>
@@ -23,9 +23,9 @@ export function GuideLinks({
           >
             {page.title}
           </Link>
-          {showDescriptions && (
+          {showSummaries && (
             <p className='text-muted-foreground mt-1 text-sm' lang={page.lang}>
-              {page.description}
+              {page.summary ?? page.description}
             </p>
           )}
         </li>

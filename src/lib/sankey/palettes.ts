@@ -118,13 +118,13 @@ export type PaletteName = keyof typeof palettes;
 
 export const paletteNames = Object.keys(palettes) as PaletteName[];
 
-/** The colour at `index` of a palette, starting over after its last colour. */
+/** The color at `index` of a palette, starting over after its last color. */
 export function paletteColor(palette: PaletteName, index: number): string {
   const colors = palettes[palette];
   return colors[index % colors.length];
 }
 
-/** The word a name is coloured by when "colour by first word" is enabled, else the whole name. */
+/** The word a name is colored by when "color by first word" is enabled, else the whole name. */
 export function colorKey(name: string, firstWordOnly: boolean): string {
   return firstWordOnly ? (/[\p{L}\p{N}_]+/u.exec(name)?.[0] ?? name) : name;
 }

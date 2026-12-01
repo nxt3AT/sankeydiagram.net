@@ -62,6 +62,12 @@ describe('anonymize', () => {
     expect(output.split('\n')).toHaveLength(7);
   });
 
+  it('keeps the number of decimals of every value and drops unreadable amounts', () => {
+    const result = anonymize('a [3000] b\na [1.25] c\na [0.5] d\na [abc] e', seeded(2));
+    const amounts = result.split('\n').map((line) => /\[(.+?)\]/.exec(line)![1]);
+    expect(amounts.map((amount) => amount.split('.')[1]?.length ?? 0)).toEqual([0, 2, 1]);
+  });
+
   it('stays unique even when there are more nodes than one-letter names', () => {
     const many = Array.from(
       {length: 200},

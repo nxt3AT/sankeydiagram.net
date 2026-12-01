@@ -1,10 +1,10 @@
 import {buildLayers, layoutSankey, placeLayout} from '@/lib/sankey/layout';
-import type {LayoutNode, NodePositionOverrides, SankeyLayout} from '@/lib/sankey/layout';
+import type {NodePositionOverrides, SankeyLayout} from '@/lib/sankey/layout';
 import {diagramTotal, formatValue} from '@/lib/sankey/format';
 import type {ParsedDiagram} from '@/lib/sankey/parser';
 import type {SankeySettings} from '@/lib/sankey/settings';
-import {assignNodeColors, linkPaint} from '@/lib/sankey/render/colors';
-import {labelSide, placeLabels} from '@/lib/sankey/render/labels';
+import {assignNodeColors, gradientStops, linkPaint} from '@/lib/sankey/render/colors';
+import {labelRoom, placeLabels} from '@/lib/sankey/render/labels';
 import type {LabelAnchor} from '@/lib/sankey/render/labels';
 import {themes} from '@/lib/sankey/render/theme';
 import {textWidth} from '@/lib/sankey/render/text';
@@ -13,13 +13,16 @@ import {wrapLabel} from '@/lib/sankey/render/wrap';
 /** Space between a node's name and its value, in em. */
 const VALUE_GAP = 0.4;
 const LABEL_GAP = 9;
-const CANVAS_EDGE = 8;
+/** Labels stay this far from the top edge, and from the bottom edge without a watermark. */
+const LABEL_EDGE = 4;
+/** Space at the bottom of the canvas the diagram keeps free for the watermark. */
+const WATERMARK_SPACE = 20;
 /** Labels reaching beyond the diagram take at most this share of the canvas width. */
 const MAX_OUTSIDE_SHARE = 0.22;
-/** Labels above their nodes may take this share of the column spacing, as neighbours centre over their own node. */
-const ABOVE_ROOM_SHARE = 0.5;
 /** Labels are never wrapped narrower than this many font sizes. */
 const MIN_ROOM = 5;
+
+const round = (value: number) => Math.round(value * 100) / 100;
 
 export interface SceneNode {
   name: string;
@@ -55,14 +58,13 @@ export interface SceneLink {
   /** Drawn as a stroke along `path` instead of a filled outline. */
   loop: boolean;
   path: string;
-  /** A colour, or `url(#id)` of one of `Scene.gradients`. */
-  paint: string;
+  /** A color, or the index of one of `Scene.gradients`. */
+  paint: string | {gradient: number};
 }
 
+/** Colors from the start to the end of a link, evenly spaced. */
 export interface Gradient {
-  id: string;
-  from: string;
-  to: string;
+  stops: string[];
 }
 
 /** Everything a renderer needs to draw a diagram; plain data without any DOM. */
@@ -72,8 +74,9 @@ export interface Scene {
   /** Null for a transparent canvas. */
   background: string | null;
   ink: string;
+  /** A slightly transparent ink for values and other secondary text, legible over any flow. */
   muted: string;
-  /** Colour of the outline that keeps labels legible on top of flows. */
+  /** Color of the outline that keeps labels legible on top of flows. */
   halo: string;
   fontSize: number;
   lineHeight: number;
@@ -81,7 +84,8 @@ export interface Scene {
   valueGap: number;
   flowOpacity: number;
   labelBackgroundOpacity: number;
-  watermark: boolean;
+  /** Where the watermark text is drawn, centered, or null when it is hidden. */
+  watermark: {y: number} | null;
   total: number;
   nodes: SceneNode[];
   links: SceneLink[];
@@ -119,34 +123,7 @@ export interface PreparedScene {
 }
 
 const lineHeightOf = (fontSize: number) => Math.round(fontSize * 1.3);
-
-/** How wide the label of a node may be before it wraps: the room its side of the node has. */
-function labelRoom(
-  node: LayoutNode,
-  columnX: readonly number[],
-  nodeWidth: number,
-  settings: LayoutSettings,
-): number {
-  const {nodeTextPlacement: placement, canvasWidth} = settings;
-  const last = columnX.length - 1;
-  const between = (column: number) =>
-    columnX[column + 1] - columnX[column] - nodeWidth - 2 * LABEL_GAP;
-  let room: number;
-  if (placement === 'above') {
-    room = ((columnX[last] - columnX[0]) / Math.max(1, last)) * ABOVE_ROOM_SHARE;
-  } else if (labelSide(node.column, last, placement) === 'left') {
-    room =
-      node.column === 0
-        ? node.x - LABEL_GAP - node.overhang.left - CANVAS_EDGE
-        : (between(node.column - 1) - node.overhang.left) / 2;
-  } else if (node.column === last) {
-    room = canvasWidth - (node.x + nodeWidth + LABEL_GAP + node.overhang.right) - CANVAS_EDGE;
-  } else {
-    const gap = between(node.column) - node.overhang.right;
-    room = placement === 'inside' && node.column + 1 === last ? gap / 2 : gap;
-  }
-  return Math.max(room, MIN_ROOM * settings.fontSize);
-}
+const marginOf = (fontSize: number) => Math.max(16, Math.round(fontSize * 1.2));
 
 /** Lays out the diagram and everything that does not change while nodes are dragged. */
 export function prepareScene(diagram: ParsedDiagram, settings: LayoutSettings): PreparedScene {
@@ -162,7 +139,7 @@ export function prepareScene(diagram: ParsedDiagram, settings: LayoutSettings): 
   );
 
   const values = graph.names.map((_, id) =>
-    formatValue(Math.max(graph.inflow[id], graph.outflow[id]), settings, total, 'en-US'),
+    formatValue(Math.max(graph.inflow[id], graph.outflow[id]), settings, total),
   );
   const valueWidths = values.map((value) =>
     value ? textWidth(value, fontSize) + VALUE_GAP * fontSize : 0,
@@ -178,7 +155,7 @@ export function prepareScene(diagram: ParsedDiagram, settings: LayoutSettings): 
     );
 
   const outside = settings.nodeTextPlacement === 'outside';
-  const margin = Math.max(16, Math.round(fontSize * 1.2));
+  const margin = marginOf(fontSize);
   const lineHeight = lineHeightOf(fontSize);
   const vertical = Math.max(margin, lineHeight / 2 + 6);
   const layout = layoutSankey(
@@ -188,9 +165,9 @@ export function prepareScene(diagram: ParsedDiagram, settings: LayoutSettings): 
       height: Math.max(1, settings.canvasHeight),
       padding: {
         top: settings.nodeTextPlacement === 'above' ? vertical + lineHeight : vertical,
-        bottom: vertical + (settings.disableWatermark ? 0 : 18),
-        left: outside ? CANVAS_EDGE + reserved(0) + LABEL_GAP : margin,
-        right: outside ? CANVAS_EDGE + reserved(graph.columns.length - 1) + LABEL_GAP : margin,
+        bottom: vertical + (settings.disableWatermark ? 0 : WATERMARK_SPACE),
+        left: outside ? margin + reserved(0) + LABEL_GAP : margin,
+        right: outside ? margin + reserved(graph.columns.length - 1) + LABEL_GAP : margin,
       },
       nodeWidth: settings.nodeWidth,
       nodeGap: Math.round(lineHeight * 1.5),
@@ -201,8 +178,17 @@ export function prepareScene(diagram: ParsedDiagram, settings: LayoutSettings): 
 
   const columnX: number[] = [];
   for (const node of layout.nodes) columnX[node.column] = node.x;
+  const roomLayout = {
+    placement: settings.nodeTextPlacement,
+    canvasWidth: settings.canvasWidth,
+    margin,
+    nodeWidth: layout.nodeWidth,
+    gap: LABEL_GAP,
+    minRoom: MIN_ROOM * fontSize,
+    columnX,
+  };
   const labels = layout.nodes.map((node, id) => {
-    const room = labelRoom(node, columnX, layout.nodeWidth, settings);
+    const room = labelRoom(node, roomLayout);
     const {lines, width} = wrapLabel(node.name, valueWidths[id], room, fontSize);
     return {lines, value: values[id], width};
   });
@@ -222,6 +208,7 @@ export function placeScene(
   const lineHeight = lineHeightOf(fontSize);
   const width = Math.max(1, settings.canvasWidth);
   const height = Math.max(1, settings.canvasHeight);
+  const bottomEdge = settings.disableWatermark ? LABEL_EDGE : WATERMARK_SPACE;
 
   const spots = placeLabels(
     placed.nodes.map((node, i) => ({
@@ -231,37 +218,43 @@ export function placeScene(
     })),
     {
       placement: settings.nodeTextPlacement,
-      canvas: {width},
-      bounds: {top: 2, bottom: height - (settings.disableWatermark ? 4 : 22)},
-      lastColumn: Math.max(0, ...placed.nodes.map((node) => node.column)),
+      canvasWidth: width,
+      margin: marginOf(fontSize),
+      bounds: {top: LABEL_EDGE, bottom: height - bottomEdge},
       nodeWidth: layout.nodeWidth,
       lineHeight,
       gap: LABEL_GAP,
     },
   );
 
-  const nodeIndex = new Map(placed.nodes.map((node, i) => [node.name, i]));
-  const gradients = new Map<string, Gradient>();
-
+  const gradients: Gradient[] = [];
+  const gradientIndexes = new Map<string, number>();
   const links = placed.links.map((link): SceneLink => {
-    const source = nodeIndex.get(link.source.name) ?? 0;
-    const target = nodeIndex.get(link.target.name) ?? 0;
-    const paint = linkPaint(link.color, colors[source], colors[target], settings.flowColorMode);
-    let fill: string;
+    const paint = linkPaint(
+      link.color,
+      colors[link.source],
+      colors[link.target],
+      settings.flowColorMode,
+    );
+    let fill: SceneLink['paint'];
     if ('color' in paint) {
       fill = paint.color;
     } else {
       const [from, to] = link.loop ? [paint.to, paint.from] : [paint.from, paint.to];
-      const id = `g${from}${to}`.replace(/\W/g, '');
-      gradients.set(id, {id, from, to});
-      fill = `url(#${id})`;
+      const key = `${from}>${to}`;
+      let gradient = gradientIndexes.get(key);
+      if (gradient === undefined) {
+        gradient = gradients.push({stops: gradientStops(from, to)}) - 1;
+        gradientIndexes.set(key, gradient);
+      }
+      fill = {gradient};
     }
     return {
       index: link.index,
-      source,
-      target,
+      source: link.source,
+      target: link.target,
       value: link.value,
-      width: link.drawnWidth,
+      width: round(link.drawnWidth),
       loop: link.loop,
       path: link.path,
       paint: fill,
@@ -280,26 +273,26 @@ export function placeScene(
     valueGap: VALUE_GAP * fontSize,
     flowOpacity: Math.min(1, (settings.flowOpacity / 100) * theme.flowBoost),
     labelBackgroundOpacity: settings.nodeTextBackgroundOpacity / 100,
-    watermark: !settings.disableWatermark,
+    watermark: settings.disableWatermark ? null : {y: height - WATERMARK_SPACE + 8},
     total,
     nodes: placed.nodes.map((node, i) => ({
       name: node.name,
-      x: node.x,
-      y: node.y,
+      x: round(node.x),
+      y: round(node.y),
       width: layout.nodeWidth,
-      height: node.height,
+      height: round(node.height),
       fill: settings.nodeUseColors ? colors[i] : theme.ink,
       value: node.value,
       inflow: node.inflow,
       outflow: node.outflow,
       label: {
         ...labels[i],
-        x: spots[i].x,
-        y: spots[i].y - ((labels[i].lines.length - 1) * lineHeight) / 2 + fontSize * 0.35,
+        x: round(spots[i].x),
+        y: round(spots[i].y - ((labels[i].lines.length - 1) * lineHeight) / 2 + fontSize * 0.35),
         anchor: spots[i].anchor,
       },
     })),
     links,
-    gradients: [...gradients.values()],
+    gradients,
   };
 }

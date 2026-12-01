@@ -1,6 +1,7 @@
 ---
 title: How to create a Sankey Diagram
 description: Learn how to create a Sankey Diagram easily with SankeyDiagram.net for powerful data-visualizations and data-driven storytelling.
+summary: The input syntax step by step, from flows and amounts to colors, math and node positions.
 published: 2024-06-27
 nav:
   label: How To create a Sankey Diagram
@@ -9,7 +10,7 @@ nav:
 
 # How to create a Sankey Diagram
 
-Also available in German: <a href="/how-to/sankey-diagramm-erstellen" lang="de" hrefLang="de">Sankey-Diagramm erstellen</a>.
+Also available in German: [Sankey-Diagramm erstellen](/how-to/sankey-diagramm-erstellen).
 
 ## 1. Basic Sankey Diagram
 
@@ -26,13 +27,13 @@ target [(32.5*2)] target two`}
 - **You can specify one flow per line.**
 - **SOURCE_NODE [AMOUNT] TARGET_NODE** is the basic syntax for a flow / link.
 - **Lines starting with a "//" are treated as comments and completely ignored in the output.**
-- Names are case-sensitive. ("a" is treated different as "A")
+- Names are case-sensitive. ("a" is treated differently from "A")
 
 <h2 id='auto-calculating-flow-amounts'>2. Auto-Calculating Flow Amounts ([?]-operator)</h2>
 
 <SankeyExample
   input={`salary [20] budget
-// the "?" operator automatically sums-up all outgoing values
+// "?" is whatever the target still has to pass on
 budget [?] groceries
 groceries [3] vegetables
 groceries [?] fruits
@@ -41,8 +42,9 @@ fruits [5] bananas`}
   alt='Sankey diagram of a salary of 20 flowing through a budget into groceries, which split into vegetables and fruits, and fruits into apples and bananas'
 />
 
-- **You can use "[?]" as the amount to automatically sum-up all the outgoing amounts of this flow.**
-- You can chain multiple "[?]" as long as there are some numeric values to sum-up in the end.
+- **You can use "[?]" as the amount to let SankeyDiagram.net calculate what the target still needs: the sum of its outgoing flows minus the flows that already enter it with a fixed amount.**
+- You can chain multiple "[?]" as long as there are some numeric values to sum up in the end.
+- The result is never negative.
 
 <h2 id='math-expressions'>3. Sankey Diagram with Math Expressions</h2>
 
@@ -57,7 +59,7 @@ subscriptions [(50/12)] library`}
   alt="Sankey diagram of a monthly salary of 833.3 flowing into a budget that pays 500 rent and 25 subscriptions, split into gym and library"
 />
 
-- **Math Expressions must be wrapped in () parantheses, e.g. [(1+1)].**
+- **Math Expressions must be wrapped in () parentheses, e.g. [(1+1)].**
 - Basic Operators +-\*/ and (nested) parentheses are supported.
 
 <h2 id='custom-colors'>4. Sankey Diagram with Custom Colors</h2>
@@ -75,7 +77,7 @@ target [20] target pink [#f1337f]`}
 - **You can optionally specify a custom color for each flow.**
 - **Colors are specified at the end of each line inside square-brackets.**
 - You can use a set of common pre-defined color names like "red", "blue", "green", or even enter custom hex-color-codes like "#FF0000".
-- Find a list of all supported shorthand color names here: [list of css color names with hex codees](/how-to/css-color-names-list-hex-code)
+- Find a list of all supported shorthand color names here: [list of css color names with hex codes](/how-to/css-color-names-list-hex-code)
 
 ## 5. Sankey Diagram with Loops
 
@@ -109,6 +111,66 @@ target four [10] target five`}
   alt="Sankey diagram in which all flows from sources starting with 'source' share one color and all flows from 'target' nodes share another"
 />
 
-- **If the setting "Pick color based on first word only" is checked, all flows where the source starts with the same word, will have the same color.**
+- **If the setting "Color by first word" (Flows) is checked, all flows where the source starts with the same word, will have the same color.**
+
+<h2 id='fill-remainder'>7. Filling the Remainder ([fill]-operator)</h2>
+
+<SankeyExample
+  input={`salary [100] budget
+budget [60] rent
+// "fill" sends whatever is left of budget's incoming amount
+budget [fill] surplus`}
+  alt='Sankey diagram of a salary of 100 flowing into a budget that pays 60 rent, with the remaining 40 flowing into a surplus'
+/>
+
+- **You can use "[fill]" as the amount to send everything that is left of the source's incoming amount after its other outgoing flows.**
+- The result is never negative.
+- Only one "[fill]" per source node is allowed. It can be combined with "[?]" and chained, in any line order.
+
+<h2 id='node-colors'>8. Coloring Nodes</h2>
+
+<SankeyExample
+  input={`salary [3000] budget
+side job [500] budget
+budget [1500] rent
+budget [?] food
+food [400] groceries
+food [150] restaurants [orange]
+// a line with only a node and a color sets that node's color
+budget [#2563eb]
+food [green]`}
+  alt='Sankey diagram of a budget in blue that pays rent and food, where food is green and its flow to restaurants is orange'
+/>
+
+- **A line that contains just a node name and a color sets the color of that node.**
+- Flows leaving that node use its color, unless the flow has a color of its own.
+- A color given to a flow also colors its target node, unless the node has a color line.
+
+<h2 id='percentages'>9. Showing Percentages</h2>
+
+<SankeyExample
+  input={`salary [3000] budget
+budget [1200] rent
+budget [900] food
+budget [fill] savings`}
+  settings={{valueMode: 'both'}}
+  alt='Sankey diagram of a budget in which every label shows its amount and its share of the total'
+/>
+
+- **Set "Show values as" (Data) to "Percent" to show every value as a share of the total flowing into the diagram, or to "Both" to show the amount and the percentage.**
+
+<h2 id='arranging-nodes'>10. Arranging Nodes</h2>
+
+<SankeyExample
+  input={`income [50] zebra
+income [30] apple
+income [20] mango`}
+  settings={{sortNodesByLineNumber: true}}
+  alt='Sankey diagram in which the targets zebra, apple and mango appear in the order they are written, not alphabetically'
+/>
+
+- **In the editor, drag a node to move it wherever you want it.** Moved nodes keep their position when you edit the diagram, as long as the node still exists. The "Reset node positions" button puts them back.
+- Moved positions are part of the share link.
+- By default nodes are arranged to keep crossing flows to a minimum. Turn on "Sort by line number" (Nodes) to list the nodes of each column in the order they first appear in the input, like in the diagram above.
 
 By using SankeyDiagram.net as a Sankey Chart creator, you can easily create Sankey Charts without sign-up for free. If you want to know what exactly Sankey Diagrams / Sankey Charts are, read ["What is a Sankey Diagram"](/how-to/what-is-a-sankey-diagram) and find out more about this useful data-visualization method.

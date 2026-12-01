@@ -61,7 +61,20 @@ describe('numbers and math', () => {
   it('reports division by zero and malformed expressions', () => {
     expect(parseDiagram('a [(1/0)] b')).toMatchObject({flows: [], issues: [{line: 1}]});
     expect(messages('a [(1+)] b')[0]).toMatch(/math expression/);
-    expect(messages('a [1.2.3] b')[0]).toMatch(/Invalid number/);
+    expect(messages('a [1.2.3] b')[0]).toMatch(/Cannot read the amount "1.2.3"/);
+  });
+
+  it.each([
+    ['x [(2+3)*2] y', 'Math must be wrapped in parentheses: write [((2+3)*2)]'],
+    ['x [2+3] y', 'Math must be wrapped in parentheses: write [(2+3)]'],
+    ['x [1e3] y', 'Cannot read the amount "1e3": use a number, [(math)], [?] or [fill]'],
+    ['x [100%] y', 'Cannot read the amount "100%": use a number, [(math)], [?] or [fill]'],
+    ['x [abc] y', 'Cannot read the amount "abc": use a number, [(math)], [?] or [fill]'],
+    ['x [] y', 'Missing amount between the brackets'],
+    ['x [  ] y [red]', 'Missing amount between the brackets'],
+    ['x [(1+] y', 'Cannot read the amount "(1+": use a number, [(math)], [?] or [fill]'],
+  ])('explains the unreadable amount in %j', (input, message) => {
+    expect(parseDiagram(input)).toMatchObject({flows: [], issues: [{line: 1, message}]});
   });
 
   it('rejects negative values', () => {
@@ -181,6 +194,16 @@ describe('[?]', () => {
     ]);
   });
 
+  it('says what happens when the need is already covered', () => {
+    expect(parseDiagram('x [10] b\na [?] b\nb [4] d').issues).toEqual([
+      {line: 2, message: '[?] is 0: "b" needs nothing more'},
+    ]);
+    expect(parseDiagram('x [10] b\na [?] b\nc [?] b\nb [4] d').issues).toEqual([
+      {line: 2, message: '[?] is 0: "b" needs nothing more'},
+      {line: 3, message: '[?] is 0: "b" needs nothing more'},
+    ]);
+  });
+
   it('terminates on cycles and reports them', () => {
     const {flows, issues} = parseDiagram('a [?] b\nb [?] a');
     expect(flows).toHaveLength(2);
@@ -224,8 +247,17 @@ describe('[fill]', () => {
     expect(values('a [10] b\nb [30] c\nb [fill] d')).toEqual([10, 30, 0]);
   });
 
-  it('is 0 for a source without incoming flows', () => {
-    expect(parseDiagram('a [fill] b')).toMatchObject({flows: [{value: 0}], issues: []});
+  it('is 0 and says why for a source without incoming flows', () => {
+    expect(parseDiagram('a [fill] b')).toMatchObject({
+      flows: [{value: 0}],
+      issues: [{line: 1, message: '[fill] found no flows entering "a"'}],
+    });
+  });
+
+  it('says so when nothing is left to fill', () => {
+    expect(parseDiagram('a [100] m\nm [100] z\nm [fill] w')).toMatchObject({
+      issues: [{line: 3, message: '[fill] is 0: "m" has nothing left'}],
+    });
   });
 
   it('composes with [?]', () => {
@@ -256,7 +288,7 @@ describe('[fill]', () => {
   });
 
   it('allows one fill per node on different nodes', () => {
-    expect(parseDiagram('a [fill] b\nc [fill] d').issues).toEqual([]);
+    expect(parseDiagram('x [5] a\na [fill] b\ny [5] c\nc [fill] d').issues).toEqual([]);
   });
 
   it('terminates when fill and [?] depend on each other', () => {

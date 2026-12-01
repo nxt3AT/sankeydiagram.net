@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {RotateCcw, Shuffle} from 'lucide-react';
+import {PanelSection} from '@/components/sankey/PanelSection';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
 import {
@@ -13,12 +14,7 @@ import {Slider} from '@/components/ui/slider';
 import {Switch} from '@/components/ui/switch';
 import {anonymize} from '@/lib/sankey/anonymize';
 import {palettes, paletteNames} from '@/lib/sankey/palettes';
-import {
-  defaultSettings,
-  settingDefinition,
-  settingGroups,
-  settingKeys,
-} from '@/lib/sankey/settings';
+import {settingDefinition, settingGroups, settingKeys} from '@/lib/sankey/settings';
 import type {SettingKey} from '@/lib/sankey/settings';
 import {useSankey} from '@/lib/sankey-context';
 
@@ -28,6 +24,9 @@ const CANVAS_PRESETS = [
   {label: '1:1', width: 1200, height: 1200},
   {label: '9:16 story', width: 1080, height: 1920},
 ] as const;
+
+/** "Fit stage" makes the canvas as wide as the stage, within these pixel widths. */
+const FIT_STAGE_WIDTH = {min: 640, max: 1920};
 
 function PaletteSwatches({name}: {name: string}) {
   const colors = palettes[name as keyof typeof palettes] ?? [];
@@ -43,8 +42,8 @@ function PaletteSwatches({name}: {name: string}) {
 function NumberField({
   id,
   value,
-  min,
-  max,
+  min = -Infinity,
+  max = Infinity,
   onCommit,
 }: {
   id: string;
@@ -54,8 +53,11 @@ function NumberField({
   onCommit: (value: number) => void;
 }) {
   const [draft, setDraft] = useState<string>();
-  const inRange = (number: number) =>
-    Number.isFinite(number) && number >= (min ?? -Infinity) && number <= (max ?? Infinity);
+
+  function commit(number: number) {
+    if (Number.isFinite(number)) onCommit(Math.min(max, Math.max(min, number)));
+    setDraft(undefined);
+  }
 
   return (
     <Input
@@ -65,18 +67,19 @@ function NumberField({
       min={min}
       max={max}
       value={draft ?? String(value)}
-      className='w-20 text-right tabular-nums pointer-coarse:h-10'
-      onChange={(event) => {
-        setDraft(event.target.value);
-        const number = event.target.valueAsNumber;
-        if (inRange(number)) onCommit(number);
+      className='w-20 text-right tabular-nums'
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={(event) => commit(event.target.valueAsNumber)}
+      onKeyDown={(event) => {
+        const direction = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
+        if (direction) {
+          event.preventDefault();
+          const typed = event.currentTarget.valueAsNumber;
+          commit((Number.isFinite(typed) ? typed : value) + direction * (event.shiftKey ? 10 : 1));
+        } else if (event.key === 'Enter') {
+          commit(event.currentTarget.valueAsNumber);
+        }
       }}
-      onBlur={(event) => {
-        const number = event.target.valueAsNumber;
-        if (Number.isFinite(number)) onCommit(number);
-        setDraft(undefined);
-      }}
-      onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
     />
   );
 }
@@ -103,7 +106,7 @@ function SettingControl({name}: {name: SettingKey}) {
           value={String(value)}
           placeholder={definition.placeholder}
           onChange={(event) => setSetting(name, event.target.value)}
-          className='w-28 pointer-coarse:h-10'
+          className='w-28'
         />
       );
     case 'number':
@@ -143,9 +146,9 @@ function SettingControl({name}: {name: SettingKey}) {
 }
 
 function SettingRow({name}: {name: SettingKey}) {
-  const {settings, setSetting} = useSankey();
+  const {settings, defaults, setSetting} = useSankey();
   const definition = settingDefinition(name);
-  const changed = settings[name] !== defaultSettings[name];
+  const changed = settings[name] !== defaults[name];
   const showsSlider =
     definition.type === 'number' && definition.min !== undefined && definition.max !== undefined;
 
@@ -162,7 +165,7 @@ function SettingRow({name}: {name: SettingKey}) {
             className='text-primary'
             aria-label={`Reset ${definition.label}`}
             title='Reset to default'
-            onClick={() => setSetting(name, defaultSettings[name])}
+            onClick={() => setSetting(name, defaults[name])}
           >
             <RotateCcw />
           </Button>
@@ -185,7 +188,7 @@ function SettingRow({name}: {name: SettingKey}) {
 }
 
 function CanvasPresets() {
-  const {settings, setSetting} = useSankey();
+  const {settings, stageRef, setSetting} = useSankey();
   const {canvasWidth, canvasHeight} = settings;
 
   function apply(width: number, height: number) {
@@ -193,13 +196,16 @@ function CanvasPresets() {
     setSetting('canvasHeight', height);
   }
 
-  const presets = [
-    ...CANVAS_PRESETS,
-    {label: 'Fit window', width: window.innerWidth, height: window.innerHeight},
-  ];
+  function fitStage() {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const width = Math.min(FIT_STAGE_WIDTH.max, Math.max(FIT_STAGE_WIDTH.min, stage.clientWidth));
+    apply(width, Math.round((width * stage.clientHeight) / stage.clientWidth));
+  }
+
   return (
     <div role='group' aria-label='Canvas size presets' className='flex flex-wrap gap-1.5 pt-2.5'>
-      {presets.map(({label, width, height}) => {
+      {CANVAS_PRESETS.map(({label, width, height}) => {
         const active = width === canvasWidth && height === canvasHeight;
         return (
           <Button
@@ -214,13 +220,16 @@ function CanvasPresets() {
           </Button>
         );
       })}
+      <Button size='sm' variant='outline' onClick={fitStage}>
+        Fit stage
+      </Button>
     </div>
   );
 }
 
 export function SettingsTab() {
-  const {settings, input, replaceInput, resetSettings} = useSankey();
-  const anyChanged = settingKeys.some((key) => settings[key] !== defaultSettings[key]);
+  const {settings, defaults, input, replaceInput, resetSettings} = useSankey();
+  const anyChanged = settingKeys.some((key) => settings[key] !== defaults[key]);
 
   return (
     <div className='flex flex-col gap-5'>
@@ -233,29 +242,17 @@ export function SettingsTab() {
       </div>
 
       {settingGroups.map((group) => (
-        <section key={group.id} aria-labelledby={`settings-${group.id}`}>
-          <h3
-            id={`settings-${group.id}`}
-            className='text-muted-foreground mb-0.5 text-xs font-semibold tracking-wide uppercase'
-          >
-            {group.label}
-          </h3>
+        <PanelSection key={group.id} title={group.label} className='gap-0.5'>
           {group.id === 'canvas' && <CanvasPresets />}
           {settingKeys
             .filter((name) => settingDefinition(name).group === group.id)
             .map((name) => (
               <SettingRow key={name} name={name} />
             ))}
-        </section>
+        </PanelSection>
       ))}
 
-      <section aria-labelledby='settings-tools'>
-        <h3
-          id='settings-tools'
-          className='text-muted-foreground mb-2 text-xs font-semibold tracking-wide uppercase'
-        >
-          Tools
-        </h3>
+      <PanelSection title='Tools'>
         <Button
           variant='outline'
           onClick={() => replaceInput(anonymize(input), 'Anonymized the diagram.')}
@@ -263,10 +260,10 @@ export function SettingsTab() {
           <Shuffle />
           Anonymize data
         </Button>
-        <p className='text-muted-foreground mt-1.5 text-xs'>
+        <p className='text-muted-foreground text-xs'>
           Randomizes node names and scales all values, e.g. to share a diagram without its data.
         </p>
-      </section>
+      </PanelSection>
     </div>
   );
 }

@@ -4,12 +4,8 @@ import type {ValueFormatSettings} from '@/lib/sankey/format';
 import {parseDiagram} from '@/lib/sankey/parser';
 import {defaultSettings} from '@/lib/sankey/settings';
 
-const format = (
-  value: number,
-  settings: Partial<ValueFormatSettings> = {},
-  total = 1000,
-  locale = 'en-US',
-) => formatValue(value, {...defaultSettings, ...settings}, total, locale);
+const format = (value: number, settings: Partial<ValueFormatSettings> = {}, total = 1000) =>
+  formatValue(value, {...defaultSettings, ...settings}, total);
 
 describe('formatValue', () => {
   it('rounds to the precision and hides trailing zeros by default', () => {
@@ -29,10 +25,9 @@ describe('formatValue', () => {
     expect(format(1 / 3, {precision: 15})).toBe('0.333333333333333');
   });
 
-  it('adds thousands separators of the locale', () => {
+  it('adds en-US thousands separators', () => {
     expect(format(5000000, {separators: true})).toBe('5,000,000');
-    expect(format(5000000, {separators: true}, 1, 'de-DE')).toBe('5.000.000');
-    expect(format(1234.5, {separators: true}, 1, 'de-DE')).toBe('1.234,5');
+    expect(format(1234.5, {separators: true})).toBe('1,234.5');
     expect(format(5000000)).toBe('5000000');
   });
 
@@ -60,8 +55,8 @@ describe('formatValue', () => {
     expect(format(1500, {valueMode: 'both', prefix: '€'}, 4000)).toBe('€1500 (37.5%)');
   });
 
-  it('uses the locale for percentages', () => {
-    expect(format(375, {valueMode: 'percent'}, 1000, 'de-DE')).toMatch(/^37,5\s%$/);
+  it('formats percentages as en-US', () => {
+    expect(format(375, {valueMode: 'percent'})).toBe('37.5%');
   });
 
   it('survives a zero total', () => {

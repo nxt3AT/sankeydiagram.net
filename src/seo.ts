@@ -10,6 +10,8 @@ interface PageHeadOptions {
   path: string;
   lang?: string;
   noindex?: boolean;
+  /** Let crawlers follow links on a `noindex` page. */
+  followLinks?: boolean;
   image?: string;
   published?: string;
   updated?: string;
@@ -19,6 +21,8 @@ interface PageHeadOptions {
 }
 
 export const absoluteUrl = (path: string) => (path === '/' ? SITE_URL : SITE_URL + path);
+
+const OG_IMAGE_ALT = 'Sankey diagram with colored flows between labeled nodes';
 
 const OG_LOCALES: Record<string, string> = {en: 'en_US', de: 'de_DE'};
 
@@ -66,6 +70,7 @@ export function pageHead(options: PageHeadOptions) {
     path,
     lang = 'en',
     noindex,
+    followLinks = false,
     image,
     published,
     updated,
@@ -78,12 +83,21 @@ export function pageHead(options: PageHeadOptions) {
     meta: [
       {title},
       {name: 'description', content: description},
-      ...(noindex ? [{name: 'robots', content: 'noindex, nofollow'}] : []),
+      ...(noindex
+        ? [{name: 'robots', content: followLinks ? 'noindex, follow' : 'noindex, nofollow'}]
+        : []),
       {property: 'og:title', content: title},
       {property: 'og:description', content: description},
       {property: 'og:type', content: isArticle ? 'article' : 'website'},
       {property: 'og:url', content: url},
       {property: 'og:image', content: absoluteUrl(image ?? OG_IMAGE)},
+      ...(image
+        ? []
+        : [
+            {property: 'og:image:width', content: '1200'},
+            {property: 'og:image:height', content: '630'},
+            {property: 'og:image:alt', content: OG_IMAGE_ALT},
+          ]),
       {property: 'og:locale', content: OG_LOCALES[lang] ?? lang},
       ...(published ? [{property: 'article:published_time', content: published}] : []),
       ...(updated ? [{property: 'article:modified_time', content: updated}] : []),
@@ -116,3 +130,13 @@ export function pageHead(options: PageHeadOptions) {
       : [],
   };
 }
+
+/** Head of the 404 page and of any URL that matches no page. */
+export const notFoundHead = () =>
+  pageHead({
+    title: pageTitle('404 Not Found'),
+    description: 'The page you are looking for does not exist.',
+    path: '/404',
+    noindex: true,
+    followLinks: true,
+  });

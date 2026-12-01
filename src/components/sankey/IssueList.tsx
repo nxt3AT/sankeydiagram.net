@@ -1,13 +1,18 @@
 import {CircleAlert} from 'lucide-react';
 import type {Issue} from '@/lib/sankey/parser';
 
+export const MAX_LISTED_ISSUES = 50;
+
 interface IssueListProps {
+  /** The issues to list, at most `MAX_LISTED_ISSUES`. */
   issues: readonly Issue[];
+  /** How many issues there are in all. */
+  total: number;
   input: string;
   onSelect: (line: number) => void;
 }
 
-export function IssueList({issues, input, onSelect}: IssueListProps) {
+export function IssueList({issues, total, input, onSelect}: IssueListProps) {
   const lines = input.split('\n');
   return (
     <section
@@ -16,9 +21,9 @@ export function IssueList({issues, input, onSelect}: IssueListProps) {
     >
       <h3 className='text-destructive flex items-center gap-1.5 px-3 pt-2 text-xs font-semibold'>
         <CircleAlert className='size-3.5' />
-        {issues.length === 1 ? '1 issue' : `${issues.length} issues`}
+        {total === 1 ? '1 issue' : `${total.toLocaleString()} issues`}
       </h3>
-      <ul className='max-h-32 overflow-y-auto overscroll-contain p-1'>
+      <ul className='max-h-32 overflow-y-auto p-1'>
         {issues.map((issue, index) => (
           <li key={index}>
             <button
@@ -36,6 +41,11 @@ export function IssueList({issues, input, onSelect}: IssueListProps) {
             </button>
           </li>
         ))}
+        {total > issues.length && (
+          <li className='text-muted-foreground px-2 py-1.5 text-xs'>
+            and {(total - issues.length).toLocaleString()} more
+          </li>
+        )}
       </ul>
     </section>
   );

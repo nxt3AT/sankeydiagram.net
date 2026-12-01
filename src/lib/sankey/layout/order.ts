@@ -3,10 +3,14 @@ import type {LayerEdge, LayerGraph, LayerNode} from '@/lib/sankey/layout/graph';
 const SWEEPS = 12;
 const MIN_WEIGHT = 1e-9;
 
+const bothSides = (node: LayerNode) => [...node.ins, ...node.outs];
+
 /**
- * Orders the nodes of every column to reduce weighted link crossings with barycenter sweeps,
- * keeping the best ordering seen. With `strict`, real nodes keep their input order and only the
- * dummy nodes of long links find their place between them.
+ * Orders the nodes of every column to reduce weighted link crossings with barycenter sweeps (down,
+ * up, then by both sides), each followed by swapping neighbors that cross each other's links,
+ * keeping the best ordering seen.
+ * With `strict`, real nodes keep their input order and only the dummy nodes of long links find
+ * their place between them.
  */
 export function orderColumns({columns}: LayerGraph, strict: boolean): void {
   columns.forEach(updatePositions);
@@ -16,6 +20,8 @@ export function orderColumns({columns}: LayerGraph, strict: boolean): void {
   for (let sweep = 0; sweep < SWEEPS && bestCrossings > 0; sweep++) {
     for (let c = 1; c < columns.length; c++) reorder(columns[c], (node) => node.ins, strict);
     for (let c = columns.length - 2; c >= 0; c--) reorder(columns[c], (node) => node.outs, strict);
+    for (const column of columns) reorder(column, bothSides, strict);
+    columns.forEach((column) => transpose(column, strict));
     const crossings = countCrossings(columns);
     if (crossings < bestCrossings) {
       best = snapshot(columns);
@@ -43,7 +49,7 @@ function reorder(column: LayerNode[], edges: (node: LayerNode) => LayerEdge[], s
   updatePositions(column);
 }
 
-/** Value-weighted mean position of the neighbours; zero-value links still count a little. */
+/** Value-weighted mean position of the neighbors; zero-value links still count a little. */
 function barycenter(node: LayerNode, edges: LayerEdge[]): number {
   let weighted = 0;
   let weights = 0;
@@ -53,6 +59,41 @@ function barycenter(node: LayerNode, edges: LayerEdge[]): number {
     weights += weight;
   }
   return weights > 0 ? weighted / weights : node.fraction;
+}
+
+/** Swaps neighbors for as long as that removes crossings with the links of either side. */
+function transpose(column: LayerNode[], strict: boolean) {
+  for (let improved = true; improved;) {
+    improved = false;
+    for (let i = 0; i + 1 < column.length; i++) {
+      const [upper, lower] = [column[i], column[i + 1]];
+      if (strict && upper.id >= 0 && lower.id >= 0) continue;
+      const kept = crossingsBetween(upper, lower);
+      const swapped = crossingsBetween(lower, upper);
+      if (swapped < kept) {
+        [column[i], column[i + 1]] = [lower, upper];
+        [upper.order, lower.order] = [lower.order, upper.order];
+        improved = true;
+      }
+    }
+  }
+  updatePositions(column);
+}
+
+/** Weighted crossings between the links of two neighbors in a column when `upper` is above `lower`. */
+function crossingsBetween(upper: LayerNode, lower: LayerNode): number {
+  let crossings = 0;
+  for (const [aboveEdges, belowEdges, end] of [
+    [upper.ins, lower.ins, (edge: LayerEdge) => edge.from],
+    [upper.outs, lower.outs, (edge: LayerEdge) => edge.to],
+  ] as const) {
+    for (const a of aboveEdges) {
+      for (const b of belowEdges) {
+        if (end(a).order > end(b).order) crossings += a.value * b.value;
+      }
+    }
+  }
+  return crossings;
 }
 
 function updatePositions(column: LayerNode[]) {
@@ -65,7 +106,7 @@ function updatePositions(column: LayerNode[]) {
   });
 }
 
-/** Weighted number of crossings, counted per pair of neighbouring columns with a Fenwick tree. */
+/** Weighted number of crossings, counted per pair of neighboring columns with a Fenwick tree. */
 function countCrossings(columns: LayerNode[][]): number {
   let crossings = 0;
   for (let c = 0; c + 1 < columns.length; c++) {

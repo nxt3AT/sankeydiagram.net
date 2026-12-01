@@ -2,7 +2,7 @@ import type {Scene} from '@/lib/sankey/render/scene';
 
 export type Target = {node: number} | {link: number};
 
-/** The parts of a diagram that stay emphasised while a node or a flow is hovered. */
+/** The parts of a diagram that stay emphasized while a node or a flow is hovered. */
 export interface Focus {
   nodes: ReadonlySet<number>;
   links: ReadonlySet<number>;

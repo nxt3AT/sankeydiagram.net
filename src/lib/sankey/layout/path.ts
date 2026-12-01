@@ -4,7 +4,7 @@ import type {Point} from '@/lib/sankey/layout/types';
 const FLAT_HANDLE = 0.5;
 const STEEP_HANDLE = 0.3;
 
-const round = (value: number) => Math.round(value * 10) / 10;
+const round = (value: number) => Math.round(value * 100) / 100;
 const pair = (x: number, y: number) => `${round(x)},${round(y)}`;
 
 interface Knot extends Point {
@@ -43,9 +43,9 @@ function segment(from: Knot, to: Knot): [string, string, string] {
  * bottom edges are the same curve shifted by the width, so ribbons stacked on a node tile exactly.
  */
 export function ribbonPath(points: readonly Point[], width: number): string {
-  const centre = withSlopes(points);
+  const center = withSlopes(points);
   const half = width / 2;
-  const shifted = (dy: number): Knot[] => centre.map(({x, y, slope}) => ({x, y: y + dy, slope}));
+  const shifted = (dy: number): Knot[] => center.map(({x, y, slope}) => ({x, y: y + dy, slope}));
   const top = shifted(-half);
   const bottom = shifted(half);
 
@@ -68,23 +68,31 @@ const turn = (from: Point, corner: Point, to: Point) => {
 };
 
 /**
- * Centre line of a ribbon running against the flow: it leaves its source to the right, runs in a lane
- * below the diagram and returns to the target from the left, with rounded corners of radius `reach`
- * (the sideways distance of its vertical runs from the nodes). Meant to be stroked with the link width.
+ * Center line of a ribbon running against the flow: it leaves its source to the right, runs in a lane
+ * below the diagram and returns to the target from the left. Its vertical runs are `reach` away from the
+ * nodes and its corners have radius `radius`. Meant to be stroked with the link width.
  */
-export function loopPath(start: Point, end: Point, lane: number, reach: number): string {
-  const out = Math.max(0, Math.min(reach, (lane - start.y) / 2));
-  const back = Math.max(0, Math.min(reach, (lane - end.y) / 2));
-  const right = start.x + out;
-  const left = end.x - back;
+export function loopPath(
+  start: Point,
+  end: Point,
+  lane: number,
+  reach: number,
+  radius: number,
+): string {
+  const out = Math.max(0, Math.min(radius, (lane - start.y) / 2));
+  const back = Math.max(0, Math.min(radius, (lane - end.y) / 2));
+  const right = start.x + reach;
+  const left = end.x - reach;
   return (
     `M${pair(start.x, start.y)}` +
-    turn(start, {x: right, y: start.y}, {x: right, y: start.y + out}) +
+    `L${pair(right - out, start.y)}` +
+    turn({x: right - out, y: start.y}, {x: right, y: start.y}, {x: right, y: start.y + out}) +
     `L${pair(right, lane - out)}` +
-    turn({x: right, y: lane - out}, {x: right, y: lane}, {x: start.x, y: lane}) +
-    `L${pair(end.x, lane)}` +
-    turn({x: end.x, y: lane}, {x: left, y: lane}, {x: left, y: lane - back}) +
+    turn({x: right, y: lane - out}, {x: right, y: lane}, {x: right - out, y: lane}) +
+    `L${pair(left + back, lane)}` +
+    turn({x: left + back, y: lane}, {x: left, y: lane}, {x: left, y: lane - back}) +
     `L${pair(left, end.y + back)}` +
-    turn({x: left, y: end.y + back}, {x: left, y: end.y}, end)
+    turn({x: left, y: end.y + back}, {x: left, y: end.y}, {x: left + back, y: end.y}) +
+    `L${pair(end.x, end.y)}`
   );
 }

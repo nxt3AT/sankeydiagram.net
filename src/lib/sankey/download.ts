@@ -1,7 +1,11 @@
-import fontUrl from '@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url';
+import {embeddedFontFaces} from '@/lib/sankey/export-font';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const FILENAME = 'sankey-diagram';
+/** Browsers give no signal that a download has started, so the object URL is kept around for a while. */
+const REVOKE_DELAY_MS = 30_000;
+/** Browsers decode the fonts embedded in an SVG image after it has loaded, so drawing it right away would leave out its text. */
+const FONT_SETTLE_MS = 500;
 
 function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
@@ -9,31 +13,7 @@ function downloadBlob(blob: Blob, filename: string): void {
   link.href = url;
   link.download = filename;
   link.click();
-  URL.revokeObjectURL(url);
-}
-
-async function toDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('load', () => resolve(String(reader.result)));
-    reader.addEventListener('error', () => reject(reader.error));
-    reader.readAsDataURL(blob);
-  });
-}
-
-let fontFace: Promise<string> | undefined;
-
-/** The font the diagram is drawn in, as a self-contained `@font-face`, so exports look like the preview anywhere. */
-function embeddedFontFace(): Promise<string> {
-  fontFace ??= fetch(fontUrl)
-    .then((response) => response.blob())
-    .then(toDataUrl)
-    .then(
-      (data) =>
-        `@font-face{font-family:'Geist Variable';font-weight:100 900;font-style:normal;src:url(${data}) format('woff2')}`,
-    );
-  fontFace.catch(() => (fontFace = undefined));
-  return fontFace;
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }
 
 function viewBoxSize(svg: SVGSVGElement): {width: number; height: number} {
@@ -41,10 +21,11 @@ function viewBoxSize(svg: SVGSVGElement): {width: number; height: number} {
   return {width, height};
 }
 
-/** A standalone copy of the diagram: the drawing only, without interaction state, and with its font. */
+/** A standalone copy of the diagram: the drawing only, without interaction state, and with the fonts of its text. */
 async function standaloneSvg(svg: SVGSVGElement): Promise<string> {
   const copy = svg.cloneNode(true);
   if (!(copy instanceof SVGSVGElement)) throw new Error('Expected an <svg> element');
+  copy.querySelectorAll('[data-hit]').forEach((element) => element.remove());
   for (const element of [copy, ...copy.querySelectorAll('*')]) {
     for (const name of element.getAttributeNames()) {
       if (name.startsWith('data-') || name === 'style' || name === 'class' || name === 'tabindex') {
@@ -57,7 +38,7 @@ async function standaloneSvg(svg: SVGSVGElement): Promise<string> {
   copy.setAttribute('height', String(height));
 
   const style = document.createElementNS(SVG_NAMESPACE, 'style');
-  style.textContent = await embeddedFontFace().catch(() => '');
+  style.textContent = await embeddedFontFaces(svg.textContent ?? '').catch(() => '');
   copy.prepend(style);
   return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(copy)}`;
 }
@@ -77,6 +58,7 @@ async function renderPng(svg: SVGSVGElement, scale: number): Promise<Blob> {
     const image = new Image(pixels.width, pixels.height);
     image.src = source;
     await image.decode();
+    await new Promise((resolve) => setTimeout(resolve, FONT_SETTLE_MS));
 
     const canvas = document.createElement('canvas');
     canvas.width = pixels.width;

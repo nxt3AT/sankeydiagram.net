@@ -1,4 +1,5 @@
-import {useMemo, useState} from 'react';
+import {useState} from 'react';
+import type {CSSProperties} from 'react';
 import {Maximize2, Minus, Plus, RotateCcw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {FlowTooltip} from '@/components/sankey/FlowTooltip';
@@ -9,7 +10,9 @@ import {useSankey} from '@/lib/sankey-context';
 import {focusOn} from '@/lib/sankey/render/focus';
 import type {Target} from '@/lib/sankey/render/focus';
 import {layoutSettingKeys, placeScene, prepareScene} from '@/lib/sankey/render/scene';
+import type {LayoutSettings} from '@/lib/sankey/render/scene';
 import {describeTarget} from '@/lib/sankey/render/tooltip';
+import type {SankeySettings} from '@/lib/sankey/settings';
 import {cn} from '@/lib/utils';
 
 const CHECKERBOARD = 'repeating-conic-gradient(#8883 0% 25%, transparent 0% 50%) 0 0 / 20px 20px';
@@ -17,6 +20,17 @@ const CHECKERBOARD = 'repeating-conic-gradient(#8883 0% 25%, transparent 0% 50%)
 interface Hover {
   target: Target;
   at: {x: number; y: number};
+}
+
+/** The layout settings of `settings`, keeping the previous object while none of them changed. */
+function useLayoutSettings(settings: SankeySettings): LayoutSettings {
+  const picked = Object.fromEntries(
+    layoutSettingKeys.map((key) => [key, settings[key]]),
+  ) as LayoutSettings;
+  const [stable, setStable] = useState(picked);
+  if (layoutSettingKeys.every((key) => stable[key] === picked[key])) return stable;
+  setStable(picked);
+  return picked;
 }
 
 /** The editor's preview: the diagram on a zoomable stage where nodes can be dragged around. */
@@ -33,83 +47,77 @@ export function SankeyDiagram() {
   const [dragged, setDragged] = useState<DraggedNode | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
 
-  const layoutKey = layoutSettingKeys.map((key) => settings[key]).join('\u0001');
-  const prepared = useMemo(() => prepareScene(diagram, settings), [diagram, layoutKey]);
-  const columnX = useMemo(() => prepared.layout.nodes.map((node) => node.x), [prepared]);
-
+  const prepared = prepareScene(diagram, useLayoutSettings(settings));
   const positions = dragged
     ? {...nodePositions, [dragged.name]: {x: dragged.x, y: dragged.y}}
     : nodePositions;
-  const scene = useMemo(
-    () => placeScene(prepared, settings, positions),
-    [prepared, settings, positions],
-  );
+  const scene = placeScene(prepared, settings, positions);
 
-  const stage = useStage({
+  const {stageRef, handlers, view, size, gesturing, isFitted, fit, zoomBy} = useStage({
     scene,
-    columnX,
+    columnX: prepared.layout.nodes.map((node) => node.x),
     onDragNode: setDragged,
     onMoveNode: setNodePosition,
     onReleaseNode: releaseNodePosition,
     onFocus: (target, at) => setHover(target && {target, at}),
   });
 
-  if (diagram.flows.length === 0) {
-    return (
-      <div className='text-muted-foreground flex h-full items-center justify-center text-sm'>
-        Enter some data on the left to generate a Sankey diagram.
-      </div>
-    );
-  }
-
   const target = hover?.target;
   const exists =
     target &&
     ('node' in target ? target.node < scene.nodes.length : target.link < scene.links.length);
-  const {view} = stage;
+  const hasMovedNodes = scene.nodes.some((node) => Object.hasOwn(nodePositions, node.name));
 
   return (
-    <div
-      ref={stage.stageRef}
-      {...stage.handlers}
-      data-gesture={stage.gesturing || undefined}
-      className={cn(
-        'bg-muted/50 relative h-full min-h-64 w-full touch-none overflow-hidden rounded-lg select-none',
-        '[&_[data-node]]:cursor-grab data-gesture:[&_*]:cursor-grabbing',
-        '[&_[data-link]]:transition-opacity [&_[data-node]]:transition-opacity',
-      )}
-    >
+    <div className='bg-muted/50 flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg'>
       <div
-        className='absolute top-0 left-0 origin-top-left shadow-md ring-1 ring-black/10'
-        style={{
-          transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
-          background: scene.background ? undefined : CHECKERBOARD,
-        }}
+        ref={stageRef}
+        {...handlers}
+        data-gesture={gesturing || undefined}
+        className={cn(
+          'relative min-h-0 flex-1 touch-none overflow-hidden select-none',
+          '[&_[data-node]]:cursor-grab data-gesture:[&_*]:cursor-grabbing',
+          '[&_[data-link]]:transition-opacity [&_[data-node]]:transition-opacity',
+        )}
       >
-        <SankeySvg
-          ref={svgRef}
-          scene={scene}
-          focus={exists ? focusOn(scene, target) : null}
-          className='block'
-        />
+        <div
+          className='absolute top-0 left-0 origin-top-left shadow-md ring-1 ring-black/10 [--node-hit:calc(8px/var(--zoom))] pointer-coarse:[--node-hit:calc(24px/var(--zoom))]'
+          style={
+            {
+              '--zoom': view.scale,
+              transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
+              background: scene.background ? undefined : CHECKERBOARD,
+            } as CSSProperties
+          }
+        >
+          <SankeySvg
+            ref={svgRef}
+            scene={scene}
+            focus={exists ? focusOn(scene, target) : null}
+            interactive
+            className='block'
+          />
+        </div>
+
+        {exists && hover && !gesturing && (
+          <FlowTooltip
+            tooltip={describeTarget(scene, target, settings)}
+            at={hover.at}
+            stage={size}
+          />
+        )}
       </div>
 
-      {exists && hover && !stage.gesturing && (
-        <FlowTooltip
-          tooltip={describeTarget(scene, target, settings)}
-          at={hover.at}
-          stage={stage.size}
-        />
-      )}
-
-      <div
-        className='absolute right-2 bottom-2 left-2 flex items-center justify-between gap-2'
-        onPointerDown={(event) => event.stopPropagation()}
-      >
-        {Object.keys(nodePositions).length > 0 ? (
-          <Button variant='outline' size='xs' onClick={resetNodePositions}>
+      <div className='bg-card text-card-foreground flex items-center justify-between gap-2 border-t p-2'>
+        {hasMovedNodes ? (
+          <Button
+            variant='outline'
+            size='xs'
+            className='pointer-coarse:h-11'
+            onClick={resetNodePositions}
+          >
             <RotateCcw data-icon='inline-start' />
-            Reset Node Positions
+            Reset node positions
           </Button>
         ) : (
           <span />
@@ -118,8 +126,9 @@ export function SankeyDiagram() {
           <Button
             variant='outline'
             size='icon-xs'
+            className='pointer-coarse:size-11'
             aria-label='Zoom out'
-            onClick={() => stage.zoomBy(-1)}
+            onClick={() => zoomBy(-1)}
           >
             <Minus />
           </Button>
@@ -129,17 +138,19 @@ export function SankeyDiagram() {
           <Button
             variant='outline'
             size='icon-xs'
+            className='pointer-coarse:size-11'
             aria-label='Zoom in'
-            onClick={() => stage.zoomBy(1)}
+            onClick={() => zoomBy(1)}
           >
             <Plus />
           </Button>
           <Button
             variant='outline'
             size='icon-xs'
+            className='pointer-coarse:size-11'
             aria-label='Fit diagram to view'
-            disabled={stage.isFitted}
-            onClick={stage.fit}
+            disabled={isFitted}
+            onClick={fit}
           >
             <Maximize2 />
           </Button>

@@ -54,6 +54,7 @@ export function evaluateExpression(source: string): number {
  * when every group behind it has exactly three digits, otherwise it is the decimal mark.
  */
 export function parseNumber(text: string): number {
+  if (!/^-?[\d.,]+$/.test(text)) return NaN;
   const lastComma = text.lastIndexOf(',');
   const lastDot = text.lastIndexOf('.');
   let normalized = text;
@@ -70,17 +71,27 @@ export function parseNumber(text: string): number {
 
 /** Interprets the text between the brackets of a flow: a number, a `(math expression)`, `?` or `fill`. */
 export function parseAmount(raw: string): Amount {
-  const text = raw.trim().toLowerCase();
+  const shown = raw.trim();
+  const text = shown.toLowerCase();
   if (text === '?') return {type: 'auto'};
   if (text === 'fill') return {type: 'fill'};
+  if (text === '') return error('Missing amount between the brackets');
 
-  const isExpression = text.startsWith('(');
-  const value = isExpression ? evaluateExpression(text) : parseNumber(text);
+  if (text.startsWith('(') && text.endsWith(')')) {
+    const value = evaluateExpression(text);
+    return Number.isFinite(value)
+      ? {type: 'number', value}
+      : error(`Invalid math expression "${shown}" (check the parentheses and division by zero)`);
+  }
+
+  const value = parseNumber(text);
   if (Number.isFinite(value)) return {type: 'number', value};
-  return {
-    type: 'error',
-    message: isExpression
-      ? `Invalid math expression "${raw.trim()}" (check the syntax and division by zero)`
-      : `Invalid number "${raw.trim()}"`,
-  };
+  if (/^[\d.+\-*/()\s]+$/.test(text) && Number.isFinite(evaluateExpression(text))) {
+    return error(`Math must be wrapped in parentheses: write [(${shown})]`);
+  }
+  return error(`Cannot read the amount "${shown}": use a number, [(math)], [?] or [fill]`);
+}
+
+function error(message: string): Amount {
+  return {type: 'error', message};
 }

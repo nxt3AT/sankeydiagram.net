@@ -11,7 +11,7 @@ export interface LayoutOptions {
   nodeWidth: number;
   /** Preferred vertical space between nodes of a column; shrinks when a column is crowded. */
   nodeGap: number;
-  /** Keep nodes in input order within each column instead of minimising link crossings. */
+  /** Keep nodes in input order within each column instead of minimizing link crossings. */
   sortByLine: boolean;
 }
 
@@ -43,9 +43,9 @@ export interface LayoutLink {
   color?: string;
   /** Points the link passes through in the columns it skips. */
   via: Point[];
-  /** Links against the flow direction run below the diagram instead; this is their centre line's y. */
+  /** Links against the flow direction run below the diagram instead; this is their center line's y. */
   lane?: number;
-  /** For loops: how far their vertical runs are from the nodes; also the radius of their corners. */
+  /** For loops: how far their vertical runs are from the nodes. */
   reach?: number;
 }
 
@@ -59,9 +59,11 @@ export interface SankeyLayout {
 export type NodePositionOverrides = Record<string, {x: number; y: number}>;
 
 export interface PlacedLink {
+  /** Index of the flow in the parsed input. */
   index: number;
-  source: LayoutNode;
-  target: LayoutNode;
+  /** Indexes into `SankeyGraph.nodes`. */
+  source: number;
+  target: number;
   value: number;
   width: number;
   color?: string;
@@ -70,7 +72,7 @@ export interface PlacedLink {
   targetY: number;
   /** Runs against the flow and is drawn as a stroke of `drawnWidth` along `path`, not as a filled ribbon. */
   loop: boolean;
-  /** SVG path data of the filled ribbon, or of the centre line of a loop. */
+  /** SVG path data of the filled ribbon, or of the center line of a loop. */
   path: string;
   /** Thickness the link is drawn with: at least a pixel, so that tiny flows stay visible. */
   drawnWidth: number;

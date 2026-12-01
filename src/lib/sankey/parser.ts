@@ -83,22 +83,33 @@ export function parseDiagram(input: string): ParsedDiagram {
   }
 
   const {values, circular, sharedTarget} = resolveAmounts(drafts);
+  const circularFlows = new Set(circular);
   for (const index of circular) {
     issues.push({line: drafts[index].line, message: 'Circular [?] / [fill] dependency'});
   }
-  for (const index of sharedTarget) {
-    const {line, target} = drafts[index];
-    issues.push({
-      line,
-      message: `Several [?] flows enter "${target}", so its amount is split evenly`,
-    });
-  }
+
   const sources = new Set(drafts.map((draft) => draft.source));
-  for (const draft of drafts) {
-    if (draft.amount === 'auto' && !sources.has(draft.target)) {
-      issues.push({line: draft.line, message: `[?] found no flows leaving "${draft.target}"`});
+  const targets = new Set(drafts.map((draft) => draft.target));
+  drafts.forEach(({amount, source, target, line}, index) => {
+    if (typeof amount === 'number' || circularFlows.has(index)) return;
+    const name = amount === 'auto' ? target : source;
+    if (amount === 'auto' && !sources.has(target)) {
+      issues.push({line, message: `[?] found no flows leaving "${target}"`});
+    } else if (amount === 'fill' && !targets.has(source)) {
+      issues.push({line, message: `[fill] found no flows entering "${source}"`});
+    } else if (values[index] === 0) {
+      const reason = amount === 'auto' ? 'needs nothing more' : 'has nothing left';
+      issues.push({
+        line,
+        message: `[${amount === 'auto' ? '?' : 'fill'}] is 0: "${name}" ${reason}`,
+      });
+    } else if (sharedTarget.includes(index)) {
+      issues.push({
+        line,
+        message: `Several [?] flows enter "${target}", so its amount is split evenly`,
+      });
     }
-  }
+  });
 
   const lineColors = new Map(nodeColors);
   const flows = drafts.map(({source, target, color, line}, index): Flow => {

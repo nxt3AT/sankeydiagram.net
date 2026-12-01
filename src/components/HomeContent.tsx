@@ -20,7 +20,7 @@ const FEATURES: {icon: LucideIcon; title: string; text: string}[] = [
   {
     icon: Sigma,
     title: 'Amounts that add up',
-    text: 'Let [?] sum what leaves a node and [fill] take whatever is left. Math in parentheses works too.',
+    text: 'Let [?] cover what a node still has to pay out and [fill] take whatever is left. Math in parentheses works too.',
   },
   {
     icon: Percent,
@@ -40,7 +40,7 @@ const FEATURES: {icon: LucideIcon; title: string; text: string}[] = [
   {
     icon: Download,
     title: 'PNG, SVG and links',
-    text: 'Export crisp images up to 3x, copy them to the clipboard, or share a link that opens your diagram.',
+    text: 'Download a PNG at 1x to 3x or an SVG, copy the PNG to the clipboard, or share a link that opens your diagram.',
   },
   {
     icon: ShieldCheck,
@@ -70,24 +70,24 @@ export function HomeContent() {
           Sankey Diagram Generator
         </h1>
         <p className='text-muted-foreground mt-4 text-lg leading-relaxed'>
-          SankeyDiagram.net turns plain text into Sankey diagrams, the flow charts whose arrow
-          widths show how much moves from one place to another. Money in a budget, energy in a power
-          grid or visitors on a website: write one line per flow, and the diagram draws itself. It
-          is free, needs no sign-up and runs entirely in your browser.
+          SankeyDiagram.net turns plain text into Sankey diagrams: flow charts where the width of
+          each arrow shows how much moves from one place to another, like money in a budget, energy
+          in a power grid or visitors on a website. You write one line per flow. It is free, needs
+          no sign-up and runs in your browser.
         </p>
       </section>
 
       <section aria-labelledby='syntax' className='grid items-start gap-8 md:grid-cols-2'>
         <div>
           <h2 id='syntax' className='text-xl font-semibold tracking-tight'>
-            Write flows, not shapes
+            The syntax
           </h2>
           <p className='text-muted-foreground mt-3 leading-relaxed'>
             Each line reads <code className='font-mono text-sm'>SOURCE [AMOUNT] TARGET</code>. Add a
-            color in brackets after the target, use <code className='font-mono text-sm'>[?]</code>{' '}
-            to sum up everything leaving a node, or{' '}
-            <code className='font-mono text-sm'>[fill]</code> to use whatever remains. Lines
-            starting with <code className='font-mono text-sm'>//</code> are comments.
+            color in brackets after the target. Use <code className='font-mono text-sm'>[?]</code>{' '}
+            for the amount a node still has to pass on, or{' '}
+            <code className='font-mono text-sm'>[fill]</code> for whatever is left of what flows
+            into it. Lines starting with <code className='font-mono text-sm'>//</code> are comments.
           </p>
         </div>
         <pre className='bg-muted overflow-x-auto rounded-xl border p-4 font-mono text-sm leading-6'>
@@ -114,7 +114,7 @@ export function HomeContent() {
         <h2 id='guides' className='text-xl font-semibold tracking-tight'>
           Guides and examples
         </h2>
-        <GuideLinks className='mt-6 grid gap-6 sm:grid-cols-2' showDescriptions />
+        <GuideLinks className='mt-6 grid gap-6 sm:grid-cols-2' showSummaries />
       </section>
     </div>
   );

@@ -1,32 +1,22 @@
 import {BuyMeACoffeeButton} from '@/components/BuyMeACoffeeButton';
 import {Citation} from '@/components/Citation';
 import {GuideLinks} from '@/components/GuideLinks';
-import {CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
-
-function Section({title, children}: {title: string; children: React.ReactNode}) {
-  return (
-    <section className='flex flex-col gap-2'>
-      <h3 className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
+import {PanelSection} from '@/components/sankey/PanelSection';
+import {AUTHOR, CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
 
 export function AboutTab() {
   return (
-    <div className='flex flex-col gap-5 text-sm leading-relaxed [&_a]:text-link [&_a]:underline-offset-2 [&_a:hover]:underline'>
+    <div className='flex flex-col gap-5 text-sm leading-relaxed [&_a]:text-link [&_a]:underline-offset-2 [&_a:hover]:underline pointer-coarse:[&_li>a]:block pointer-coarse:[&_li>a]:py-2.5'>
       <p>
         SankeyDiagram.net turns plain text into Sankey diagrams. It is free and open source, and
         everything runs in your browser: your data never leaves your device unless you share a link.
       </p>
 
-      <Section title='Guides'>
+      <PanelSection title='Guides'>
         <GuideLinks className='flex flex-col gap-1.5' />
-      </Section>
+      </PanelSection>
 
-      <Section title='Links'>
+      <PanelSection title='Links'>
         <ul className='flex flex-col gap-1.5'>
           <li>
             <a href={REPOSITORY_URL} target='_blank' rel='noreferrer'>
@@ -42,14 +32,14 @@ export function AboutTab() {
             <a href={`mailto:${CONTACT_EMAIL}`}>Feedback by email</a>
           </li>
           <li>
-            <a href='https://jonasdoesthings.com/' target='_blank' rel='noreferrer'>
-              Made by JonasDoesThings
+            <a href={AUTHOR.url} target='_blank' rel='noreferrer'>
+              Made by {AUTHOR.name}
             </a>
           </li>
         </ul>
-      </Section>
+      </PanelSection>
 
-      <Section title='Using your diagrams'>
+      <PanelSection title='Using your diagrams'>
         <p>
           Use diagrams made with this tool any way you like. A link back is not required, but it is
           appreciated and helps a lot.
@@ -58,12 +48,12 @@ export function AboutTab() {
           <p className='mb-1'>To cite the software:</p>
           <Citation />
         </div>
-      </Section>
+      </PanelSection>
 
-      <Section title='Support'>
+      <PanelSection title='Support'>
         <p>This is maintained in spare time. If it helped you, you can buy me a coffee.</p>
         <BuyMeACoffeeButton className='w-fit [&_span]:inline' />
-      </Section>
+      </PanelSection>
     </div>
   );
 }

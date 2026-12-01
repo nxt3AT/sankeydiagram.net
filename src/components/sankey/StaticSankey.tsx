@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {SankeySvg} from '@/components/sankey/SankeySvg';
 import {parseDiagram} from '@/lib/sankey/parser';
 import {placeScene, prepareScene} from '@/lib/sankey/render/scene';
@@ -8,6 +9,12 @@ import {cn} from '@/lib/utils';
 /** Articles draw diagrams on a small canvas with large text, so labels stay legible at article width. */
 const ARTICLE_WIDTH = 1200;
 const ARTICLE_FONT_SIZE = 18;
+const FADE_WIDTH = 32;
+
+/** Fades out the edges that have more to scroll to. */
+function fadeMask({start, end}: {start: boolean; end: boolean}) {
+  return `linear-gradient(to right, transparent, #000 ${start ? FADE_WIDTH : 0}px, #000 calc(100% - ${end ? FADE_WIDTH : 0}px), transparent)`;
+}
 
 interface StaticSankeyProps {
   input: string;
@@ -19,9 +26,10 @@ interface StaticSankeyProps {
 
 /**
  * A non-interactive diagram that scales to its container, scrolling sideways on narrow screens
- * instead of shrinking its text; renders identically when prerendered.
+ * (with faded edges that hint at more) instead of shrinking its text; renders identically when prerendered.
  */
 export function StaticSankey({input, settings, label, className}: StaticSankeyProps) {
+  const [overflow, setOverflow] = useState({start: false, end: false});
   const merged = {...defaultSettings, ...settings};
   const article = {
     ...merged,
@@ -33,8 +41,28 @@ export function StaticSankey({input, settings, label, className}: StaticSankeyPr
   };
   const scene = placeScene(prepareScene(parseDiagram(input), article), article);
   return (
-    <div className={cn('overflow-x-auto', className)}>
-      <SankeySvg scene={scene} label={label} className='block h-auto w-full min-w-180' />
+    <div className={cn('overflow-hidden', className)}>
+      <div
+        ref={(scroller) => {
+          if (!scroller) return;
+          const update = () => {
+            const {scrollLeft, scrollWidth, clientWidth} = scroller;
+            setOverflow({start: scrollLeft > 1, end: scrollLeft + clientWidth < scrollWidth - 1});
+          };
+          update();
+          scroller.addEventListener('scroll', update, {passive: true});
+          const observer = new ResizeObserver(update);
+          observer.observe(scroller);
+          return () => {
+            scroller.removeEventListener('scroll', update);
+            observer.disconnect();
+          };
+        }}
+        className='overflow-x-auto'
+        style={{maskImage: fadeMask(overflow)}}
+      >
+        <SankeySvg scene={scene} label={label} className='block h-auto w-full min-w-180' />
+      </div>
     </div>
   );
 }

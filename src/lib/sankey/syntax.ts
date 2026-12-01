@@ -7,6 +7,9 @@ export const lineRegex = new RegExp(
   'i',
 );
 
+/** The shape of a flow whose amount may be unreadable; `parseAmount` explains what is wrong with it. */
+const looseFlowRegex = /^(?<source>.*?)\[(?<amount>[^\]]*)\]\s*(?<target>\S.*)$/;
+
 /** `NODE [COLOR]` */
 const nodeColorRegex = /^(?<name>.+?)\s*\[(?<color>[^\]]+)\]$/;
 const amountRegex = new RegExp(`^(?:${AMOUNT})$`, 'i');
@@ -23,7 +26,7 @@ export function readLine(line: string): Line {
   if (!text || text.startsWith('//') || text.startsWith("'")) return {type: 'skip'};
   if (text.startsWith('"positions":')) return {type: 'end'};
 
-  const flow = lineRegex.exec(text)?.groups;
+  const flow = (lineRegex.exec(text) ?? looseFlowRegex.exec(text))?.groups;
   if (flow) {
     const source = flow.source.trim();
     if (!source) return {type: 'invalid', message: 'Missing source node'};

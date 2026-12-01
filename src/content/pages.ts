@@ -1,22 +1,14 @@
 import {allPages} from 'content-collections';
 import {parentPaths} from '@/content/paths';
 
-type Page = (typeof allPages)[number];
+/** Everything about a page except its body, which `ContentPageView` loads on demand. */
+type PageMeta = (typeof allPages)[number];
 
-export interface ContentPage {
-  path: string;
-  title: string;
-  description: string;
-  lang: string;
-  translations?: Record<string, string>;
-  noindex: boolean;
-  published?: string;
-  updated?: string;
-  image?: string;
-  /** Compiled MDX, absent on generated section indexes. */
-  mdx?: string;
+export interface ContentPage extends PageMeta {
+  /** True for the index of a folder without an `index.mdx`; it has no body. */
+  generated: boolean;
   /** Pages below this path, shown as a list under the content. */
-  children: Page[];
+  children: PageMeta[];
 }
 
 export function labelFromSlug(slug: string) {
@@ -42,7 +34,7 @@ function childrenOf(path: string) {
 /** A page for every file, plus a generated index for every directory without an index file. */
 export function resolvePage(path: string): ContentPage | undefined {
   const page = pagesByPath.get(path);
-  if (page) return {...page, children: childrenOf(path)};
+  if (page) return {...page, generated: false, children: childrenOf(path)};
   if (!sectionPaths.has(path)) return undefined;
   const title = labelFromSlug(path.slice(path.lastIndexOf('/') + 1));
   return {
@@ -51,6 +43,7 @@ export function resolvePage(path: string): ContentPage | undefined {
     description: `All ${title} pages on SankeyDiagram.net.`,
     lang: 'en',
     noindex: false,
+    generated: true,
     children: childrenOf(path),
   };
 }
@@ -77,15 +70,20 @@ export interface NavMenu {
 }
 
 /** One header menu per top-level section that has pages with a `nav` entry. */
-export const navMenus: NavMenu[] = Object.entries(
-  Object.groupBy(
-    allPages.flatMap(({nav, path, lang}) =>
-      nav && parentPaths(path).length > 0 ? [{...nav, path, lang}] : [],
-    ),
-    ({path}) => path.split('/')[1],
-  ),
-).map(([slug, entries = []]) => ({
-  label: labelFromSlug(slug),
-  path: '/' + slug,
-  items: entries.toSorted((a, b) => a.order - b.order),
-}));
+export const navMenus: NavMenu[] = [];
+
+const navigable = allPages
+  .flatMap(({nav, path, lang}) =>
+    nav && parentPaths(path).length > 0 ? [{...nav, path, lang}] : [],
+  )
+  .toSorted((a, b) => a.order - b.order);
+
+for (const {label, path, lang} of navigable) {
+  const sectionPath = parentPaths(path)[0];
+  let menu = navMenus.find((candidate) => candidate.path === sectionPath);
+  if (!menu) {
+    menu = {label: labelFromSlug(sectionPath.slice(1)), path: sectionPath, items: []};
+    navMenus.push(menu);
+  }
+  menu.items.push({label, path, lang});
+}

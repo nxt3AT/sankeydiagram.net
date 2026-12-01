@@ -2,8 +2,9 @@ import {defineCollection, defineConfig} from '@content-collections/core';
 import {compileMDX} from '@content-collections/mdx';
 import remarkGfm from 'remark-gfm';
 import {z} from 'zod';
-import {urlPathFromFile} from './src/content/paths';
+import {urlPathFromFile} from './src/content/paths.ts';
 
+/** Page metadata for navigation, link lists and the sitemap; bodies live in `bodies` so they stay out of the entry bundle. */
 const pages = defineCollection({
   name: 'pages',
   directory: 'content',
@@ -11,6 +12,8 @@ const pages = defineCollection({
   schema: z.object({
     title: z.string(),
     description: z.string(),
+    /** Short plain blurb for link lists; falls back to the description. */
+    summary: z.string().optional(),
     published: z.iso.date().optional(),
     updated: z.iso.date().optional(),
     lang: z.string().default('en'),
@@ -20,11 +23,21 @@ const pages = defineCollection({
     image: z.string().startsWith('/').optional(),
     content: z.string(),
   }),
-  transform: async ({content, ...page}, context) => ({
+  transform: ({content: _content, _meta, ...page}) => ({
     ...page,
-    path: urlPathFromFile(page._meta.filePath),
-    mdx: await compileMDX(context, {...page, content}, {remarkPlugins: [remarkGfm]}),
+    path: urlPathFromFile(_meta.filePath),
   }),
 });
 
-export default defineConfig({content: [pages]});
+const bodies = defineCollection({
+  name: 'bodies',
+  directory: 'content',
+  include: '**/*.mdx',
+  schema: z.object({content: z.string()}),
+  transform: async (page, context) => ({
+    path: urlPathFromFile(page._meta.filePath),
+    mdx: await compileMDX(context, page, {remarkPlugins: [remarkGfm]}),
+  }),
+});
+
+export default defineConfig({content: [pages, bodies]});

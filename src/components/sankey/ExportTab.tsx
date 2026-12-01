@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Copy, FileText, Image, ImageDown, Link} from 'lucide-react';
 import {ActionButton} from '@/components/sankey/ActionButton';
+import {PanelSection} from '@/components/sankey/PanelSection';
 import {Input} from '@/components/ui/input';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
 import {useSankey} from '@/lib/sankey-context';
@@ -9,17 +10,6 @@ import {buildShareUrl} from '@/lib/sankey/share-link';
 
 const SCALES = ['1', '2', '3'];
 const LONG_LINK_LENGTH = 2000;
-
-function Section({title, children}: {title: string; children: React.ReactNode}) {
-  return (
-    <section className='flex flex-col gap-2'>
-      <h3 className='text-muted-foreground text-xs font-semibold tracking-wide uppercase'>
-        {title}
-      </h3>
-      {children}
-    </section>
-  );
-}
 
 function ShareLink() {
   const {input, settings, nodePositions, diagram} = useSankey();
@@ -35,7 +25,7 @@ function ShareLink() {
         readOnly
         aria-label='Share link'
         value={url}
-        className='font-mono text-xs pointer-coarse:h-10'
+        className='font-mono text-base md:text-xs'
         onFocus={(event) => event.target.select()}
       />
       <ActionButton
@@ -76,7 +66,7 @@ export function ExportTab() {
         </p>
       )}
 
-      <Section title='Image'>
+      <PanelSection title='Image'>
         <div className='flex items-center justify-between gap-2'>
           <span className='text-sm font-medium' id='export-scale'>
             PNG scale
@@ -92,7 +82,7 @@ export function ExportTab() {
               <ToggleGroupItem
                 key={value}
                 value={value}
-                className='aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary w-10 pointer-coarse:h-10'
+                className='aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:hover:bg-primary w-10'
               >
                 {value}×
               </ToggleGroupItem>
@@ -130,13 +120,13 @@ export function ExportTab() {
         >
           Download SVG
         </ActionButton>
-      </Section>
+      </PanelSection>
 
-      <Section title='Share'>
+      <PanelSection title='Share'>
         <ShareLink />
-      </Section>
+      </PanelSection>
 
-      <Section title='Data'>
+      <PanelSection title='Data'>
         <ActionButton
           icon={FileText}
           doneLabel='Downloaded'
@@ -145,7 +135,7 @@ export function ExportTab() {
         >
           Download text file
         </ActionButton>
-      </Section>
+      </PanelSection>
     </div>
   );
 }

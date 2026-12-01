@@ -13,10 +13,12 @@ export interface View {
 export const MIN_SCALE = 0.1;
 export const MAX_SCALE = 6;
 const FIT_MARGIN = 16;
+/** However far the canvas is panned, at least this share of the stage (or all of a smaller canvas) stays covered by it. */
+const KEPT_IN_VIEW = 0.25;
 
 const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 
-/** Centres the whole canvas on the stage, shrinking it if needed but never enlarging it past 100%. */
+/** Centers the whole canvas on the stage, shrinking it if needed but never enlarging it past 100%. */
 export function fitView(stage: Size, canvas: Size): View {
   const room = {
     width: Math.max(1, stage.width - 2 * FIT_MARGIN),
@@ -38,5 +40,19 @@ export function zoomAt(view: View, anchor: {x: number; y: number}, factor: numbe
     scale,
     x: anchor.x - (anchor.x - view.x) * ratio,
     y: anchor.y - (anchor.y - view.y) * ratio,
+  };
+}
+
+function clampOffset(offset: number, canvas: number, stage: number): number {
+  const kept = Math.min(canvas, stage * KEPT_IN_VIEW);
+  return Math.min(stage - kept, Math.max(kept - canvas, offset));
+}
+
+/** Moves the view the least needed to keep a meaningful part of the canvas on the stage. */
+export function clampView(view: View, stage: Size, canvas: Size): View {
+  return {
+    ...view,
+    x: clampOffset(view.x, canvas.width * view.scale, stage.width),
+    y: clampOffset(view.y, canvas.height * view.scale, stage.height),
   };
 }

@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 import {SNAP_DISTANCE, draggedPosition} from '@/lib/sankey/render/drag';
-import {MAX_SCALE, MIN_SCALE, fitView, zoomAt} from '@/lib/sankey/render/viewport';
+import {MAX_SCALE, MIN_SCALE, clampView, fitView, zoomAt} from '@/lib/sankey/render/viewport';
 
 describe('fitView', () => {
   it('centres the canvas and shrinks it to fit', () => {
@@ -33,6 +33,37 @@ describe('zoomAt', () => {
   it('limits the zoom', () => {
     expect(zoomAt({x: 0, y: 0, scale: 1}, {x: 0, y: 0}, 1000).scale).toBe(MAX_SCALE);
     expect(zoomAt({x: 0, y: 0, scale: 1}, {x: 0, y: 0}, 0.0001).scale).toBe(MIN_SCALE);
+  });
+});
+
+describe('clampView', () => {
+  const stage = {width: 800, height: 600};
+  const canvas = {width: 1920, height: 1080};
+
+  it('leaves views that keep enough of the canvas visible alone', () => {
+    const view = {x: -300, y: 40, scale: 0.5};
+    expect(clampView(view, stage, canvas)).toEqual(view);
+  });
+
+  it('keeps a quarter of the stage covered by the canvas, whichever way it is panned', () => {
+    const scale = 0.5;
+    const far = {x: -99999, y: -99999, scale};
+    expect(clampView(far, stage, canvas)).toEqual({
+      scale,
+      x: stage.width / 4 - canvas.width * scale,
+      y: stage.height / 4 - canvas.height * scale,
+    });
+    expect(clampView({...far, x: 99999, y: 99999}, stage, canvas)).toEqual({
+      scale,
+      x: stage.width * 0.75,
+      y: stage.height * 0.75,
+    });
+  });
+
+  it('keeps canvases smaller than that fully on the stage', () => {
+    const view = clampView({x: 9999, y: -9999, scale: 0.1}, stage, canvas);
+    expect(view.x).toBeCloseTo(stage.width - canvas.width * 0.1);
+    expect(view.y).toBeCloseTo(0);
   });
 });
 

@@ -11,6 +11,8 @@ import type {
 
 /** Flows are drawn at least this thick, so that tiny ones do not vanish. */
 const MIN_DRAWN_WIDTH = 1;
+/** Corners of a loop have the radius of its thickness plus this; the innermost ones may be tighter. */
+const LOOP_RADIUS_CLEARANCE = 8;
 /** Gap between a node and a loop that has to run below it after the node was dragged. */
 const LANE_CLEARANCE = 16;
 const LOOP_REACH = 12;
@@ -18,6 +20,7 @@ const LOOP_REACH = 12;
 const LOOP_ORDER = 1e9;
 
 const reachOf = (link: LayoutLink) => link.reach ?? LOOP_REACH + link.width / 2;
+const radiusOf = (link: LayoutLink) => Math.min(reachOf(link), link.width + LOOP_RADIUS_CLEARANCE);
 const centerY = (node: LayoutNode) => node.y + node.height / 2;
 
 /**
@@ -79,7 +82,7 @@ export function placeLayout(
     const target = nodes[link.target];
     const sourceY = sourceSlots[i];
     const targetY = targetSlots[i];
-    const drawnWidth = link.value > 0 ? Math.max(link.width, MIN_DRAWN_WIDTH) : link.width;
+    const drawnWidth = Math.max(link.width, MIN_DRAWN_WIDTH);
     const start = {x: source.x + nodeWidth, y: sourceY + link.width / 2};
     const end = {x: target.x, y: targetY + link.width / 2};
     const lane =
@@ -90,8 +93,8 @@ export function placeLayout(
     const waypoints = loops[i] ? [] : followNodes(link, layout.nodes, nodes, start, end, nodeWidth);
     return {
       index: link.index,
-      source,
-      target,
+      source: link.source,
+      target: link.target,
       value: link.value,
       width: link.width,
       color: link.color,
@@ -100,7 +103,7 @@ export function placeLayout(
       loop: loops[i],
       drawnWidth,
       path: loops[i]
-        ? loopPath(start, end, lane, reachOf(link))
+        ? loopPath(start, end, lane, reachOf(link), radiusOf(link))
         : ribbonPath([start, ...waypoints, end], drawnWidth),
     };
   });

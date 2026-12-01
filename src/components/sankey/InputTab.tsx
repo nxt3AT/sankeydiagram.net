@@ -1,26 +1,36 @@
-import {useRef} from 'react';
+import {useRef, useState} from 'react';
 import {Eraser, Upload} from 'lucide-react';
 import {CodeEditor, jumpToLine} from '@/components/sankey/CodeEditor';
 import {ExamplePicker} from '@/components/sankey/ExamplePicker';
-import {IssueList} from '@/components/sankey/IssueList';
+import {IssueList, MAX_LISTED_ISSUES} from '@/components/sankey/IssueList';
 import {SyntaxGuide} from '@/components/sankey/SyntaxGuide';
 import {Button} from '@/components/ui/button';
 import {useSankey} from '@/lib/sankey-context';
 import {useDebounced} from '@/lib/use-debounced';
 
 const ISSUE_DELAY_MS = 700;
+const MAX_IMPORT_KB = 500;
 
 export function InputTab() {
   const {input, setInput, replaceInput, diagram} = useSankey();
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [importError, setImportError] = useState<string>();
 
   // Wait for a pause in typing, so half-written lines are not flagged while they are written.
-  const issues = useDebounced(input.trim() === '' ? [] : diagram.issues, ISSUE_DELAY_MS);
+  const issues = useDebounced(diagram.issues, ISSUE_DELAY_MS);
+  const listedIssues = issues.slice(0, MAX_LISTED_ISSUES);
   const flowCount = diagram.flows.length;
 
   function importFile(file: File | undefined) {
-    if (file) void file.text().then((text) => replaceInput(text, `Imported ${file.name}.`));
+    if (!file) return;
+    if (file.size > MAX_IMPORT_KB * 1000) {
+      const size = Math.round(file.size / 1000).toLocaleString();
+      setImportError(`${file.name} is ${size} KB, over the ${MAX_IMPORT_KB} KB limit for imports.`);
+      return;
+    }
+    setImportError(undefined);
+    void file.text().then((text) => replaceInput(text, `Imported ${file.name}.`));
   }
 
   return (
@@ -60,18 +70,28 @@ export function InputTab() {
         />
       </div>
 
+      {importError && (
+        <p role='alert' className='text-destructive text-xs'>
+          {importError}
+        </p>
+      )}
+
       <CodeEditor
         ref={editorRef}
         value={input}
-        onChange={setInput}
-        markedLines={new Set(issues.map((issue) => issue.line))}
-        onFile={(text, name) => replaceInput(text, `Imported ${name}.`)}
+        onChange={(next) => {
+          setInput(next);
+          setImportError(undefined);
+        }}
+        markedLines={listedIssues.map((issue) => issue.line)}
+        onFile={importFile}
         placeholder={'Salary [3000] Budget\nBudget [1200] Rent\nBudget [fill] Savings'}
       />
 
       {issues.length > 0 && (
         <IssueList
-          issues={issues}
+          issues={listedIssues}
+          total={issues.length}
           input={input}
           onSelect={(line) => editorRef.current && jumpToLine(editorRef.current, line)}
         />

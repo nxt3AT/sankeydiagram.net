@@ -3,7 +3,7 @@ import type {PointerEvent as ReactPointerEvent} from 'react';
 import {draggedPosition} from '@/lib/sankey/render/drag';
 import type {Target} from '@/lib/sankey/render/focus';
 import type {Scene, SceneNode} from '@/lib/sankey/render/scene';
-import {fitView, zoomAt} from '@/lib/sankey/render/viewport';
+import {clampView, fitView, zoomAt} from '@/lib/sankey/render/viewport';
 import type {Size, View} from '@/lib/sankey/render/viewport';
 
 const TAP_DISTANCE = 5;
@@ -47,6 +47,11 @@ const targetOf = (element: EventTarget | null): Target | null => {
   return link ? {link: Number(link)} : null;
 };
 
+const stagePoint = (event: ReactPointerEvent<HTMLDivElement>): Point => {
+  const rect = event.currentTarget.getBoundingClientRect();
+  return {x: event.clientX - rect.left, y: event.clientY - rect.top};
+};
+
 /**
  * Zoom, pan and node dragging of the stage, driven by pointer events (mouse, touch and pen alike).
  * Updates are applied once per animation frame.
@@ -59,15 +64,18 @@ export function useStage({
   onReleaseNode,
   onFocus,
 }: StageOptions) {
-  const stageRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<Size>({width: 0, height: 0});
   const [custom, setCustom] = useState<View | null>(null);
   const [gesturing, setGesturing] = useState(false);
 
   const canvas = {width: scene.width, height: scene.height};
   const view = custom ?? fitView(size, canvas);
-  const viewRef = useRef(view);
-  viewRef.current = view;
+  const place = (next: View) => setCustom(clampView(next, size, canvas));
+
+  const latest = useRef({size, canvas});
+  useEffect(() => {
+    latest.current = {size, canvas};
+  });
 
   const dragged = useRef<DraggedNode | null>(null);
   const pointers = useRef(new Map<number, Point>());
@@ -76,12 +84,6 @@ export function useStage({
   const frame = useRef(0);
   const pending = useRef<(() => void) | null>(null);
 
-  function schedule(update: () => void) {
-    pending.current = update;
-    if (frame.current) return;
-    frame.current = requestAnimationFrame(flush);
-  }
-
   function flush() {
     cancelAnimationFrame(frame.current);
     frame.current = 0;
@@ -89,9 +91,15 @@ export function useStage({
     pending.current = null;
   }
 
-  useEffect(() => {
-    const stage = stageRef.current;
+  function schedule(update: () => void) {
+    pending.current = update;
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(flush);
+  }
+
+  const stageRef = (stage: HTMLDivElement | null) => {
     if (!stage) return;
+    setSize({width: stage.clientWidth, height: stage.clientHeight});
     const observer = new ResizeObserver(([entry]) => {
       setSize({width: entry.contentRect.width, height: entry.contentRect.height});
     });
@@ -100,18 +108,17 @@ export function useStage({
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
       const lines = event.deltaMode === 1 ? WHEEL_LINE_PIXELS : 1;
-      const current = viewRef.current;
-      if (!event.ctrlKey && !event.metaKey) {
-        setCustom({
-          ...current,
-          x: current.x - event.deltaX * lines,
-          y: current.y - event.deltaY * lines,
-        });
-        return;
-      }
+      const zooming = event.ctrlKey || event.metaKey;
       const rect = stage.getBoundingClientRect();
       const anchor = {x: event.clientX - rect.left, y: event.clientY - rect.top};
-      setCustom(zoomAt(current, anchor, Math.exp(-event.deltaY * lines * PINCH_ZOOM_SPEED)));
+      setCustom((current) => {
+        const {size: stageSize, canvas: artboard} = latest.current;
+        const base = current ?? fitView(stageSize, artboard);
+        const next = zooming
+          ? zoomAt(base, anchor, Math.exp(-event.deltaY * lines * PINCH_ZOOM_SPEED))
+          : {...base, x: base.x - event.deltaX * lines, y: base.y - event.deltaY * lines};
+        return clampView(next, stageSize, artboard);
+      });
     };
     stage.addEventListener('wheel', onWheel, {passive: false});
     return () => {
@@ -119,11 +126,6 @@ export function useStage({
       stage.removeEventListener('wheel', onWheel);
       cancelAnimationFrame(frame.current);
     };
-  }, []);
-
-  const stagePoint = (event: {clientX: number; clientY: number}): Point => {
-    const rect = stageRef.current?.getBoundingClientRect();
-    return {x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0)};
   };
 
   function startPinch() {
@@ -132,7 +134,7 @@ export function useStage({
       kind: 'pinch',
       distance: Math.hypot(a.x - b.x, a.y - b.y) || 1,
       center: {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2},
-      view: viewRef.current,
+      view,
     };
     dragged.current = null;
     onDragNode(null);
@@ -155,10 +157,10 @@ export function useStage({
             start: point,
             index: target.node,
             origin: scene.nodes[target.node],
-            view: viewRef.current,
+            view,
             moved: false,
           }
-        : {kind: 'pan', start: point, view: viewRef.current, target, moved: false};
+        : {kind: 'pan', start: point, view, target, moved: false};
     setGesturing(true);
   }
 
@@ -178,7 +180,7 @@ export function useStage({
       const factor = Math.hypot(a.x - b.x, a.y - b.y) / active.distance;
       const zoomed = zoomAt(active.view, active.center, factor);
       schedule(() =>
-        setCustom({
+        place({
           ...zoomed,
           x: zoomed.x + center.x - active.center.x,
           y: zoomed.y + center.y - active.center.y,
@@ -194,7 +196,7 @@ export function useStage({
     onFocus(null, point);
 
     if (active.kind === 'pan') {
-      schedule(() => setCustom({...active.view, x: active.view.x + dx, y: active.view.y + dy}));
+      schedule(() => place({...active.view, x: active.view.x + dx, y: active.view.y + dy}));
       return;
     }
     const {origin} = active;
@@ -259,7 +261,7 @@ export function useStage({
     fit: () => setCustom(null),
     zoomBy: (direction: 1 | -1) => {
       const anchor = {x: size.width / 2, y: size.height / 2};
-      setCustom(zoomAt(viewRef.current, anchor, BUTTON_ZOOM ** direction));
+      place(zoomAt(view, anchor, BUTTON_ZOOM ** direction));
     },
     handlers: {
       onPointerDown,

@@ -15,8 +15,8 @@ export function describeTarget(
   settings: ValueFormatSettings,
 ): Tooltip {
   const shown = {...settings, hideNumbers: false, valueMode: 'absolute' as const};
-  const amount = (value: number) => formatValue(value, shown, scene.total, 'en-US');
-  const percent = (value: number, of: number) => formatPercent(value, of, shown, 'en-US');
+  const amount = (value: number) => formatValue(value, shown, scene.total);
+  const percent = (value: number, of: number) => formatPercent(value, of, shown);
 
   if ('link' in target) {
     const link = scene.links[target.link];

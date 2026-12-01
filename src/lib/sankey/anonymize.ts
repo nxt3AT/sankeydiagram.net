@@ -1,4 +1,5 @@
 import {parseAmount} from '@/lib/sankey/expression';
+import type {Amount} from '@/lib/sankey/expression';
 import {readLine} from '@/lib/sankey/syntax';
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -30,10 +31,10 @@ export function anonymize(input: string, random: () => number = Math.random): st
     }
   }
 
-  function scale(raw: string): string {
-    const amount = parseAmount(raw);
-    if (amount.type !== 'number') return raw.trim().toLowerCase();
-    return String(Number((amount.value * factor).toPrecision(6)));
+  function scale(amount: Amount): string {
+    if (amount.type !== 'number') return amount.type === 'auto' ? '?' : 'fill';
+    const decimals = amount.value.toString().split('.')[1]?.length ?? 0;
+    return (amount.value * factor).toFixed(decimals);
   }
 
   const lines: string[] = [];
@@ -41,8 +42,10 @@ export function anonymize(input: string, random: () => number = Math.random): st
     const token = readLine(line);
     if (token.type === 'end') break;
     if (token.type === 'flow') {
+      const amount = parseAmount(token.amount);
+      if (amount.type === 'error') continue;
       const color = token.color ? ` [${token.color}]` : '';
-      lines.push(`${alias(token.source)} [${scale(token.amount)}] ${alias(token.target)}${color}`);
+      lines.push(`${alias(token.source)} [${scale(amount)}] ${alias(token.target)}${color}`);
     } else if (token.type === 'node') {
       lines.push(`${alias(token.name)} [${token.color}]`);
     }

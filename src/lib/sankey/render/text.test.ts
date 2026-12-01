@@ -22,4 +22,19 @@ describe('textWidth', () => {
     expect(textWidth('Budget', 16, 600)).toBeGreaterThan(textWidth('Budget', 16, 400));
     expect(textWidth('日本', 16)).toBeGreaterThan(textWidth('ab', 16));
   });
+
+  it('measures accented letters at least as wide as their base letters', () => {
+    const pairs = ['cč', 'sš', 'zž', 'cć', 'eę', 'aą', 'nń', 'lł', 'CČ', 'SŠ', 'ZŽ', 'EĘ', 'LŁ'];
+    for (const weight of [400, 600]) {
+      for (const pair of pairs) {
+        const [base, accented] = [...pair];
+        expect(textWidth(accented, 100, weight), `${accented} vs ${base}`).toBeGreaterThanOrEqual(
+          textWidth(base, 100, weight),
+        );
+      }
+      expect(textWidth('Częstochowa', 16, weight)).toBeGreaterThanOrEqual(
+        textWidth('Czestochowa', 16, weight),
+      );
+    }
+  });
 });

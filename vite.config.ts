@@ -6,7 +6,7 @@ import {tanstackStart} from '@tanstack/react-start/plugin/vite';
 import babel from '@rolldown/plugin-babel';
 import viteReact, {reactCompilerPreset} from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import {parentPaths, urlPathFromFile} from './src/content/paths';
+import {parentPaths, urlPathFromFile} from './src/content/paths.ts';
 
 const contentPaths = globSync('**/*.mdx', {cwd: 'content'}).map(urlPathFromFile);
 

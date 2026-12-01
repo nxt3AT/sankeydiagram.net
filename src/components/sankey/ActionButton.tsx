@@ -3,6 +3,7 @@ import type {ComponentProps} from 'react';
 import {Check, Loader2} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {cn} from '@/lib/utils';
 
 type Status = {type: 'idle'} | {type: 'busy'} | {type: 'done'} | {type: 'error'; message: string};
 
@@ -26,6 +27,7 @@ export function ActionButton({
   icon: Icon,
   doneLabel,
   onAction,
+  className,
   children,
   ...props
 }: ActionButtonProps) {
@@ -48,7 +50,7 @@ export function ActionButton({
     <div className='flex flex-col gap-1'>
       <Button
         {...props}
-        className='w-full justify-start pointer-coarse:h-11'
+        className={cn('w-full justify-start', className)}
         disabled={props.disabled || status.type === 'busy'}
         onClick={run}
       >
