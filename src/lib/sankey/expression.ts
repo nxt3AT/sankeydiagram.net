@@ -7,7 +7,7 @@ export type Amount =
 const TOKEN = /\s+|\d+\.?\d*|\.\d+|[-+*/()]/g;
 const MAX_EXPRESSION_LENGTH = 500;
 /** Beyond this doubles lose exact integers, and a few huge flows would sum up to Infinity. */
-const MAX_AMOUNT = 1e15;
+export const MAX_AMOUNT = 1e15;
 
 /** Evaluates `+ - * /`, unary signs and parentheses. NaN when malformed, ±Infinity on division by zero. */
 export function evaluateExpression(source: string): number {

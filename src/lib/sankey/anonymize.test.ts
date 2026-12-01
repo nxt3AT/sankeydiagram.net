@@ -68,6 +68,31 @@ describe('anonymize', () => {
     expect(amounts.map((amount) => amount.split('.')[1]?.length ?? 0)).toEqual([0, 2, 1]);
   });
 
+  it('keeps the proportions of small numbers by scaling them up before rounding', () => {
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const result = parseDiagram(anonymize('a [1] b\na [2] c\na [3] d\na [0.5] e', seeded(seed)));
+      const [one, two, three, half] = result.flows.map((flow) => flow.value);
+      for (const [value, share] of [
+        [two, 2],
+        [three, 3],
+        [half, 0.5],
+      ]) {
+        expect(Math.abs(value / one / share - 1)).toBeLessThan(0.03);
+      }
+    }
+  });
+
+  it('does not scale a value past the largest amount the parser reads', () => {
+    const result = parseDiagram(anonymize('a [400000000000000] b\na [0.5] c', seeded(1)));
+    expect(result.issues).toEqual([]);
+  });
+
+  it('leaves the size of values alone that are large enough already', () => {
+    const [value] = parseDiagram(anonymize('a [3000] b\na [1200] c', seeded(1))).flows;
+    expect(value.value).toBeGreaterThanOrEqual(1500);
+    expect(value.value).toBeLessThan(6000);
+  });
+
   it('counts the decimals of values that toString() writes with an exponent', () => {
     const result = anonymize('a [(1/10000000)] b', seeded(2));
     expect(/\[(.+?)\]/.exec(result)![1].split('.')[1]).toHaveLength(7);
