@@ -147,8 +147,19 @@ export default function sankeyLayout (settings) {
     orderLinks(G)
     layoutLinks(G)
 
+    const columnBounds = nodePosition ? undefined : getColumnBounds(G, x0, x1)
+    if (columnBounds) {
+      G.edges().forEach(e => {
+        const edge = G.edge(e)
+        if (edge.d0 !== edge.d1) {
+          const bounds = columnBounds.get(G.node(e.v).rank ?? 0)
+          edge.turnLimit = edge.d0 === 'r' ? bounds.right : bounds.left
+        }
+      })
+    }
+
     removeDummyNodes(G)
-    addLinkEndpoints(G, nodePosition ? undefined : { left: x0, right: x1, bottom: y1 })
+    addLinkEndpoints(G, columnBounds, y1)
 
     copyResultsToGraph(G, graph)
 
@@ -404,24 +415,42 @@ function required (f) {
   return f
 }
 
-function addLinkEndpoints (G, bounds) {
+function getColumnBounds (G, left, right) {
+  const columns = group(G.nodes().map(u => G.node(u)), node => node.rank ?? 0)
+  const ranks = [...columns.keys()].sort((a, b) => a - b)
+  const bounds = new Map()
+  for (const [i, rank] of ranks.entries()) {
+    const [node] = columns.get(rank)
+    const next = columns.get(ranks[i + 1])?.[0]
+    // Adjacent columns share the gap. Outer columns can use the canvas margin.
+    const limit = next ? (node.x1 + next.x0) / 2 : right
+    bounds.set(rank, { left, right: limit })
+    left = limit
+  }
+  return bounds
+}
+
+function addLinkEndpoints (G, columnBounds, bottom) {
   G.edges().forEach(e => {
     const edge = G.edge(e)
-    edge.points.unshift({x: edge.x0, y: edge.y0, ro: edge.r0, d: edge.d0})
+    const start = {x: edge.x0, y: edge.y0, ro: edge.r0, d: edge.d0}
+    if (edge.turnLimit !== undefined) start.turnLimit = edge.turnLimit
+    edge.points.unshift(start)
     edge.points.push({x: edge.x1, y: edge.y1, ri: edge.r1, d: edge.d1})
   })
 
-  const loopBottoms = bounds && selfLoopBottoms(G, bounds.bottom)
+  const loopBottoms = columnBounds && selfLoopBottoms(G, bottom)
   G.nodes().forEach(u => {
     const node = G.node(u)
-    if (bounds) {
+    if (columnBounds) {
       for (const v of G.successors(u)) {
-        if (v !== u) addReturnBends(G.outEdges(u, v).map(e => G.edge(e)), bounds)
+        if (v !== u) setReturnBendOffsets(G.outEdges(u, v).map(e => G.edge(e)))
       }
     }
 
     const loops = G.outEdges(u, u).map(e => G.edge(e))
     if (loops.length) {
+      const bounds = columnBounds?.get(node.rank ?? 0)
       // The topmost ports take the outermost return path.
       loops.sort((a, b) => a.y0 - b.y0)
       const thickness = sum(loops, loop => loop.dy)
@@ -468,18 +497,14 @@ function selfLoopBottoms (G, bottom) {
   return result
 }
 
-function addReturnBends (links, bounds) {
+function setReturnBendOffsets (links) {
+  if (links.length < 2) return
+  const thickness = sum(links, link => link.dy)
+  if (thickness <= 0) return
+
   const points = links[0].points
   for (let i = 0; i < points.length - 1; i++) {
-    const direction = points[i].d
-    if (direction === points[i + 1].d) continue
-
-    const limit = direction === 'r' ? bounds.right : bounds.left
-    for (const link of links) link.points[i].turnLimit = limit
-    if (links.length < 2) continue
-
-    const thickness = sum(links, link => link.dy)
-    if (thickness <= 0) continue
+    if (points[i].turnLimit === undefined) continue
     const verticalDirection = sum(links, link => link.points[i + 1].y - link.points[i].y) >= 0 ? 1 : -1
     const ordered = links.slice().sort((a, b) => verticalDirection * (a.points[i].y - b.points[i].y))
     let offset = 0
