@@ -3,7 +3,13 @@ import type {Root} from 'react-dom/client';
 import {act} from 'react';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {SankeyProvider, useSankey} from '@/lib/sankey-context';
-import {defaultEditorState, loadSession, saveEditorState} from '@/lib/sankey/editor-state';
+import {
+  defaultEditorState,
+  isSavingEnabled,
+  loadSession,
+  saveEditorState,
+  setSavingEnabled,
+} from '@/lib/sankey/editor-state';
 import {examples} from '@/lib/sankey/examples';
 import {buildShareUrl} from '@/lib/sankey/share-link';
 
@@ -128,5 +134,56 @@ describe('notice', () => {
     expect(editor.notice).toMatch(/could not be read/);
     await act(async () => editor.setInput('x [1] y'));
     expect(editor.notice).toBeUndefined();
+  });
+});
+
+/** Another tab flips the saving switch. */
+const flip = (enabled: boolean) =>
+  act(async () => {
+    setSavingEnabled(enabled);
+    window.dispatchEvent(new StorageEvent('storage'));
+  });
+
+describe('saving preference', () => {
+  it('keeps the diagram in memory while saving is off and saves it as a whole when turned on', async () => {
+    saveEditorState(mine);
+    await mount();
+    await act(async () => editor.setSavingEnabled(false));
+    expect(localStorage.getItem('sankeydiagram.net:editor:v1')).toBeNull();
+
+    await act(async () => editor.setInput('typed [3] later'));
+    await act(async () => window.dispatchEvent(new Event('pagehide')));
+    expect(localStorage.getItem('sankeydiagram.net:editor:v1')).toBeNull();
+    expect(editor.input).toBe('typed [3] later');
+
+    await act(async () => editor.setSavingEnabled(true));
+    expect(loadSession().state.input).toBe('typed [3] later');
+  });
+
+  it('follows the switch of another tab and then saves what was typed in the meantime', async () => {
+    await mount();
+    await flip(false);
+    expect(editor.savingEnabled).toBe(false);
+    await act(async () => editor.setInput('typed [3] while off'));
+    await act(async () => window.dispatchEvent(new Event('pagehide')));
+
+    await flip(true);
+    saveEditorState(mine);
+    expect(editor.savingEnabled).toBe(true);
+    await act(async () => editor.setSetting('precision', 3));
+    await act(async () => window.dispatchEvent(new Event('pagehide')));
+    expect(loadSession().state).toMatchObject({
+      input: 'typed [3] while off',
+      settings: {precision: 3},
+    });
+  });
+
+  it('stays off after a reload', async () => {
+    await mount();
+    await act(async () => editor.setSavingEnabled(false));
+    await act(async () => root.unmount());
+    await mount();
+    expect(editor.savingEnabled).toBe(false);
+    expect(isSavingEnabled()).toBe(false);
   });
 });

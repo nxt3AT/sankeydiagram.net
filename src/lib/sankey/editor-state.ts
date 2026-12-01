@@ -9,6 +9,8 @@ import {isRecord} from '@/lib/utils';
 
 const STORAGE_KEY = 'sankeydiagram.net:editor:v1';
 const BACKUP_KEY = 'sankeydiagram.net:backup:v1';
+/** Present only while the user has turned saving off; a per-browser preference, not a diagram setting. */
+const SAVING_OFF_KEY = 'sankeydiagram.net:storage-off:v1';
 
 export interface EditorState {
   input: string;
@@ -53,6 +55,25 @@ function writeStorage(key: string, value: unknown): void {
   }
 }
 
+export function isSavingEnabled(): boolean {
+  try {
+    return localStorage.getItem(SAVING_OFF_KEY) === null;
+  } catch {
+    return true;
+  }
+}
+
+/** Turning saving off deletes what is stored. It is checked on every write, so other tabs stop saving too. */
+export function setSavingEnabled(enabled: boolean): void {
+  try {
+    if (enabled) localStorage.removeItem(SAVING_OFF_KEY);
+    else localStorage.setItem(SAVING_OFF_KEY, '1');
+  } catch {
+    // Without storage nothing is saved anyway.
+  }
+  if (!enabled) clearEditorStorage();
+}
+
 function parseState(raw: unknown): EditorState | undefined {
   if (!isRecord(raw)) return undefined;
   return {
@@ -82,6 +103,7 @@ export function deviceDefaults(): SankeySettings {
  * loaded), so only the parts that differ from it replace what is stored; the rest stays as it is there.
  */
 export function saveEditorState(state: EditorState, lastSaved?: EditorState): void {
+  if (!isSavingEnabled()) return;
   const stored = lastSaved && parseState(readStorage(STORAGE_KEY));
   const part = <K extends keyof EditorState>(key: K): EditorState[K] =>
     stored && state[key] === lastSaved[key] ? stored[key] : state[key];
@@ -95,7 +117,7 @@ export function saveEditorState(state: EditorState, lastSaved?: EditorState): vo
   );
 }
 
-/** Forgets everything this site stored for the editor, e.g. when a stored state breaks it. */
+/** Forgets the editor state and backup this site stored, e.g. when a stored state breaks it. Keeps the saving preference. */
 export function clearEditorStorage(): void {
   writeStorage(STORAGE_KEY, undefined);
   writeStorage(BACKUP_KEY, undefined);
@@ -180,6 +202,7 @@ export function loadSession(): Session {
 }
 
 export function saveBackup(backup: Backup | undefined): void {
+  if (!isSavingEnabled()) return;
   writeStorage(
     BACKUP_KEY,
     backup && {message: backup.message, state: serializeState(backup.state)},

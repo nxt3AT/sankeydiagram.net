@@ -29,15 +29,16 @@ export function SettingRow({
   label,
   help,
   htmlFor,
-  changed,
+  changed = false,
   onReset,
   children,
 }: {
   label: string;
   help: string;
   htmlFor?: string;
-  changed: boolean;
-  onReset: () => void;
+  /** Shows the reset icon. Rows without a default to return to leave both out. */
+  changed?: boolean;
+  onReset?: () => void;
   children: ReactNode;
 }) {
   return (

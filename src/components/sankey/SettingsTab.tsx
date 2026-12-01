@@ -6,6 +6,7 @@ import {NumberField, settingId} from '@/components/sankey/SettingControl';
 import {GeneratedSettingRow, SettingRow} from '@/components/sankey/SettingRow';
 import {Button} from '@/components/ui/button';
 import {Input} from '@/components/ui/input';
+import {Switch} from '@/components/ui/switch';
 import {
   settingDefinition,
   settingDefinitions,
@@ -176,6 +177,27 @@ function ToolRow({
   );
 }
 
+function SavingRow() {
+  const {savingEnabled, setSavingEnabled} = useSankey();
+
+  return (
+    <div>
+      <SettingRow
+        label='Save in this browser'
+        help='Keeps your diagram text, settings and moved nodes in this browser, so they are still there next time. Nothing is sent anywhere. Turning it off deletes what is stored.'
+        htmlFor='save-in-browser'
+      >
+        <Switch id='save-in-browser' checked={savingEnabled} onCheckedChange={setSavingEnabled} />
+      </SettingRow>
+      {!savingEnabled && (
+        <p className='text-muted-foreground px-3 pb-2.5 text-xs'>
+          Your diagram is gone once you close or reload this tab.
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function SettingsTab() {
   const {settings, defaults, resetSettings} = useSankey();
   const anyChanged = settingKeys.some((key) => settings[key] !== defaults[key]);
@@ -198,16 +220,14 @@ export function SettingsTab() {
 
       <PanelSection title='Tools' icon={Wrench}>
         <Card>
+          <SavingRow />
           <ToolRow
             title='Anonymize data'
             description='Randomizes names and scales values, to share a diagram safely.'
           >
             <AnonymizeDialog />
           </ToolRow>
-          <ToolRow
-            title='Reset all settings'
-            description='Back to the defaults. Settings are saved in this browser.'
-          >
+          <ToolRow title='Reset all settings' description='Back to the defaults.'>
             <Button variant='outline' disabled={!anyChanged} onClick={resetSettings}>
               <RotateCcw />
               Reset

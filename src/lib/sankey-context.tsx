@@ -11,9 +11,11 @@ import type {ReactNode, RefObject} from 'react';
 import {
   deviceDefaults,
   hasWork,
+  isSavingEnabled,
   loadSession,
   saveBackup,
   saveEditorState,
+  setSavingEnabled,
 } from '@/lib/sankey/editor-state';
 import type {Backup, EditorState} from '@/lib/sankey/editor-state';
 import {parseDiagram} from '@/lib/sankey/parser';
@@ -41,6 +43,10 @@ interface SankeyEditor extends EditorState {
   /** Brings the backup back, replacing the current diagram. */
   restoreBackup: () => void;
   dismissBackup: () => void;
+  /** Whether the diagram is saved in this browser. A per-browser preference: share links and "Reset all settings" leave it alone. */
+  savingEnabled: boolean;
+  /** Turning it off deletes what is stored and keeps the diagram in memory; turning it on saves the diagram right away. */
+  setSavingEnabled: (enabled: boolean) => void;
   /** The settings this device starts with, which the reset buttons return to. */
   defaults: SankeySettings;
   /** Parsed from the input with low priority, so typing stays responsive on big inputs. */
@@ -66,6 +72,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   const [notice, setNotice] = useState(
     session.unreadableLink ? 'This share link could not be read, it may be incomplete.' : undefined,
   );
+  const [savingEnabled, setSaving] = useState(isSavingEnabled);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const stageBoxRef = useRef<HTMLDivElement | null>(null);
   // What this tab last saved or loaded; a share link is saved as a whole.
@@ -76,7 +83,8 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   const diagram = useMemo(() => parseDiagram(deferredInput), [deferredInput]);
 
   useEffect(() => {
-    // Drop a share link from the address bar so a reload restores the saved edits instead.
+    // Drop a share link from the address bar so a reload restores the saved edits instead. Also with
+    // saving off: the address is what the feedback form reports, and it must not carry the diagram.
     if (session.fromShareLink || session.unreadableLink) {
       window.history.replaceState(null, '', window.location.pathname + window.location.hash);
     }
@@ -85,9 +93,17 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   useEffect(() => saveBackup(backup), [backup]);
 
   useEffect(() => {
+    // Another tab may have flipped the saving switch.
+    const sync = () => setSaving(isSavingEnabled());
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
+  useEffect(() => {
     // Another tab may have saved newer work, so only what this tab changed is written.
     const save = () => {
-      if (state === saved.current) return;
+      // While saving is off nothing counts as saved, so the edits are written once it is back on.
+      if (state === saved.current || !isSavingEnabled()) return;
       saveEditorState(state, saved.current);
       saved.current = state;
     };
@@ -111,6 +127,15 @@ export function SankeyProvider({children}: {children: ReactNode}) {
     stageBoxRef,
     backup,
     defaults,
+    savingEnabled,
+    setSavingEnabled: (enabled) => {
+      setSavingEnabled(enabled);
+      setSaving(enabled);
+      if (!enabled) return;
+      saveEditorState(state);
+      saveBackup(backup);
+      saved.current = state;
+    },
     setInput: (input) => {
       setState((current) => ({...current, input}));
       setBackup(undefined);
