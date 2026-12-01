@@ -22,13 +22,19 @@ const pagesByPath = new Map(allPages.map((page) => [page.path, page]));
 
 const sectionPaths = new Set(allPages.flatMap((page) => parentPaths(page.path)));
 
+const byTitle = (a: PageMeta, b: PageMeta) => a.title.localeCompare(b.title);
+const byNavOrder = (a: PageMeta, b: PageMeta) =>
+  (a.nav?.order ?? Infinity) - (b.nav?.order ?? Infinity) || byTitle(a, b);
+/** Pages without a `published` date come last. */
+export const byNewest = (a: PageMeta, b: PageMeta) =>
+  (b.published ?? '').localeCompare(a.published ?? '') || byTitle(a, b);
+
+const sortsNewest = (path: string) => pagesByPath.get(path)?.sort === 'newest';
+
 function childrenOf(path: string) {
   return allPages
     .filter((page) => page.path.startsWith(path + '/'))
-    .toSorted(
-      (a, b) =>
-        (a.nav?.order ?? Infinity) - (b.nav?.order ?? Infinity) || a.title.localeCompare(b.title),
-    );
+    .toSorted(sortsNewest(path) ? byNewest : byNavOrder);
 }
 
 /** A page for every file, plus a generated index for every directory without an index file. */
@@ -70,13 +76,19 @@ export interface NavMenu {
   items: {label: string; path: string; lang: string}[];
 }
 
-/** One header menu per top-level section that has pages with a `nav` entry. */
+const LATEST_COUNT = 5;
+
+/**
+ * One header menu per top-level section: the pages with a `nav` entry, or, for a section whose index has
+ * `sort: newest`, its latest pages (noindex ones too, that only concerns crawlers).
+ */
 export const navMenus: NavMenu[] = [];
 
 const navigable = allPages
-  .flatMap(({nav, path, lang}) =>
-    nav && parentPaths(path).length > 0 ? [{...nav, path, lang}] : [],
-  )
+  .flatMap(({nav, path, lang}) => {
+    const sectionPath = parentPaths(path).at(0);
+    return nav && sectionPath && !sortsNewest(sectionPath) ? [{...nav, path, lang}] : [];
+  })
   .toSorted((a, b) => a.order - b.order);
 
 for (const {label, path, lang} of navigable) {
@@ -87,4 +99,14 @@ for (const {label, path, lang} of navigable) {
     navMenus.push(menu);
   }
   menu.items.push({label, path, lang});
+}
+
+for (const {title, path} of allPages) {
+  if (!sortsNewest(path) || !sectionPaths.has(path) || parentPaths(path).length > 0) continue;
+  const items = childrenOf(path).slice(0, LATEST_COUNT);
+  navMenus.push({
+    label: title,
+    path,
+    items: items.map((item) => ({label: item.title, path: item.path, lang: item.lang})),
+  });
 }

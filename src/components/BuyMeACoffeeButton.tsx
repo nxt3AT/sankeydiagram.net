@@ -6,13 +6,18 @@ import {cn} from '@/lib/utils';
 export function BuyMeACoffeeButton({className}: {className?: string}) {
   return (
     <a
-      className={cn(buttonVariants({variant: 'outline'}), className)}
+      data-slot='button'
+      className={cn(
+        buttonVariants(),
+        'bg-coffee font-bold text-white hover:brightness-90',
+        className,
+      )}
       href={DONATION_URL}
       aria-label='Buy me a coffee'
       target='_blank'
       rel='noreferrer'
     >
-      <Coffee className='text-[#F1337F]' />
+      <Coffee />
       <span className='hidden md:inline'>Buy me a coffee</span>
     </a>
   );

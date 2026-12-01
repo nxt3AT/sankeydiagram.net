@@ -6,7 +6,7 @@ import {AUTHOR, CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
 
 export function AboutTab() {
   return (
-    <div className='flex flex-col gap-5 text-sm leading-relaxed [&_a]:text-link [&_a]:underline-offset-2 [&_a:hover]:underline pointer-coarse:[&_li>a]:block pointer-coarse:[&_li>a]:py-2.5'>
+    <div className='flex flex-col gap-5 text-sm leading-relaxed [&_a:not([data-slot=button])]:text-link [&_a]:underline-offset-2 [&_a:not([data-slot=button]):hover]:underline pointer-coarse:[&_li>a]:block pointer-coarse:[&_li>a]:py-2.5'>
       <p>
         SankeyDiagram.net turns plain text into Sankey diagrams. It is free and open source, and
         everything runs in your browser: your data never leaves your device unless you share a link.

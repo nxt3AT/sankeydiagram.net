@@ -1,5 +1,12 @@
 import {describe, expect, it} from 'vitest';
-import {allPagePaths, alternatesOf, labelFromSlug, navMenus, resolvePage} from '@/content/pages';
+import {
+  allPagePaths,
+  alternatesOf,
+  byNewest,
+  labelFromSlug,
+  navMenus,
+  resolvePage,
+} from '@/content/pages';
 import {parentPaths, urlPathFromFile} from '@/content/paths';
 
 function page(path: string) {
@@ -92,14 +99,20 @@ describe('alternatesOf', () => {
   });
 });
 
+function menuAt(path: string) {
+  const found = navMenus.find((candidate) => candidate.path === path);
+  if (!found) throw new Error(`No menu at ${path}`);
+  return found;
+}
+
 describe('navMenus', () => {
-  it('has one menu per section with navigable pages', () => {
-    expect(navMenus.map((menu) => menu.path)).toEqual(['/how-to']);
-    expect(navMenus[0].label).toBe('How To');
+  it('has one menu per section with navigable pages, then the latest-pages menus', () => {
+    expect(navMenus.map((menu) => menu.path)).toEqual(['/how-to', '/blog']);
+    expect(navMenus.map((menu) => menu.label)).toEqual(['How To', 'Blog']);
   });
 
   it('lists only pages with a nav entry, ordered, with their language', () => {
-    const [{items}] = navMenus;
+    const items = menuAt('/how-to').items;
     const german = items.find((item) => item.path === '/how-to/sankey-diagramm-erstellen');
     expect(german?.lang).toBe('de');
     expect(items.map((item) => item.path)).toEqual(
@@ -110,10 +123,9 @@ describe('navMenus', () => {
   });
 
   it('has a section index for every menu, listing its items', () => {
-    for (const menu of navMenus) {
-      const section = page(menu.path);
-      const listed = new Set(section.children.map((child) => child.path));
-      expect(menu.items.every((item) => listed.has(item.path))).toBe(true);
+    for (const {path, items} of navMenus) {
+      const listed = new Set(page(path).children.map((child) => child.path));
+      expect(items.every((item) => listed.has(item.path))).toBe(true);
     }
   });
 
@@ -121,6 +133,40 @@ describe('navMenus', () => {
     const guides = page('/how-to')
       .children.filter((child) => !child.noindex)
       .map((child) => child.path);
-    expect(navMenus[0].items.map((item) => item.path).toSorted()).toEqual(guides.toSorted());
+    expect(
+      menuAt('/how-to')
+        .items.map((item) => item.path)
+        .toSorted(),
+    ).toEqual(guides.toSorted());
+  });
+
+  it('lists the newest pages of a `sort: newest` section, drafts included, without nav entries', () => {
+    const {items} = menuAt('/blog');
+    expect(items.length).toBeGreaterThan(0);
+    expect(items.length).toBeLessThanOrEqual(5);
+    expect(items.map((item) => item.path)).toContain('/blog/the-new-sankeydiagram-net');
+    expect(items.map((item) => item.path)).toEqual(
+      page('/blog')
+        .children.slice(0, items.length)
+        .map((child) => child.path),
+    );
+  });
+
+  it('orders by published date, newest first, then title, with undated pages last', () => {
+    const [post] = page('/blog').children;
+    const titles = [
+      {...post, title: 'B', published: '2026-01-01'},
+      {...post, title: 'undated', published: undefined},
+      {...post, title: 'newest', published: '2026-06-01'},
+      {...post, title: 'A', published: '2026-01-01'},
+    ]
+      .toSorted(byNewest)
+      .map(({title}) => title);
+    expect(titles).toEqual(['newest', 'A', 'B', 'undated']);
+  });
+
+  it('gives every section one menu', () => {
+    const paths = navMenus.map((menu) => menu.path);
+    expect(new Set(paths).size).toBe(paths.length);
   });
 });

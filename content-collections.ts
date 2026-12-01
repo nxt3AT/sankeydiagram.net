@@ -20,6 +20,8 @@ const pages = defineCollection({
     translations: z.record(z.string(), z.string().startsWith('/')).optional(),
     noindex: z.boolean().default(false),
     nav: z.object({label: z.string(), order: z.number()}).optional(),
+    /** On a section's `index.mdx`: list its pages and header menu newest first instead of by `nav.order`. */
+    sort: z.literal('newest').optional(),
     image: z.string().startsWith('/').optional(),
     content: z.string(),
   }),
