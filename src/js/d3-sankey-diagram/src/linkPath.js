@@ -43,6 +43,8 @@ export default function sankeyLink() {
         d0: d.points[i].d,
         d1: d.points[i + 1].d,
         turnLimit: d.points[i].turnLimit,
+        turnThickness: d.points[i].turnThickness,
+        turnOffset: d.points[i].turnOffset,
         dy: d.dy
       }
       path += segmentPath(seg)
@@ -155,11 +157,13 @@ export default function sankeyLink() {
 
   function returnBend (d, side) {
     const thickness = Math.max(minWidth(d), d.dy)
-    const reach = loopReach(thickness)
+    const reach = loopReach(d.turnThickness ?? thickness)
+    const offset = d.turnOffset ?? 0
+    const laneThickness = d.turnThickness === undefined ? thickness : d.dy
     const edgeX = side > 0 ? Math.max(d.x0, d.x1) : Math.min(d.x0, d.x1)
     const width = Math.min(reach, Math.max(0, side * (d.turnLimit - edgeX)))
-    const outerX = edgeX + side * width
-    const innerX = edgeX + side * width * (1 - thickness / reach)
+    const outerX = edgeX + side * width * (1 - offset / reach)
+    const innerX = edgeX + side * width * (1 - (offset + laneThickness) / reach)
     const h = (d.y1 >= d.y0 ? 1 : -1) * thickness / 2
 
     // A Bézier stays within its control points, including on narrow canvases.

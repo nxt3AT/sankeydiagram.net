@@ -32,10 +32,14 @@ function compareDirection (G, node, head = true) {
 
     // links between same node, sort on edge name (link id, or type without one)
     if (a.v === b.v && a.w === b.w && Math.abs(da - db) < 1e-3) {
+      // A turn reverses the order across the ribbon. Keep that order until
+      // the chain turns back so neighbouring ribbons share a boundary.
+      const source = G.node(G.edge(a).origEdge?.v ?? a.v)
+      const order = !!node.backwards === !!source.backwards ? 1 : -1
       if (typeof a.name === 'number' && typeof b.name === 'number') {
-        return a.name - b.name
+        return order * (a.name - b.name)
       } else if (typeof a.name === 'string' && typeof b.name === 'string') {
-        return a.name.localeCompare(b.name, undefined, { numeric: true })
+        return order * a.name.localeCompare(b.name, undefined, { numeric: true })
       } else {
         return 0
       }

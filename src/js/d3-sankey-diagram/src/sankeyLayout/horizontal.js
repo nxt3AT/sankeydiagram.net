@@ -36,11 +36,11 @@ export default function positionHorizontally (G, width, nodeWidth, nodeTitleWith
       if (rank === maxRank) rightTurn = Math.max(rightTurn, reach)
     }
 
-    for (const edge of G.outEdges(u)) {
-      const target = G.node(edge.w)
+    for (const v of G.successors(u)) {
+      const target = G.node(v)
       if (rank !== (target.rank || 0) || !!source.backwards === !!target.backwards) continue
 
-      const reach = loopReach(G.edge(edge).dy)
+      const reach = loopReach(sum(G.outEdges(u, v), edge => G.edge(edge).dy))
       if (rank === 0 && source.backwards) leftTurn = Math.max(leftTurn, reach)
       if (rank === maxRank && !source.backwards) rightTurn = Math.max(rightTurn, reach)
     }

@@ -1,7 +1,7 @@
 /**
  */
 
-import { sum } from 'd3-array'
+import { group, sum } from 'd3-array'
 import assignRanks from './assignRanks/index.js'
 import defaultSortNodes from './sortNodes/index.js'
 import { addDummyNodes, removeDummyNodes } from './sortNodes/dummy-nodes.js'
@@ -409,19 +409,17 @@ function addLinkEndpoints (G, bounds) {
     const edge = G.edge(e)
     edge.points.unshift({x: edge.x0, y: edge.y0, ro: edge.r0, d: edge.d0})
     edge.points.push({x: edge.x1, y: edge.y1, ri: edge.r1, d: edge.d1})
-
-    if (bounds && e.v !== e.w) {
-      for (let i = 0; i < edge.points.length - 1; i++) {
-        const point = edge.points[i]
-        const next = edge.points[i + 1]
-        if (point.d === 'r' && next.d === 'l') point.turnLimit = bounds.right
-        if (point.d === 'l' && next.d === 'r') point.turnLimit = bounds.left
-      }
-    }
   })
 
+  const loopBottoms = bounds && selfLoopBottoms(G, bounds.bottom)
   G.nodes().forEach(u => {
     const node = G.node(u)
+    if (bounds) {
+      for (const v of G.successors(u)) {
+        if (v !== u) addReturnBends(G.outEdges(u, v).map(e => G.edge(e)), bounds)
+      }
+    }
+
     const loops = G.outEdges(u, u).map(e => G.edge(e))
     if (loops.length) {
       // The topmost ports take the outermost return path.
@@ -436,7 +434,7 @@ function addLinkEndpoints (G, bounds) {
           loopBase: node.y + node.dy,
           loopLeft: bounds?.left,
           loopRight: bounds?.right,
-          loopBottom: bounds?.bottom,
+          loopBottom: loopBottoms?.get(u),
           loopThickness: thickness,
           loopOuter: outer,
           loopInner: inner
@@ -451,6 +449,46 @@ function addLinkEndpoints (G, bounds) {
       link.points = [{x: link.x0, y: link.y0, ri: link.r0, d: link.d0, style: 'right-down'}]
     })
   })
+}
+
+function selfLoopBottoms (G, bottom) {
+  if (!G.edges().some(e => e.v === e.w)) return undefined
+
+  const result = new Map()
+  const columns = group(G.nodes(), u => G.node(u).rank || 0)
+  for (const column of columns.values()) {
+    column.sort((a, b) => G.node(b).y - G.node(a).y)
+    let limit = bottom
+    for (const u of column) {
+      const node = G.node(u)
+      result.set(u, limit)
+      if (node.dy > 0) limit = Math.min(limit, node.y)
+    }
+  }
+  return result
+}
+
+function addReturnBends (links, bounds) {
+  const points = links[0].points
+  for (let i = 0; i < points.length - 1; i++) {
+    const direction = points[i].d
+    if (direction === points[i + 1].d) continue
+
+    const limit = direction === 'r' ? bounds.right : bounds.left
+    for (const link of links) link.points[i].turnLimit = limit
+    if (links.length < 2) continue
+
+    const thickness = sum(links, link => link.dy)
+    if (thickness <= 0) continue
+    const verticalDirection = sum(links, link => link.points[i + 1].y - link.points[i].y) >= 0 ? 1 : -1
+    const ordered = links.slice().sort((a, b) => verticalDirection * (a.points[i].y - b.points[i].y))
+    let offset = 0
+    for (const link of ordered) {
+      link.points[i].turnThickness = thickness
+      link.points[i].turnOffset = offset
+      offset += link.dy
+    }
+  }
 }
 
 function copyResultsToGraph (G, graph) {
