@@ -4,6 +4,7 @@ import {Maximize2, Minus, Plus, RotateCcw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {FlowTooltip} from '@/components/sankey/FlowTooltip';
 import {SankeySvg} from '@/components/sankey/SankeySvg';
+import {useTweenedScene} from '@/components/sankey/use-tweened-scene';
 import {useStage} from '@/components/sankey/use-stage';
 import type {DraggedNode} from '@/components/sankey/use-stage';
 import {useSankey} from '@/lib/sankey-context';
@@ -65,6 +66,9 @@ export function SankeyDiagram() {
     onFocus: (target, at) => setHover(target && {target, at}),
   });
 
+  // A drag frame has to follow the pointer exactly; everything else glides to its new place.
+  const drawn = useTweenedScene(scene, !dragged && !gesturing);
+
   const target = hover?.target;
   const exists =
     target &&
@@ -101,7 +105,7 @@ export function SankeyDiagram() {
         >
           <SankeySvg
             ref={svgRef}
-            scene={scene}
+            scene={drawn}
             label={`Sankey diagram with ${flowCount} ${flowCount === 1 ? 'flow' : 'flows'} between ${scene.nodes.length} nodes`}
             focus={exists ? focusOn(scene, target) : null}
             interactive
