@@ -375,6 +375,29 @@ tape('sankey() fits a thick backward flow within the layout width', test => {
   test.end()
 })
 
+tape('sankey() keeps interior backward turns in the neighboring column gaps', test => {
+  const graph = {
+    nodes: ['A', 'B', 'C', 'D', 'E'].map(id => ({ id })),
+    links: [
+      { source: 'A', target: 'B', value: 10 },
+      { source: 'B', target: 'C', value: 10 },
+      { source: 'C', target: 'D', value: 10 },
+      { source: 'D', target: 'E', value: 10 },
+      { source: 'D', target: 'C', value: 100 }
+    ]
+  }
+
+  sankey().size([320, 1080])(graph)
+
+  const [, b, c, d, e] = graph.nodes
+  const [right, , left] = sankeyLink()(graph.links[4]).split('Z').map(pathCoordinates)
+  const leftmost = Math.min(...left.map(([x]) => x))
+  const rightmost = Math.max(...right.map(([x]) => x))
+  test.ok(leftmost > b.x1 && leftmost < c.x0, 'left turn extends into the gap between B and C')
+  test.ok(rightmost > d.x1 && rightmost < e.x0, 'right turn extends into the gap between D and E')
+  test.end()
+})
+
 tape('sankey() gives parallel backward flows a shared boundary at both turns', test => {
   for (const width of [1860, 320]) {
     const graph = {
@@ -440,6 +463,31 @@ tape('sankey() fits a thick self-loop above the next node in its column', test =
   test.equal(a.x0, b.x0, 'both nodes are in the same column')
   test.ok(bottom > a.y1, 'the loop still returns below its own node')
   test.ok(bottom < b.y0, 'the return stays above the following node and its loop')
+  test.end()
+})
+
+tape('sankey() keeps thick self-loops clear of their neighboring columns', test => {
+  const graph = {
+    nodes: ['A', 'B', 'C', 'D'].map(id => ({ id })),
+    links: [
+      { source: 'A', target: 'B', value: 10 },
+      { source: 'B', target: 'C', value: 10 },
+      { source: 'C', target: 'D', value: 10 },
+      ...['A', 'B', 'C', 'D'].map(id => ({ source: id, target: id, value: 100 }))
+    ]
+  }
+
+  sankey().size([1860, 1080])(graph)
+
+  const paths = graph.links.slice(3).map(link => pathCoordinates(sankeyLink()(link)))
+  for (let i = 0; i < graph.nodes.length - 1; i++) {
+    const left = graph.nodes[i]
+    const right = graph.nodes[i + 1]
+    const leftLoopRight = Math.max(...paths[i].map(([x]) => x))
+    const rightLoopLeft = Math.min(...paths[i + 1].map(([x]) => x))
+    test.ok(leftLoopRight > left.x1 && leftLoopRight <= rightLoopLeft && rightLoopLeft < right.x0,
+            `loops extend into the ${left.id}–${right.id} gap without overlapping`)
+  }
   test.end()
 })
 

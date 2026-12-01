@@ -55,6 +55,7 @@ export function removeDummyNodes (G) {
       dummyEdge.origLabel.y0 = dummyEdge.y0
       dummyEdge.origLabel.r0 = dummyEdge.r0
       dummyEdge.origLabel.d0 = dummyEdge.d0
+      dummyEdge.origLabel.turnLimit = dummyEdge.turnLimit
       G.setEdge(dummyEdge.origEdge, dummyEdge.origLabel)
     })
     let r1s = dummyEdges.map(dummyEdge => dummyEdge.r1)
@@ -64,13 +65,15 @@ export function removeDummyNodes (G) {
     while (node.dummy) {
       dummyEdges = G.outEdges(v).map(e => G.edge(e))
       dummyEdges.forEach((dummyEdge, i) => {
-        dummyEdge.origLabel.points.push({
+        const point = {
           x: (node.x0 + node.x1) / 2,
           y: dummyEdge.y0,
           d: dummyEdge.d0,
           ro: dummyEdge.r0,
           ri: r1s[i]  // from last edge
-        })
+        }
+        if (dummyEdge.turnLimit !== undefined) point.turnLimit = dummyEdge.turnLimit
+        dummyEdge.origLabel.points.push(point)
       })
       r1s = dummyEdges.map(dummyEdge => dummyEdge.r1)
 
