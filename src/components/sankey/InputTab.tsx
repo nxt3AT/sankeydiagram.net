@@ -90,7 +90,9 @@ export function InputTab() {
         onChange={setInput}
         issues={listedIssues}
         onFiles={importFiles}
-        placeholder={'Salary [3000] Budget\nBudget [1200] Rent\nBudget [fill] Savings'}
+        placeholder={
+          'One flow per line, for example:\nSalary [3000] Budget\nBudget [1200] Rent\nBudget [fill] Savings'
+        }
       />
 
       {issues.length > 0 && (

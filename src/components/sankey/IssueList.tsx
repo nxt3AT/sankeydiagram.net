@@ -23,7 +23,8 @@ export function IssueList({issues, total, input, onSelect}: IssueListProps) {
         <CircleAlert className='size-3.5' />
         {total === 1 ? '1 issue' : `${total.toLocaleString()} issues`}
       </p>
-      <ul className='max-h-52 overflow-y-auto p-1'>
+      {/* The bottom edge fades out, so a row cut off there reads as "more below"; the padding keeps the last row clear of the fade. */}
+      <ul className='max-h-52 overflow-y-auto mask-b-from-[calc(100%-1rem)] p-1 pb-4'>
         {issues.map((issue, index) => (
           <li key={index}>
             <button
