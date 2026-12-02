@@ -178,6 +178,18 @@ describe('saving preference', () => {
     });
   });
 
+  it('keeps a share link in the address bar while saving is off and drops it once saving is on', async () => {
+    setSavingEnabled(false);
+    const link = buildShareUrl('shared [2] diagram');
+    window.history.replaceState(null, '', link);
+    await mount();
+    expect(window.location.pathname + window.location.search).toBe(link);
+
+    await act(async () => editor.setSavingEnabled(true));
+    expect(window.location.search).toBe('');
+    expect(loadSession().state.input).toBe('shared [2] diagram');
+  });
+
   it('stays off after a reload', async () => {
     await mount();
     await act(async () => editor.setSavingEnabled(false));

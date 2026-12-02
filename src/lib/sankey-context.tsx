@@ -83,12 +83,12 @@ export function SankeyProvider({children}: {children: ReactNode}) {
   const diagram = useMemo(() => parseDiagram(deferredInput), [deferredInput]);
 
   useEffect(() => {
-    // Drop a share link from the address bar so a reload restores the saved edits instead. Also with
-    // saving off: the address is what the feedback form reports, and it must not carry the diagram.
-    if (session.fromShareLink || session.unreadableLink) {
+    // Drop a share link from the address bar, so a reload restores the saved edits instead. With
+    // saving off there are none: the link stays and a reload reopens it.
+    if (savingEnabled && (session.fromShareLink || session.unreadableLink)) {
       window.history.replaceState(null, '', window.location.pathname + window.location.hash);
     }
-  }, [session]);
+  }, [session, savingEnabled]);
 
   useEffect(() => saveBackup(backup), [backup]);
 
