@@ -17,9 +17,7 @@
     <meta property="twitter:creator" content="@JonasDoesThings" />
     <meta property="twitter:image" content="https://sankeydiagram.net/banner_square.png" />
 
-    <link rel="canonical" href="https://sankeydiagram.net" />
-
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="noindex, follow">
     <meta charset="UTF-8">
 
     <link rel="manifest" href="./manifest.json">
@@ -92,14 +90,15 @@
         </div>
     </nav>
     <main class="m-0 flex flex-col xl:flex-row xl:items-stretch w-full p-3 gap-3 min-h-[87.5vh] 2xl:min-h-[92vh]">
-        <div id="sankey-input-box" class="bg-white shadow-sm rounded-sm p-5 flex flex-col xl:w-1/3">
+        <div class="flex flex-col gap-3 xl:w-1/3">
+        <div id="sankey-input-box" class="bg-white shadow-sm rounded-sm p-5 flex flex-col grow">
             <ul id="sankey-input-tabs" class="flex flex-row *:list-none gap-3 font-light border-b" role="tablist">
                 <li class="aria-selected:border-b border-accent" role="tab" aria-selected="true"><button class="px-2 py-1 cursor-pointer">Input</button></li>
                 <li class="aria-selected:border-b border-accent" role="tab"><button class="px-2 py-1 cursor-pointer">Settings</button></li>
                 <li class="aria-selected:border-b border-accent" role="tab"><button class="px-2 py-1 cursor-pointer">Export</button></li>
                 <li class="aria-selected:border-b border-accent" role="tab"><button class="px-2 py-1 cursor-pointer">About</button></li>
             </ul>
-            <div class="hidden aria-expanded:flex flex-col is-tab py-2 grow min-h-[30rem]" role="tabpanel" aria-expanded="true">
+            <div class="hidden aria-expanded:flex flex-col is-tab py-2 grow min-h-[25rem]" role="tabpanel" aria-expanded="true">
                 <textarea id="sankey-input-textarea" class="border grow resize-none lg:resize-y p-2 rounded-sm shadow-sm text-neutral-600" placeholder="SOURCE [AMOUNT] TARGET ([COLOR])" >
 // SOURCE [VALUE (can be a '?')] TARGET ([COLOR])
 another source [100] some target
@@ -239,6 +238,11 @@ target three [(7.5*2)] target five
                     <button class="button buy-me-a-coffee-button has-text-weight-bold"><span class="mr-2">🍵</span>Buy Me A Coffee</button>
                 </a>
             </div>
+        </div>
+        <aside class="rounded-sm border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 shadow-sm flex flex-wrap items-center justify-between gap-x-4 gap-y-2" aria-label="Classic version">
+            <p><b>This is SankeyDiagram.net Classic (v1).</b> It is archived and no longer updated.</p>
+            <a class="rounded-sm bg-amber-500 px-3 py-1.5 font-semibold hover:bg-amber-400 text-nowrap" href="https://sankeydiagram.net">Open the new version &rarr;</a>
+        </aside>
         </div>
         <div id="sankey-box" class="bg-white shadow-sm rounded-sm grow w-full overflow-x-auto overflow-y-hidden relative">
             <svg id="sankey-svg" class="px-4 min-h-[70vh] lg:min-h-[50vh] lg:w-full lg:h-full" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg">
