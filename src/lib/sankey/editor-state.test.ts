@@ -189,6 +189,13 @@ describe('loadSession backup', () => {
     expect(loadSession().backup).toBeUndefined();
   });
 
+  it('describes an earlier backup by the link when the link replaces an untouched example', () => {
+    saveBackup({message: 'Loaded the "Energy flow" example.', state: work});
+    saveEditorState({...defaultEditorState, input: examples[0].input});
+    open('shared [2] diagram');
+    expect(loadSession().backup).toEqual({message: 'Opened a shared diagram.', state: work});
+  });
+
   it('restores a backup from an earlier session until it is cleared', () => {
     saveBackup({message: 'Loaded an example.', state: work});
     expect(loadSession().backup).toEqual({message: 'Loaded an example.', state: work});
