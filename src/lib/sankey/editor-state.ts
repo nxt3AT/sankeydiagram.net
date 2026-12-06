@@ -157,6 +157,23 @@ export interface Session {
   unreadableLink: boolean;
 }
 
+/**
+ * The backup after a share link replaced the stored diagram. As in `replaceInput`, work the link
+ * replaces is kept; replacing an empty or built-in diagram keeps an earlier backup, now described
+ * by this message instead of what replaced it back then.
+ */
+function shareLinkBackup(
+  stored: EditorState | undefined,
+  sharedInput: string,
+  backup: Backup | undefined,
+): Backup | undefined {
+  const message = 'Opened a shared diagram.';
+  if (stored && hasWork(stored)) {
+    return stored.input === sharedInput ? backup : {message, state: stored};
+  }
+  return backup && {...backup, message};
+}
+
 function readSession(): Session {
   const {search} = window.location;
   const shared = readShareUrl(search);
@@ -176,10 +193,7 @@ function readSession(): Session {
       settings: {...defaultSettings, ...shared.settings},
       nodePositions: shared.nodePositions,
     },
-    backup:
-      stored && hasWork(stored) && stored.input !== shared.input
-        ? {message: 'Opened a shared diagram.', state: stored}
-        : backup,
+    backup: shareLinkBackup(stored, shared.input, backup),
     fromShareLink: true,
     unreadableLink: false,
   };
