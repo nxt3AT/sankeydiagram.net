@@ -33,7 +33,7 @@ describe('paths', () => {
 describe('resolvePage', () => {
   it('resolves a page file by its path', () => {
     const resolved = page('/how-to/create-a-sankey-diagram');
-    expect(resolved.title).toBe('How to create a Sankey Diagram');
+    expect(resolved.title).toBe('How To Create a Sankey Diagram');
     expect(resolved.generated).toBe(false);
     expect(resolved.children).toEqual([]);
   });
