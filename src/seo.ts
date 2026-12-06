@@ -23,8 +23,8 @@ interface PageHeadOptions {
 export const absoluteUrl = (path: string) => (path === '/' ? SITE_URL : SITE_URL + path);
 
 const OG_IMAGE_ALTS: Record<string, string> = {
-  en: 'Sankey diagram with colored flows between labeled nodes',
-  de: 'Sankey-Diagramm mit farbigen Flüssen zwischen beschrifteten Knoten',
+  en: 'Sankey diagram of a budget: salary and side-gig income flow into a budget that splits into housing, food, transport, leisure and savings',
+  de: 'Sankey-Diagramm eines Budgets: Gehalt und Nebeneinkünfte fließen in ein Budget, das sich auf Wohnen, Essen, Verkehr, Freizeit und Sparen aufteilt',
 };
 
 const OG_LOCALES: Record<string, string> = {en: 'en_US', de: 'de_DE'};

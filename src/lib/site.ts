@@ -3,8 +3,8 @@ export const SITE_DESCRIPTION =
   'Your easy-to-use tool for generating Sankey Diagrams to visualize data! Visualize flows with ease in an engaging data-storytelling format.';
 export const SITE_URL = 'https://sankeydiagram.net';
 
-export const OG_IMAGE = '/banner.png';
-export const TWITTER_IMAGE = '/banner_square.png';
+export const OG_IMAGE = '/social-preview.png';
+export const TWITTER_IMAGE = '/social-preview-square.png';
 
 export const AUTHOR = {name: 'JonasDoesThings', url: 'https://jonasdoesthings.com/'};
 export const TWITTER_HANDLE = '@JonasDoesThings';
