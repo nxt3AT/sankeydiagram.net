@@ -1,0 +1,58 @@
+# SankeyDiagram.net
+
+> WebApp to easily create Sankey Diagrams from plaintext input-data. No-Signup required, Open Source, Free, 100% local & private.
+
+Important notes:
+
+- The basic syntax for a flow is `SOURCE [AMOUNT] TARGET`, with one flow per line. A concrete example: `salary [20] budget`
+- The same source and target may appear on several lines; each line is its own flow.
+- A flow color is optional: `SOURCE [AMOUNT] TARGET [#E11D48]` (hex code) or `SOURCE [AMOUNT] TARGET [red]` (CSS color name). It also colors the target node.
+- A line with only a node and a color colors that node, e.g. `budget [#2563EB]`; flows leaving it use that color.
+- `[?]` as amount is what the target still needs: the sum of its outgoing flows minus its other incoming flows. It chains. Several `[?]` flows into one node split the need evenly and are reported as an issue.
+- `[fill]` as amount is whatever is left of the source's incoming value after its other outgoing flows. At most one `[fill]` per source.
+- Math is allowed in parentheses with `+ - * /`, e.g. `[(3*250)]`. A currency symbol ($€£₽¥) before or after the amount is ignored.
+- Amounts cannot be negative. A node cannot flow into itself. Flows going back to previous nodes (loops) are allowed.
+- Lines starting with `//` are comments.
+- Values can be shown as absolute numbers, percentages or both (setting "Values" in Settings > Data). Nodes can be dragged; flows are gradients by default.
+
+## Docs
+
+- [What is a Sankey Diagram?](https://sankeydiagram.net/how-to/what-is-a-sankey-diagram): What Sankey diagrams show and where they are used
+- [How To Create a Sankey Diagram](https://sankeydiagram.net/how-to/create-a-sankey-diagram): The input syntax step by step, from flows and amounts to colors, math, loops and node positions
+- [Example Sankey Diagram Visualizations](https://sankeydiagram.net/how-to/example-sankey-diagrams): A personal budget and the 2023 US federal budget to copy and adjust
+- [How To Create a Sankey Diagram Budget](https://sankeydiagram.net/how-to/sankey-diagram-budget-guide): Turn your income and expenses into a budget diagram
+- [List of all supported CSS named colors](https://sankeydiagram.net/how-to/css-color-names-list-hex-code): Every color name the syntax accepts, with hex codes
+- [Sankey-Diagramm erstellen](https://sankeydiagram.net/how-to/sankey-diagramm-erstellen): Step-by-step guide with a monthly budget example (German)
+
+## Examples
+
+### Monthly budget with [?] and [fill]
+```
+Salary [2900] Income
+Freelance [(3*250)] Income
+Income [1500] Housing
+Income [?] Living
+Income [420] Transport
+Income [fill] Savings
+Housing [1250] Rent
+Housing [250] Utilities
+Living [520] Groceries
+Living [260] Eating out
+Living [190] Fun
+Transport [240] Car
+Transport [180] Public transport
+Savings [fill] Emergency fund
+Income [#2563eb]
+```
+
+### Job search funnel with colors
+```
+Job boards [60] Applications
+Referrals [15] Applications
+Applications [22] Rejected [#ef4444]
+Applications [30] Phone screen
+Applications [fill] No response [#9ca3af]
+Phone screen [12] Rejected
+Phone screen [fill] Interview
+Interview [fill] Offer
+```

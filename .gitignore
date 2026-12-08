@@ -1,5 +1,10 @@
-.idea/
-node_modules/
-.parcel-cache/
-dist/
-.DS_STORE
+node_modules
+.DS_Store
+dist
+dist-ssr
+*.local
+.env
+.tanstack
+.content-collections
+coverage
+.idea

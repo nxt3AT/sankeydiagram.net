@@ -1,0 +1,56 @@
+---
+title: "SankeyDiagram.net v2: What's New"
+description: SankeyDiagram.net has been rewritten from scratch. Here's what changed compared to the previous version.
+summary: What changed and improved in the rewritten version of SankeyDiagram.net.
+published: 2026-12-08
+---
+
+# The new SankeyDiagram.net v2
+
+SankeyDiagram.net v2 is the long-overdue complete overhaul of the original codebase. My goal was to maintain backwards compatibility while modernizing the whole codebase (especially the diagram rendering & layouting engine), adding long-requested features, and improving the UI/UX & default diagram design.
+
+<img
+  src='/images/blog/the-new-sankeydiagram-net-example-sankey-diagram-header.png'
+  alt='Sankey diagram showing how salary and freelance income are allocated to rent, groceries, entertainment, and savings'
+  width={1920}
+  height={1080}
+  className='w-full'
+/>
+
+Version v1 remains available at: https://classic.sankeydiagram.net/
+
+## Fully Open-Sourcing SankeyDiagram.net
+
+While the project was always source-available and quasi-open-source, v1 had the "Commons Clause" attached, which ruled out some use cases like reselling the software. Especially nowadays in the age of AI-driven coding, I don't think this is the right choice anymore, and thus dropped it. **SankeyDiagram.net v2 is now fully open source, licensed under the [MIT license](https://github.com/nxt3AT/sankeydiagram.net/blob/main/LICENSE.md).**
+
+<p className="font-bold text-xl text-pink-500">Support the project's development by <a href="https://buymeacoffee.com/jonasdoesthings/" target="_blank">buying me a coffee</a>!</p>
+
+## Codebase Overhaul
+
+The old layouting engine had served its core purpose, but felt more and more dated with each year. I hacked some additional features and fixes into it, but there were still many edge cases that broke rendering or led to weird quirks in the diagram. It also made adding features like dragging & dropping nodes around hard.
+
+The rewritten-from-scratch engine fixes many bugs & edge-cases, and finally allows **manually moving nodes around**, further improvements went into cyclical connections and label placements.
+
+The opportunity was also used to improve the default diagram theme, making it look more modern. A look more similar to the classic color scheme is still available in the settings.
+
+## An Improved Editor Experience
+
+**The syntax was kept exactly the same!** But the editor was improved and now shows hints and errors for faulty input. 
+
+Some long-ago requested features that were previously hard to implement were also added:
+- The `[fill]` operator ([GitHub Issue #27](https://github.com/nxt3AT/sankeydiagram.net/issues/27)), which routes all the remaining unallocated value from its source into the specified target. In this [event budget example](https://sankeydiagram.net/?content=CoSwxg1gpgLgzgAgNoCYUAZ0F0ECECuAJgOawBQAygA4D2AdnDQE5wAWIVyAHJjgSeX6kYyAIwZsCAGpQ6%2BKGSGxuvBAGEAhjChMQdYoqLDkKAKySK%2BKlQA2IKHDIB6JwmBMAnmMySAZs3UtHT1iADpDAREkXxAbGxw1ehgQ2TAPIA%3D%3D&sankey-settings-separators=true&sankey-settings-prefix=%24&sankey-settings-canvas-width=1040&sankey-settings-canvas-height=480&sankey-settings-font-size=26), the remaining $750 goes into a contingency fund automatically.
+- Showing the values in the diagram as relative percentages instead of the absolute values. In this [electricity use example](https://sankeydiagram.net/?content=PTAEHUFNIawGwJ6knSBjALgJwJZpxkgK4DOkoOAdqDOABYB0AUCKADICGARiiaKeQCkoAPYAzUBhEYOcUAAoAjABoAbAAZ1NegEpmAZRFwOWUAG0ALAA51AXVABRVJlz5CTcFQAm5gOwAmO0dnbDwCBCYAcVwfS017J3RQtwjElzDCcxsggAlIDgwqAHMmNOTw82sgthwiukLKErLXCrMAZkCEgEciHAAHAFtISgwgA%3D&sankey-settings-value-mode=percent&sankey-settings-canvas-width=1040&sankey-settings-canvas-height=480&sankey-settings-font-size=26), every label shows a share of the building's total electricity use, so you can see at a glance that heating accounts for 50%.
+- You can now also control the color of nodes themselves, including the leftmost nodes ([GitHub Issue #72](https://github.com/nxt3AT/sankeydiagram.net/issues/72)).
+- The new editor supports dark mode, perfect for all users that use SankeyDiagram.net during the night, frantically trying to finish their coursework in time. 
+
+Other small additions:
+- Amounts with thousands separators or a decimal comma, and values with a currency symbol before the amount are also parsed now (e.g. `[$100]` instead of only `[100$]`)
+- Negative numbers inside math expressions (e.g. `A [(-50+100)] B`)
+- A better zooming and panning experience for large diagrams
+- "Undo" button for some actions
+- Work is stored in the browser and not lost when the tab is closed (can be turned off in the settings, [GitHub Issue #75](https://github.com/nxt3AT/sankeydiagram.net/issues/75))
+- Better mobile/touchscreen support: pinch to zoom, drag nodes, and a better layout for phones
+- Export the diagram by directly copying the image to clipboard instead of having to download it first
+- Share links also include moved nodes
+- Links created with the old version are backwards compatible and still work!
+- Optional dark mode for the diagram canvas background (can be activated in the diagram settings)
