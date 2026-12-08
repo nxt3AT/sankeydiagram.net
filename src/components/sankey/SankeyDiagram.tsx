@@ -1,7 +1,8 @@
 import {useMemo, useState} from 'react';
 import type {CSSProperties} from 'react';
-import {Maximize2, Minus, Plus, RotateCcw} from 'lucide-react';
+import {Check, Maximize2, Minus, Plus, RotateCcw} from 'lucide-react';
 import {Button} from '@/components/ui/button';
+import {Popover, PopoverContent, PopoverDescription, PopoverTrigger} from '@/components/ui/popover';
 import {FlowTooltip} from '@/components/sankey/FlowTooltip';
 import {SankeySvg} from '@/components/sankey/SankeySvg';
 import {useTweenedScene} from '@/components/sankey/use-tweened-scene';
@@ -44,6 +45,7 @@ export function SankeyDiagram() {
     setNodePosition,
     releaseNodePosition,
     resetNodePositions,
+    savingEnabled,
     svgRef,
   } = useSankey();
   const [dragged, setDragged] = useState<DraggedNode | null>(null);
@@ -140,19 +142,36 @@ export function SankeyDiagram() {
       </div>
 
       <div className='bg-card text-card-foreground flex items-center justify-between gap-2 border-t p-2 pointer-coarse:p-1'>
-        {hasMovedNodes ? (
-          <Button
-            variant='outline'
-            size='xs'
-            className='min-w-0 shrink pointer-coarse:h-11'
-            onClick={resetNodePositions}
-          >
-            <RotateCcw data-icon='inline-start' />
-            <span className='truncate'>Reset node positions</span>
-          </Button>
-        ) : (
-          <span />
-        )}
+        <div className='flex min-w-0 items-center gap-2'>
+          {savingEnabled && (
+            <Popover>
+              <PopoverTrigger
+                aria-label='Autosave is on'
+                className='text-muted-foreground hover:text-foreground hover:bg-muted/60 focus-visible:ring-ring/50 inline-flex h-6 shrink-0 items-center gap-1 rounded-md px-1.5 text-xs transition-colors outline-none focus-visible:ring-3 pointer-coarse:h-11 pointer-coarse:px-2'
+              >
+                <Check aria-hidden className='size-3.5 shrink-0' />
+                <span>Autosave</span>
+              </PopoverTrigger>
+              <PopoverContent align='start' side='top' className='w-64'>
+                <PopoverDescription className='text-popover-foreground'>
+                  Your diagram is saved automatically in this browser. Nothing is sent anywhere. You
+                  can turn this off in Settings.
+                </PopoverDescription>
+              </PopoverContent>
+            </Popover>
+          )}
+          {hasMovedNodes && (
+            <Button
+              variant='outline'
+              size='xs'
+              className='min-w-0 shrink pointer-coarse:h-11'
+              onClick={resetNodePositions}
+            >
+              <RotateCcw data-icon='inline-start' />
+              <span className='truncate'>Reset node positions</span>
+            </Button>
+          )}
+        </div>
         <div className='flex shrink-0 items-center gap-1'>
           <Button
             variant='outline'
