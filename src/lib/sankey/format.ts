@@ -57,6 +57,7 @@ export function diagramTotal(flows: readonly Flow[]): number {
   const inflow = new Map<string, number>();
   const outflow = new Map<string, number>();
   for (const {source, target, value} of flows) {
+    if (value <= 0) continue;
     outflow.set(source, (outflow.get(source) ?? 0) + value);
     inflow.set(target, (inflow.get(target) ?? 0) + value);
   }

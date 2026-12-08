@@ -72,6 +72,12 @@ describe('diagramTotal', () => {
     expect(total('a [10] b\nb [20] a')).toBe(20);
   });
 
+  it('ignores zero-value flows when finding roots', () => {
+    expect(total('Salary [900] Budget\nFreelance [100] Budget\nBonus [0] Salary')).toBe(1000);
+    expect(total('Bonus [0] Salary')).toBe(0);
+    expect(total('a [10] b\nb [20] a\nc [0] a')).toBe(20);
+  });
+
   it('is 0 for nothing', () => {
     expect(total('')).toBe(0);
   });
