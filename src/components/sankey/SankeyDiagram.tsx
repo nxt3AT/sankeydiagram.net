@@ -73,6 +73,7 @@ export function SankeyDiagram() {
   const exists =
     target &&
     ('node' in target ? target.node < scene.nodes.length : target.link < scene.links.length);
+  const focus = exists ? focusOn(scene, target) : null;
   const thumbs = {
     x: scrollThumb(view.x, scene.width * view.scale, size.width),
     y: scrollThumb(view.y, scene.height * view.scale, size.height),
@@ -90,7 +91,8 @@ export function SankeyDiagram() {
         className={cn(
           'relative min-h-0 flex-1 touch-none overflow-hidden select-none',
           '[&_[data-node]]:cursor-grab data-gesture:[&_*]:cursor-grabbing',
-          '[&_[data-link]]:transition-opacity [&_[data-node]]:transition-opacity',
+          '[&_[data-link]]:transition-[fill-opacity,stroke-opacity]',
+          '[&_rect[data-node]]:transition-[fill-opacity] [&_g[data-node]]:transition-opacity',
         )}
       >
         <div
@@ -107,7 +109,7 @@ export function SankeyDiagram() {
             ref={svgRef}
             scene={drawn}
             label={`Sankey diagram with ${flowCount} ${flowCount === 1 ? 'flow' : 'flows'} between ${scene.nodes.length} nodes`}
-            focus={exists ? focusOn(scene, target) : null}
+            focus={focus}
             interactive
             className='block'
           />
@@ -128,9 +130,9 @@ export function SankeyDiagram() {
           />
         )}
 
-        {exists && hover && !gesturing && (
+        {focus && hover && !gesturing && (
           <FlowTooltip
-            tooltip={describeTarget(scene, target, settings)}
+            tooltip={describeTarget(scene, focus, settings)}
             at={hover.at}
             stage={size}
           />

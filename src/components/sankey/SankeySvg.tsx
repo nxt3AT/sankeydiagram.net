@@ -128,6 +128,7 @@ function stateOf(lit: ReadonlySet<number> | undefined, index: number): State {
 }
 
 const dimmedStyle = {opacity: DIMMED};
+const dimmedFillStyle = {fillOpacity: DIMMED};
 const hitStyle = {strokeWidth: 'var(--node-hit, 0)'};
 
 const Ribbon = memo(function Ribbon({
@@ -147,13 +148,19 @@ const Ribbon = memo(function Ribbon({
   opacity: number;
   state: State;
 }) {
-  const strong = Math.min(1, opacity + 0.25);
-  const style =
+  // Dimming via fill/stroke-opacity avoids CSS opacity compositing layers that expose subpixel seams between adjacent paths.
+  const effective =
     state === 'dimmed'
-      ? dimmedStyle
+      ? opacity * DIMMED
       : state === 'lit'
-        ? {fillOpacity: strong, strokeOpacity: strong}
+        ? Math.min(1, opacity + 0.25)
         : undefined;
+  const style =
+    effective === undefined
+      ? undefined
+      : loop
+        ? {strokeOpacity: effective}
+        : {fillOpacity: effective};
   return loop ? (
     <path
       d={path}
@@ -199,7 +206,7 @@ const Bar = memo(function Bar({
         rx={Math.min(3, width / 2, height / 2)}
         fill={fill}
         data-node={index}
-        style={state === 'dimmed' ? dimmedStyle : undefined}
+        style={state === 'dimmed' ? dimmedFillStyle : undefined}
       />
       {interactive && (
         <rect

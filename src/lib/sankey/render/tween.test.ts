@@ -55,9 +55,10 @@ describe('createTween', () => {
   });
 
   it('pairs parallel links in order', () => {
-    const before = scene('a [10] b\na [20] b');
-    const after = scene('a [10] b\na [40] b');
+    const before = scene('a [10] b [red]\na [20] b [blue]');
+    const after = scene('a [10] b [red]\na [40] b [blue]');
     const start = createTween(before, after)(0);
+    expect(start.links).toHaveLength(2);
     expect(start.links.map((link) => link.width)).toEqual(before.links.map((link) => link.width));
   });
 

@@ -53,9 +53,26 @@ describe('scene', () => {
   });
 
   it('shares a gradient between flows with the same colors', () => {
-    const result = scene({}, 'a [1] b\na [2] b');
+    const result = scene(
+      {flowColorBasedOnFirstWord: true},
+      'alpha 1 [1] beta 1\nalpha 2 [2] beta 2',
+    );
     expect(result.gradients).toHaveLength(1);
+    expect(result.links).toHaveLength(2);
     expect(result.links[0].paint).toEqual(result.links[1].paint);
+  });
+
+  it('merges repeated flows with the same endpoints and color into a single ribbon', () => {
+    const result = scene(
+      {},
+      `Income [16000] Rent
+${'Rent [800] Landlord\n'.repeat(8)}Rent [2] Landlord [red]
+Rent [3] Landlord [#f00]
+Rent [5] Landlord [#ff0000ff]
+Rent [4] Landlord [blue]
+Landlord [1] Rent`,
+    );
+    expect(result.links.map((link) => link.value)).toEqual([16000, 6400, 10, 4, 1]);
   });
 
   it('colors flows by one end only on request', () => {
@@ -332,17 +349,74 @@ describe('focus and tooltips', () => {
   });
 
   it('describes flows with their shares of the total and of the source', () => {
-    const tooltip = describeTarget(result, {link: 1}, {...defaultSettings, suffix: ' €'});
+    const tooltip = describeTarget(result, focusOn(result, {link: 1}), {
+      ...defaultSettings,
+      suffix: ' €',
+    });
     expect(tooltip.title).toBe('Budget → Rent');
     expect(tooltip.lines).toEqual(['1200 €', '40% of total', '70.6% of Budget']);
   });
 
-  it('describes nodes, also when numbers are hidden in the diagram', () => {
-    const tooltip = describeTarget(
-      result,
-      {node: index('Budget')},
-      {...defaultSettings, hideNumbers: true},
+  it('draws a repeated flow as one ribbon and describes its combined amount', () => {
+    const text = `Income [16000] Rent\n${'Rent [800] Landlord\n'.repeat(8)}`;
+    const repeated = scene({}, text);
+
+    expect(repeated.links).toHaveLength(2);
+    const focus = focusOn(repeated, {link: 1});
+    expect([...focus.links]).toEqual([1]);
+    expect(describeTarget(repeated, focus, {...defaultSettings, separators: true})).toEqual({
+      title: 'Rent → Landlord',
+      lines: ['6,400', '40% of total', '100% of Rent'],
+    });
+  });
+
+  it('keeps differently colored flows and flows with other endpoints independently hoverable', () => {
+    const colored = scene(
+      {},
+      `Income [10] Rent
+Rent [2] Landlord [red]
+Rent [3] Landlord [#f00]
+Rent [4] Landlord [blue]
+Landlord [1] Rent [red]
+Rent [1] Savings [red]`,
     );
+
+    expect(colored.links.map((link) => link.value)).toEqual([10, 5, 4, 1, 1]);
+    for (const [link, expected] of [
+      [1, '5'],
+      [2, '4'],
+      [3, '1'],
+      [4, '1'],
+    ] as const) {
+      const focus = focusOn(colored, {link});
+      expect([...focus.links]).toEqual([link]);
+      expect(describeTarget(colored, focus, defaultSettings).lines[0]).toBe(expected);
+    }
+  });
+
+  it('combines separate flows that resolve to the same paint in hover focus and tooltips', () => {
+    const matched = scene(
+      {flowColorMode: 'target'},
+      `Landlord [#ff0000]
+Income [10] Rent
+Rent [2] Landlord
+Rent [3] Landlord [red]`,
+    );
+
+    expect(matched.links).toHaveLength(3);
+    const focus = focusOn(matched, {link: 1});
+    expect([...focus.links]).toEqual([1, 2]);
+    expect(describeTarget(matched, focus, defaultSettings)).toEqual({
+      title: 'Rent → Landlord',
+      lines: ['5', '50% of total', '100% of Rent'],
+    });
+  });
+
+  it('describes nodes, also when numbers are hidden in the diagram', () => {
+    const tooltip = describeTarget(result, focusOn(result, {node: index('Budget')}), {
+      ...defaultSettings,
+      hideNumbers: true,
+    });
     expect(tooltip.title).toBe('Budget');
     expect(tooltip.lines[0]).toBe('3000');
   });

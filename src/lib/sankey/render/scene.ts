@@ -1,7 +1,8 @@
+import {normalizeHex} from '@/lib/colors';
 import {buildLayers, layoutSankey, placeLayout} from '@/lib/sankey/layout';
 import type {NodePositionOverrides, SankeyLayout} from '@/lib/sankey/layout';
 import {diagramTotal, formatValue} from '@/lib/sankey/format';
-import type {ParsedDiagram} from '@/lib/sankey/parser';
+import type {Flow, ParsedDiagram} from '@/lib/sankey/parser';
 import type {SankeySettings} from '@/lib/sankey/settings';
 import {assignNodeColors, gradientStops, linkPaint} from '@/lib/sankey/render/colors';
 import {labelRoom, placeLabels} from '@/lib/sankey/render/labels';
@@ -123,12 +124,35 @@ export interface PreparedScene {
 const lineHeightOf = (fontSize: number) => Math.round(fontSize * 1.3);
 const marginOf = (fontSize: number) => Math.max(16, Math.round(fontSize * 1.2));
 
+/**
+ * Merges positive flows with the same endpoints and explicit color into one ribbon, keeping first-appearance
+ * order so repeated lines draw as a single seamless band instead of stacked paths with seams between them.
+ */
+function coalesceFlows(flows: readonly Flow[]): Flow[] {
+  const combined: Flow[] = [];
+  const byKey = new Map<string, Flow>();
+  for (const flow of flows) {
+    if (flow.value <= 0) continue;
+    const color = flow.color ? normalizeHex(flow.color) : '';
+    const key = `${flow.source}\n${flow.target}\n${color}`;
+    const existing = byKey.get(key);
+    if (existing) {
+      existing.value += flow.value;
+    } else {
+      const merged: Flow = {...flow};
+      byKey.set(key, merged);
+      combined.push(merged);
+    }
+  }
+  return combined;
+}
+
 /** Lays out the diagram and everything that does not change while nodes are dragged. */
 export function prepareScene(diagram: ParsedDiagram, settings: LayoutSettings): PreparedScene {
-  const {flows} = diagram;
+  const flows = coalesceFlows(diagram.flows);
   const {fontSize} = settings;
   const graph = buildLayers(flows);
-  const total = diagramTotal(flows);
+  const total = diagramTotal(diagram.flows);
   const colors = assignNodeColors(
     graph.names,
     diagram.nodeColors,

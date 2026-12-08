@@ -1,6 +1,6 @@
 import {formatPercent, formatValue} from '@/lib/sankey/format';
 import type {ValueFormatSettings} from '@/lib/sankey/format';
-import type {Target} from '@/lib/sankey/render/focus';
+import type {Focus} from '@/lib/sankey/render/focus';
 import type {Scene} from '@/lib/sankey/render/scene';
 
 export interface Tooltip {
@@ -11,7 +11,7 @@ export interface Tooltip {
 /** What to tell about a hovered node or flow; numbers are always shown, whatever the diagram hides. */
 export function describeTarget(
   scene: Scene,
-  target: Target,
+  {target, links}: Focus,
   settings: ValueFormatSettings,
 ): Tooltip {
   const shown = {...settings, hideNumbers: false, valueMode: 'absolute' as const};
@@ -22,12 +22,14 @@ export function describeTarget(
     const link = scene.links[target.link];
     const source = scene.nodes[link.source];
     const {name} = scene.nodes[link.target];
+    let value = 0;
+    for (const index of links) value += scene.links[index].value;
     return {
       title: `${source.name} → ${name}`,
       lines: [
-        amount(link.value),
-        `${percent(link.value, scene.total)} of total`,
-        `${percent(link.value, source.outflow)} of ${source.name}`,
+        amount(value),
+        `${percent(value, scene.total)} of total`,
+        `${percent(value, source.outflow)} of ${source.name}`,
       ],
     };
   }

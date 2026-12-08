@@ -157,3 +157,9 @@ export function parseColor(input: string): string | undefined {
   if (HEX_COLOR.test(value)) return value;
   return Object.hasOwn(CSS3_NAMES_TO_HEX, value) ? CSS3_NAMES_TO_HEX[value] : undefined;
 }
+
+/** Expands 3/4-digit `#hex` codes and drops an opaque `ff` alpha so equivalent hex colors match. */
+export function normalizeHex(color: string): string {
+  const hex = color.length <= 5 ? color.replace(/[\da-f]/gi, '$&$&') : color;
+  return hex.length === 9 && hex.endsWith('ff') ? hex.slice(0, -2) : hex;
+}
