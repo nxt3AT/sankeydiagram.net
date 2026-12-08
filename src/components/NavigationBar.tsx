@@ -26,10 +26,13 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type {DropdownMenuActions} from '@/components/ui/dropdown-menu';
-import {formatDate, navMenus} from '@/content/pages';
+import {formatDate, navMenus, resolvePage} from '@/content/pages';
 import type {NavItem, NavMenu} from '@/content/pages';
 import {AUTHOR, CONTACT_EMAIL, REPOSITORY_URL} from '@/lib/site';
 import {cn} from '@/lib/utils';
+
+const ANNOUNCEMENT_SLUG = 'blog/the-new-sankeydiagram-net';
+const announcementDate = resolvePage(`/${ANNOUNCEMENT_SLUG}`)?.published;
 
 const aboutLinks = [
   {
@@ -298,6 +301,35 @@ export function NavigationBar() {
             <SectionMenu key={menu.path} menu={menu} />
           ))}
           <AboutMenu />
+        </div>
+        {/* Center the resting width and anchor its right edge during the date reveal. */}
+        <div className='absolute top-1/2 left-1/2 hidden w-36 -translate-1/2 justify-end xl:flex'>
+          <Link
+            to='/$'
+            params={{_splat: ANNOUNCEMENT_SLUG}}
+            aria-labelledby='v2-announcement-title'
+            aria-describedby={announcementDate ? 'v2-announcement-date' : undefined}
+            className={cn(
+              buttonVariants({variant: 'link', size: 'sm'}),
+              'group/announcement border-link/50 bg-link/5 text-foreground hover:border-link/70 hover:bg-link/10 w-max min-w-full rounded-full hover:no-underline',
+            )}
+          >
+            <span className='flex items-center'>
+              <span id='v2-announcement-title'>What's New in v2</span>
+              {announcementDate && (
+                <time
+                  id='v2-announcement-date'
+                  className='order-first flex max-w-0 justify-end overflow-hidden transition-[max-width] duration-200 group-hover/announcement:max-w-28 group-focus-visible/announcement:max-w-28 motion-reduce:transition-none'
+                  dateTime={announcementDate}
+                >
+                  <span className='border-link/25 text-muted-foreground mr-2 shrink-0 border-r pr-2 text-xs tabular-nums'>
+                    {formatDate(announcementDate)}
+                  </span>
+                </time>
+              )}
+            </span>
+            <ArrowRight className='text-link' aria-hidden='true' />
+          </Link>
         </div>
       </nav>
       <div className='ml-auto flex items-center gap-1'>
