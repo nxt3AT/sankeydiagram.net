@@ -38,8 +38,9 @@ export function PanelTabsContent({className, value, ...props}: ComponentProps<ty
       value={value}
       keepMounted={value === 'input'}
       className={cn(
-        // the panel is a tab stop (its first element is not always focusable), so it shows focus like everything else
-        'focus-visible:ring-ring/50 p-3 focus-visible:ring-3 focus-visible:ring-inset split:min-h-0 split:overflow-y-auto split:overscroll-contain split:p-4',
+        // the panel is a tab stop (its first element is not always focusable), so it shows focus like everything else;
+        // only horizontal overscroll is contained so vertical scrolling still chains to the page
+        'focus-visible:ring-ring/50 p-3 focus-visible:ring-3 focus-visible:ring-inset split:min-h-0 split:overflow-y-auto split:overscroll-x-contain split:p-4',
         className,
       )}
       {...props}
