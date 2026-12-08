@@ -2,7 +2,6 @@ import {afterEach, beforeEach, describe, expect, it} from 'vitest';
 import {
   defaultEditorState,
   defaultInput,
-  deviceDefaults,
   clearEditorStorage,
   isSavingEnabled,
   loadSession,
@@ -33,11 +32,19 @@ describe('loadSession', () => {
   it('restores what was saved, storing only non-default settings', () => {
     const state = {
       input: 'a [1] b',
-      settings: {...defaultSettings, precision: 3, prefix: '€'},
+      settings: {
+        ...defaultSettings,
+        canvasWidth: 720,
+        canvasHeight: 540,
+        precision: 3,
+        prefix: '€',
+      },
       nodePositions: {a: {x: 1, y: 2}},
     };
     saveEditorState(state);
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).settings).toEqual({
+      canvasWidth: 720,
+      canvasHeight: 540,
       precision: 3,
       prefix: '€',
     });
@@ -93,33 +100,14 @@ describe('loadSession', () => {
     expect(loadSession().fromShareLink).toBe(false);
   });
 
-  describe('on a small screen', () => {
+  it('uses the standard canvas size on a small screen', () => {
     const matchMedia = window.matchMedia;
-    beforeEach(() => {
-      window.matchMedia = ((query: string) => ({matches: true, media: query})) as never;
-    });
-    afterEach(() => {
-      window.matchMedia = matchMedia;
-    });
-
-    it('starts a first visit with a canvas that fits the stage', () => {
-      expect(loadSession().state.settings).toMatchObject({canvasWidth: 720, canvasHeight: 540});
-      expect(deviceDefaults()).toMatchObject({canvasWidth: 720, canvasHeight: 540});
-    });
-
-    it('starts a first visit on a medium screen with a canvas that is legible', () => {
-      window.matchMedia = ((query: string) => ({
-        matches: query.includes('79.99rem') && !query.includes('39.99rem'),
-        media: query,
-      })) as never;
-      expect(loadSession().state.settings).toMatchObject({canvasWidth: 1280, canvasHeight: 720});
-      expect(deviceDefaults()).toMatchObject({canvasWidth: 1280, canvasHeight: 720});
-    });
-
-    it('keeps the canvas a returning visitor chose, even the desktop default', () => {
-      saveEditorState({...defaultEditorState, settings: defaultSettings});
+    window.matchMedia = ((query: string) => ({matches: true, media: query})) as never;
+    try {
       expect(loadSession().state.settings).toEqual(defaultSettings);
-    });
+    } finally {
+      window.matchMedia = matchMedia;
+    }
   });
 });
 

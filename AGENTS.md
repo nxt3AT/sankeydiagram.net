@@ -40,7 +40,6 @@ Names are case-sensitive, amounts accept `1,500.50`, `1,5` and a currency symbol
 - Rendering pipeline: `layout/` (`layoutSankey` expensive, `placeLayout` cheap per drag frame) → `render/scene.ts` (`prepareScene` / `placeScene` → plain-data `Scene`) → `SankeySvg` draws a `Scene` and nothing else. `StaticSankey` (content pages, never animates) and `SankeyDiagram` (editor stage: zoom/pan, dragging, tooltips) wrap it.
 - Exports: `download.ts` serialises a clean copy of the `<svg>`. It strips `data-*`, inline styles and classes, so all interaction state must live there, and zoom is a CSS transform on a wrapper, never on the `<svg>`.
 - Text widths come from measured Geist advances (`render/text-metrics.ts`), never canvas measuring, so prerender and client agree.
-- `isSmallScreen` in `small-screen.ts` is the only small-screen definition.
 
 ## Content pages
 

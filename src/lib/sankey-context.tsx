@@ -9,7 +9,6 @@ import {
 } from 'react';
 import type {ReactNode, RefObject} from 'react';
 import {
-  deviceDefaults,
   hasWork,
   isSavingEnabled,
   loadSession,
@@ -20,7 +19,7 @@ import {
 import type {Backup, EditorState} from '@/lib/sankey/editor-state';
 import {parseDiagram} from '@/lib/sankey/parser';
 import type {ParsedDiagram} from '@/lib/sankey/parser';
-import {coerceSetting} from '@/lib/sankey/settings';
+import {coerceSetting, defaultSettings} from '@/lib/sankey/settings';
 import type {SettingKey, SankeySettings} from '@/lib/sankey/settings';
 
 const SAVE_DELAY_MS = 300;
@@ -47,7 +46,7 @@ interface SankeyEditor extends EditorState {
   savingEnabled: boolean;
   /** Turning it off deletes what is stored and keeps the diagram in memory; turning it on saves the diagram right away. */
   setSavingEnabled: (enabled: boolean) => void;
-  /** The settings this device starts with, which the reset buttons return to. */
+  /** The settings the reset buttons return to. */
   defaults: SankeySettings;
   /** Parsed from the input with low priority, so typing stays responsive on big inputs. */
   diagram: ParsedDiagram;
@@ -66,7 +65,6 @@ export function useSankey(): SankeyEditor {
 
 export function SankeyProvider({children}: {children: ReactNode}) {
   const [session] = useState(loadSession);
-  const [defaults] = useState(deviceDefaults);
   const [state, setState] = useState(session.state);
   const [backup, setBackup] = useState(session.backup);
   const [notice, setNotice] = useState(
@@ -126,7 +124,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
     svgRef,
     stageBoxRef,
     backup,
-    defaults,
+    defaults: defaultSettings,
     savingEnabled,
     setSavingEnabled: (enabled) => {
       setSavingEnabled(enabled);
@@ -149,7 +147,7 @@ export function SankeyProvider({children}: {children: ReactNode}) {
         settings: {...current.settings, [key]: settingValue},
       }));
     },
-    resetSettings: () => setState((current) => ({...current, settings: defaults})),
+    resetSettings: () => setState((current) => ({...current, settings: defaultSettings})),
     setNodePosition: (name, x, y) =>
       setState((current) => ({
         ...current,

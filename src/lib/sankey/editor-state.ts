@@ -4,7 +4,6 @@ import {readShareUrl} from '@/lib/sankey/share-link';
 import {defaultSettings, nonDefaultSettings, sanitizeSettings} from '@/lib/sankey/settings';
 import type {SankeySettings} from '@/lib/sankey/settings';
 import {examples} from '@/lib/sankey/examples';
-import {isMediumScreen, isSmallScreen} from '@/lib/sankey/small-screen';
 import {isRecord} from '@/lib/utils';
 
 const STORAGE_KEY = 'sankeydiagram.net:editor:v1';
@@ -85,13 +84,6 @@ function parseState(raw: unknown): EditorState | undefined {
 
 function serializeState({input, settings, nodePositions}: EditorState) {
   return {input, settings: nonDefaultSettings(settings), nodePositions};
-}
-
-/** A first visit uses a more compact canvas where the preview has less room. */
-export function deviceDefaults(): SankeySettings {
-  if (isSmallScreen()) return {...defaultSettings, canvasWidth: 720, canvasHeight: 540};
-  if (isMediumScreen()) return {...defaultSettings, canvasWidth: 1280, canvasHeight: 720};
-  return defaultSettings;
 }
 
 /**
@@ -177,7 +169,7 @@ function readSession(): Session {
   const backup = readBackup();
   if (!shared) {
     return {
-      state: stored ?? {...defaultEditorState, settings: deviceDefaults()},
+      state: stored ?? defaultEditorState,
       backup,
       fromShareLink: false,
       unreadableLink: new URLSearchParams(search).has('content'),
@@ -204,7 +196,7 @@ export function loadSession(): Session {
     return readSession();
   } catch {
     return {
-      state: {...defaultEditorState, settings: deviceDefaults()},
+      state: defaultEditorState,
       fromShareLink: false,
       unreadableLink: new URLSearchParams(window.location.search).has('content'),
     };
