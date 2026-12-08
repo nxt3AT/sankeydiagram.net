@@ -150,8 +150,11 @@ describe('saveEditorState', () => {
   });
 });
 
-const open = (input: string) =>
-  window.history.replaceState(null, '', buildShareUrl(input, {valueMode: 'percent'}));
+const open = (
+  input: string,
+  settings: Parameters<typeof buildShareUrl>[1] = {valueMode: 'percent'},
+  nodePositions?: Parameters<typeof buildShareUrl>[2],
+) => window.history.replaceState(null, '', buildShareUrl(input, settings, nodePositions));
 
 describe('loadSession backup', () => {
   const work = {...defaultEditorState, input: 'mine [1] work', nodePositions: {mine: {x: 1, y: 2}}};
@@ -162,18 +165,52 @@ describe('loadSession backup', () => {
     expect(loadSession().backup).toEqual({message: 'Opened a shared diagram.', state: work});
   });
 
+  it('keeps the saved diagram when the link has the same text but different settings or positions', () => {
+    const withSuffix = {
+      ...defaultEditorState,
+      input: 'mine [1] work',
+      settings: {...defaultSettings, suffix: ' USD'},
+    };
+    saveEditorState(withSuffix);
+    open('mine [1] work', {});
+    expect(loadSession().backup).toEqual({message: 'Opened a shared diagram.', state: withSuffix});
+
+    saveEditorState(work);
+    open('mine [1] work', {});
+    expect(loadSession().backup).toEqual({message: 'Opened a shared diagram.', state: work});
+
+    open('mine [1] work', {}, {mine: {x: 10, y: 20}});
+    expect(loadSession().backup).toEqual({message: 'Opened a shared diagram.', state: work});
+  });
+
   it.each([
-    ['the saved diagram was never touched', undefined, 'shared [2] diagram'],
-    ['the saved diagram is empty', {...defaultEditorState, input: '  '}, 'shared [2] diagram'],
-    ['the link is the saved diagram', {...work, input: 'same [1] diagram'}, 'same [1] diagram'],
+    ['the saved diagram was never touched', undefined, 'shared [2] diagram', undefined],
+    [
+      'the saved diagram is empty',
+      {...defaultEditorState, input: '  '},
+      'shared [2] diagram',
+      undefined,
+    ],
+    [
+      'the link is the saved diagram',
+      {
+        ...defaultEditorState,
+        input: 'same [1] diagram',
+        settings: {...defaultSettings, valueMode: 'percent' as const},
+        nodePositions: {same: {x: 1.4, y: 2.6}},
+      },
+      'same [1] diagram',
+      {same: {x: 1, y: 3}},
+    ],
     [
       'the saved diagram is a built-in example',
       {...defaultEditorState, input: examples[0].input},
       'shared [2] diagram',
+      undefined,
     ],
-  ])('offers no backup when %s', (_, saved, link) => {
+  ])('offers no backup when %s', (_, saved, link, positions) => {
     if (saved) saveEditorState(saved);
-    open(link);
+    open(link, {valueMode: 'percent'}, positions);
     expect(loadSession().backup).toBeUndefined();
   });
 

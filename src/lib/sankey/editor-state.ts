@@ -1,7 +1,12 @@
 import type {NodePositionOverrides} from '@/lib/sankey/layout';
 import {sanitizePositions} from '@/lib/sankey/positions';
 import {readShareUrl} from '@/lib/sankey/share-link';
-import {defaultSettings, nonDefaultSettings, sanitizeSettings} from '@/lib/sankey/settings';
+import {
+  defaultSettings,
+  nonDefaultSettings,
+  sanitizeSettings,
+  settingKeys,
+} from '@/lib/sankey/settings';
 import type {SankeySettings} from '@/lib/sankey/settings';
 import {examples} from '@/lib/sankey/examples';
 import {isRecord} from '@/lib/utils';
@@ -145,6 +150,26 @@ export interface Session {
   unreadableLink: boolean;
 }
 
+function samePositions(a: NodePositionOverrides, b: NodePositionOverrides): boolean {
+  const names = Object.keys(a);
+  if (names.length !== Object.keys(b).length) return false;
+  // Share links round coordinates to whole pixels, so compare at the same precision.
+  return names.every(
+    (name) =>
+      Object.hasOwn(b, name) &&
+      Math.round(a[name].x) === Math.round(b[name].x) &&
+      Math.round(a[name].y) === Math.round(b[name].y),
+  );
+}
+
+function sameEditorState(a: EditorState, b: EditorState): boolean {
+  return (
+    a.input === b.input &&
+    settingKeys.every((key) => a.settings[key] === b.settings[key]) &&
+    samePositions(a.nodePositions, b.nodePositions)
+  );
+}
+
 /**
  * The backup after a share link replaced the stored diagram. As in `replaceInput`, work the link
  * replaces is kept; replacing an empty or built-in diagram keeps an earlier backup, now described
@@ -152,12 +177,12 @@ export interface Session {
  */
 function shareLinkBackup(
   stored: EditorState | undefined,
-  sharedInput: string,
+  shared: EditorState,
   backup: Backup | undefined,
 ): Backup | undefined {
   const message = 'Opened a shared diagram.';
   if (stored && hasWork(stored)) {
-    return stored.input === sharedInput ? backup : {message, state: stored};
+    return sameEditorState(stored, shared) ? backup : {message, state: stored};
   }
   return backup && {...backup, message};
 }
@@ -175,13 +200,14 @@ function readSession(): Session {
       unreadableLink: new URLSearchParams(search).has('content'),
     };
   }
+  const state: EditorState = {
+    input: shared.input,
+    settings: {...defaultSettings, ...shared.settings},
+    nodePositions: shared.nodePositions,
+  };
   return {
-    state: {
-      input: shared.input,
-      settings: {...defaultSettings, ...shared.settings},
-      nodePositions: shared.nodePositions,
-    },
-    backup: shareLinkBackup(stored, shared.input, backup),
+    state,
+    backup: shareLinkBackup(stored, state, backup),
     fromShareLink: true,
     unreadableLink: false,
   };
