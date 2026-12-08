@@ -1,5 +1,6 @@
-import {useRef, useState} from 'react';
-import type {ReactElement, ReactNode} from 'react';
+import {useEffect, useRef, useState} from 'react';
+import type {ReactElement, ReactNode, RefObject} from 'react';
+import {Menu as MenuPrimitive} from '@base-ui/react/menu';
 import {Link, useLocation} from '@tanstack/react-router';
 import {
   ArrowRight,
@@ -22,6 +23,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuPortal,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -253,37 +255,66 @@ function CollapsedSection({menu}: {menu: NavMenu}) {
   );
 }
 
-/**
- * All destinations in one menu as wide as the screen, for widths where the three menus do not fit
- * next to the logo.
- */
-function CollapsedMenu() {
+/** All destinations in one menu filling the viewport below the header. */
+function CollapsedMenu({anchor}: {anchor: RefObject<HTMLElement | null>}) {
+  const actions = useRef<DropdownMenuActions>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const button = trigger.current;
+    if (!button) return;
+
+    // Close the menu when the desktop breakpoint hides its trigger.
+    const observer = new ResizeObserver(() => {
+      if (button.offsetWidth === 0) actions.current?.close();
+    });
+    observer.observe(button);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <DropdownMenu>
+    <DropdownMenu actionsRef={actions}>
       <DropdownMenuTrigger
+        ref={trigger}
         render={<Button variant='ghost' size='icon' aria-label='Menu' className='sm:hidden' />}
       >
         <Menu />
       </DropdownMenuTrigger>
-      <DropdownMenuContent collisionPadding={12} className={cn('w-screen', MENU_BOX)}>
-        {navMenus.map((menu) => (
-          <CollapsedSection key={menu.path} menu={menu} />
-        ))}
-        <DropdownMenuGroup>
-          <DropdownMenuLabel className='text-foreground px-2.5 py-2 text-sm font-semibold'>
-            About
-          </DropdownMenuLabel>
-          <AboutLinks compact />
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
+      <DropdownMenuPortal>
+        <MenuPrimitive.Positioner
+          anchor={anchor}
+          positionMethod='fixed'
+          side='bottom'
+          align='start'
+          collisionPadding={0}
+          collisionAvoidance={{side: 'none', align: 'none'}}
+          className='z-50 sm:hidden'
+        >
+          <MenuPrimitive.Popup className='bg-popover text-popover-foreground h-(--available-height) w-(--anchor-width) overflow-x-hidden overflow-y-auto overscroll-contain p-1.5 outline-none'>
+            {navMenus.map((menu) => (
+              <CollapsedSection key={menu.path} menu={menu} />
+            ))}
+            <DropdownMenuGroup>
+              <DropdownMenuLabel className='text-foreground px-2.5 py-2 text-sm font-semibold'>
+                About
+              </DropdownMenuLabel>
+              <AboutLinks compact />
+            </DropdownMenuGroup>
+          </MenuPrimitive.Popup>
+        </MenuPrimitive.Positioner>
+      </DropdownMenuPortal>
     </DropdownMenu>
   );
 }
 
 export function NavigationBar() {
+  const header = useRef<HTMLElement>(null);
   return (
     // `EditorLayout` subtracts the height from `sm` up (3.5rem) from the viewport.
-    <header className='bg-card relative z-20 flex h-12 shrink-0 items-center gap-1 border-b px-3 sm:h-14 sm:px-4'>
+    <header
+      ref={header}
+      className='bg-card relative z-20 flex h-12 shrink-0 items-center gap-1 border-b px-3 sm:h-14 sm:px-4'
+    >
       <Link
         to='/'
         className='focus-visible:ring-ring/50 mr-2 flex items-center gap-2 rounded-md outline-none focus-visible:ring-3'
@@ -295,7 +326,7 @@ export function NavigationBar() {
         </span>
       </Link>
       <nav aria-label='Main' className='flex'>
-        <CollapsedMenu />
+        <CollapsedMenu anchor={header} />
         <div className='hidden sm:flex'>
           {navMenus.map((menu) => (
             <SectionMenu key={menu.path} menu={menu} />
