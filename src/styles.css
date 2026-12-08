@@ -1,0 +1,292 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
+@plugin '@tailwindcss/typography';
+
+@custom-variant dark (&:is(.dark *));
+/* Panel beside the stage: desktops, and phones held sideways. */
+@custom-variant split {
+  @media (min-width: 64rem), (orientation: landscape) and (min-width: 40rem) {
+    @slot;
+  }
+}
+
+:root {
+  --background: oklch(0.985 0.003 255);
+  --foreground: oklch(0.21 0.02 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.21 0.02 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.21 0.02 260);
+  --primary: oklch(0.56 0.19 255);
+  --primary-foreground: oklch(0.99 0 0);
+  --secondary: oklch(0.96 0.005 255);
+  --secondary-foreground: oklch(0.25 0.02 260);
+  --muted: oklch(0.96 0.005 255);
+  --muted-foreground: oklch(0.5 0.02 260);
+  --accent: oklch(0.945 0.01 255);
+  --accent-foreground: oklch(0.21 0.02 260);
+  --destructive: oklch(0.55 0.21 27);
+  --border: oklch(0.915 0.006 255);
+  --input: oklch(0.87 0.008 255);
+  --ring: oklch(0.62 0.17 255);
+  --stage: oklch(0.955 0.005 255);
+  --radius: 0.625rem;
+  --link: oklch(0.5 0.19 255);
+  /* Height of the diagram stage pinned above the panel on phones; it shrinks with the viewport, e.g. when the keyboard is open. */
+  --stage-h: clamp(5.5rem, 40dvh, 26rem);
+}
+
+.dark {
+  --background: oklch(0.16 0.012 260);
+  --foreground: oklch(0.95 0.005 260);
+  --card: oklch(0.2 0.014 260);
+  --card-foreground: oklch(0.95 0.005 260);
+  --popover: oklch(0.235 0.015 260);
+  --popover-foreground: oklch(0.95 0.005 260);
+  --primary: oklch(0.7 0.15 255);
+  --primary-foreground: oklch(0.16 0.02 260);
+  --secondary: oklch(0.27 0.014 260);
+  --secondary-foreground: oklch(0.95 0.005 260);
+  --muted: oklch(0.255 0.014 260);
+  --muted-foreground: oklch(0.72 0.015 260);
+  --accent: oklch(0.3 0.016 260);
+  --accent-foreground: oklch(0.95 0.005 260);
+  --destructive: oklch(0.72 0.17 22);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.65 0.15 255);
+  --stage: oklch(0.13 0.01 260);
+  --link: oklch(0.76 0.12 255);
+}
+
+@theme inline {
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --color-stage: var(--stage);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-link: var(--link);
+  --color-coffee: #f1337f;
+  /* Line length of running text on content pages, about 70 characters. */
+  --container-measure: 40rem;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply font-sans bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+  ::selection {
+    @apply bg-primary/25;
+  }
+}
+
+/* Where the stage is pinned above the panel (the editor page), keep the caret and focused fields out from under it. */
+html:has([data-stage]) {
+  scroll-padding-top: var(--stage-h);
+  @variant split {
+    scroll-padding-top: 0;
+  }
+}
+
+/* Touch targets of 44px, except for the controls that sit on the diagram. `group/button` is the class of every
+   `buttonVariants` element, so link-styled buttons and menu triggers rendered as buttons are covered, too. */
+@media (pointer: coarse) {
+  :is(
+    .group\/button,
+    [data-slot='input'],
+    [data-slot='select-trigger'],
+    [data-slot='dropdown-menu-trigger'],
+    [data-slot='alert-dialog-trigger'],
+    [data-slot$='-item'],
+    [data-slot='dropdown-menu-sub-trigger']
+  ):not([data-stage] *) {
+    min-height: 2.75rem;
+  }
+  .group\/button:has(> svg):not([data-stage] *),
+  [data-slot='toggle-group-item'] {
+    min-width: 2.75rem;
+  }
+  [data-slot='switch']::after {
+    inset-block: -0.875rem;
+  }
+  [data-slot='slider-thumb']::after {
+    inset: -1rem;
+  }
+  [data-touch-target]::after {
+    inset: -0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.prose {
+  --tw-prose-body: var(--foreground);
+  --tw-prose-headings: var(--foreground);
+  --tw-prose-lead: var(--muted-foreground);
+  --tw-prose-links: var(--link);
+  --tw-prose-bold: var(--foreground);
+  --tw-prose-counters: var(--muted-foreground);
+  --tw-prose-bullets: var(--muted-foreground);
+  --tw-prose-hr: var(--border);
+  --tw-prose-quotes: var(--muted-foreground);
+  --tw-prose-quote-borders: var(--border);
+  --tw-prose-captions: var(--muted-foreground);
+  --tw-prose-code: var(--foreground);
+  --tw-prose-pre-code: var(--foreground);
+  --tw-prose-pre-bg: var(--muted);
+  --tw-prose-th-borders: var(--border);
+  --tw-prose-td-borders: var(--border);
+  max-width: none;
+  font-size: 1rem;
+  line-height: 1.7;
+  @variant sm {
+    font-size: 1.0625rem;
+  }
+}
+
+/* Content pages, on top of the typography plugin. Running text keeps to one centred column of
+   `--container-measure`; a `.breakout` child (diagrams) takes the article's full width. The rhythm is tighter
+   than the plugin's: headings stand closer to the text above them and sit directly on the text they introduce.
+   Block rules target direct children, so `not-prose` components keep their own spacing. */
+.prose > * {
+  max-width: var(--container-measure);
+  margin-inline: auto;
+}
+.prose > .breakout {
+  max-width: none;
+}
+.prose > p {
+  margin-block: 1.1em;
+}
+.prose > :is(h2, h3, h4) {
+  /* Anchored headings do not land flush against the top edge. */
+  scroll-margin-top: 1.5rem;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  font-weight: 600;
+}
+.prose > h2 {
+  font-size: 1.375em;
+  line-height: 1.3;
+  margin-top: 1.6em;
+  margin-bottom: 0.5em;
+}
+.prose > h3 {
+  font-size: 1.125em;
+  line-height: 1.4;
+  margin-top: 1.5em;
+  margin-bottom: 0.4em;
+}
+.prose > h4 {
+  font-size: 1em;
+  margin-top: 1.4em;
+  margin-bottom: 0.3em;
+}
+.prose > :is(ul, ol):not(.not-prose) {
+  margin-block: 1em;
+  padding-left: 1.375em;
+}
+.prose > :is(ul, ol):not(.not-prose) > li {
+  margin-block: 0.4em;
+  padding-left: 0.25em;
+}
+.prose > p + :is(ul, ol):not(.not-prose) {
+  margin-top: -0.25em;
+}
+/* After the list rules, which are as specific: whatever follows a heading sits directly on it. */
+.prose > :is(header, h2, h3, h4) + :not(figure, .not-prose) {
+  margin-top: 0;
+}
+.prose > :is(h2, h3, h4) + figure {
+  margin-top: 1rem;
+}
+.prose > hr {
+  margin-block: 2.5em;
+}
+.prose > blockquote {
+  font-style: normal;
+  font-weight: inherit;
+  border-left-width: 2px;
+  padding-left: 1em;
+}
+.prose > blockquote p::before,
+.prose > blockquote p::after {
+  content: none;
+}
+.prose > pre {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  font-size: 0.8125em;
+  line-height: 1.7;
+}
+.prose > table {
+  font-size: 0.9em;
+}
+.prose :where(a):not(.not-prose *) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+  transition: text-decoration-color 150ms;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+/* Inline code as a quiet chip, without the plugin's backticks. */
+.prose :where(:not(pre) > code):not(.not-prose *) {
+  font-size: 0.875em;
+  font-weight: 500;
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--muted);
+  border: 1px solid var(--border);
+  /* A chip that wraps keeps its padding and border on both lines. */
+  box-decoration-break: clone;
+  &::before,
+  &::after {
+    content: none;
+  }
+}
