@@ -103,8 +103,8 @@ describe('loadSession', () => {
     });
 
     it('starts a first visit with a canvas that fits the stage', () => {
-      expect(loadSession().state.settings).toMatchObject({canvasWidth: 960, canvasHeight: 400});
-      expect(deviceDefaults()).toMatchObject({canvasWidth: 960, canvasHeight: 400});
+      expect(loadSession().state.settings).toMatchObject({canvasWidth: 720, canvasHeight: 540});
+      expect(deviceDefaults()).toMatchObject({canvasWidth: 720, canvasHeight: 540});
     });
 
     it('starts a first visit on a medium screen with a canvas that is legible', () => {

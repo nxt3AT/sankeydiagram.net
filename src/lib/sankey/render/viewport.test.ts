@@ -3,7 +3,6 @@ import {
   MAX_SCALE,
   MIN_SCALE,
   clampView,
-  fitHeightView,
   fitView,
   overflowOf,
   scrollThumb,
@@ -21,7 +20,22 @@ describe('fitView', () => {
 
   it('does not enlarge small canvases and survives an unmeasured stage', () => {
     expect(fitView({width: 3000, height: 2000}, {width: 600, height: 300}).scale).toBe(1);
-    expect(fitView({width: 0, height: 0}, {width: 600, height: 300}).scale).toBe(MIN_SCALE);
+    expect(fitView({width: 0, height: 0}, {width: 600, height: 300}).scale).toBeGreaterThan(0);
+  });
+
+  it('fits a wide canvas on a phone even below the usual minimum zoom', () => {
+    const stage = {width: 360, height: 280};
+    const canvas = {width: 10_000, height: 4000};
+    const view = fitView(stage, canvas);
+    expect(view.scale).toBeLessThan(MIN_SCALE);
+    expect(overflowOf(view, stage, canvas)).toEqual({x: false, y: false});
+  });
+
+  it('does not show scroll indicators due to rounding at the fitted scale', () => {
+    const stage = {width: 404, height: 320};
+    const canvas = {width: 720, height: 540};
+    const view = fitView(stage, canvas);
+    expect(overflowOf(view, stage, canvas)).toEqual({x: false, y: false});
   });
 });
 
@@ -42,6 +56,14 @@ describe('zoomAt', () => {
   it('limits the zoom', () => {
     expect(zoomAt({x: 0, y: 0, scale: 1}, {x: 0, y: 0}, 1000).scale).toBe(MAX_SCALE);
     expect(zoomAt({x: 0, y: 0, scale: 1}, {x: 0, y: 0}, 0.0001).scale).toBe(MIN_SCALE);
+  });
+
+  it('zooms in and out normally when the fitted scale is below the usual minimum', () => {
+    const view = {x: 16, y: 30, scale: 0.03};
+    const anchor = {x: 180, y: 140};
+    const zoomed = zoomAt(view, anchor, 1.25, view.scale);
+    expect(zoomed.scale).toBeCloseTo(0.0375);
+    expect(zoomAt(zoomed, anchor, 0.8, view.scale).scale).toBeCloseTo(view.scale);
   });
 });
 
@@ -64,27 +86,6 @@ describe('wheelZoomFactor', () => {
   });
 });
 
-describe('fitHeightView', () => {
-  const stage = {width: 390, height: 260};
-
-  it('fills the stage height and starts at the left edge', () => {
-    const view = fitHeightView(stage, {width: 800, height: 400}, 0.1);
-    expect(view.scale).toBeCloseTo((260 - 32) / 400);
-    expect(view.x).toBe(16);
-    expect(view.y).toBeCloseTo(16);
-  });
-
-  it('never enlarges past 100%, whatever the legible scale would be', () => {
-    expect(fitHeightView(stage, {width: 100, height: 100}, 0.1).scale).toBe(1);
-    expect(fitHeightView(stage, {width: 800, height: 400}, 1.6).scale).toBe(1);
-  });
-
-  it('keeps text legible by overflowing vertically, starting at the top', () => {
-    const view = fitHeightView(stage, {width: 1920, height: 1080}, 0.5);
-    expect(view).toEqual({scale: 0.5, x: 16, y: 16});
-  });
-});
-
 describe('clampView', () => {
   const stage = {width: 800, height: 600};
   const canvas = {width: 1920, height: 1080};
@@ -94,14 +95,6 @@ describe('clampView', () => {
     const view = clampView({x: 700, y: -50, scale}, stage, canvas);
     expect(view.x).toBeCloseTo((stage.width - canvas.width * scale) / 2);
     expect(view.y).toBeCloseTo((stage.height - canvas.height * scale) / 2);
-
-    // Also on an axis where only a small canvas starting at the margin has to be centred.
-    const small = {width: 100, height: 100};
-    expect(clampView(fitHeightView(stage, small, 0.1), stage, small)).toEqual({
-      scale: 1,
-      x: 350,
-      y: 250,
-    });
   });
 
   it('pans an overflowing canvas until its edge is one margin from the stage edge', () => {

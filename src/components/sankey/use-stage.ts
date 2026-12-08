@@ -1,25 +1,21 @@
-import {useCallback, useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import type {PointerEvent as ReactPointerEvent} from 'react';
 import {draggedPosition} from '@/lib/sankey/render/drag';
 import type {Target} from '@/lib/sankey/render/focus';
 import type {Scene, SceneNode} from '@/lib/sankey/render/scene';
 import {
   clampView,
-  fitHeightView,
   fitView,
   overflowOf,
   wheelZoomFactor,
   zoomAt,
 } from '@/lib/sankey/render/viewport';
 import type {Size, View} from '@/lib/sankey/render/viewport';
-import {isSmallScreen, subscribeSmallScreen} from '@/lib/sankey/small-screen';
 
 const TAP_DISTANCE = 5;
 const DOUBLE_TAP_MS = 350;
 const BUTTON_ZOOM = 1.25;
 const WHEEL_LINE_PIXELS = 16;
-/** On small screens the default view never shrinks labels below this many CSS pixels. */
-const MIN_LABEL_PX = 10;
 
 interface Point {
   x: number;
@@ -76,13 +72,9 @@ export function useStage({
   const [custom, setCustom] = useState<View | null>(null);
   const [gesturing, setGesturing] = useState(false);
 
-  const small = useSyncExternalStore(subscribeSmallScreen, isSmallScreen, () => false);
-
   const canvas = {width: scene.width, height: scene.height};
-  const home = small
-    ? fitHeightView(size, canvas, MIN_LABEL_PX / scene.fontSize)
-    : fitView(size, canvas);
-  const view = clampView(custom ?? home, size, canvas);
+  const home = fitView(size, canvas);
+  const view = custom ? clampView(custom, size, canvas) : home;
   const place = (next: View) => setCustom(clampView(next, size, canvas));
 
   const latest = useRef({size, canvas, home, view, onFocus});
@@ -132,6 +124,7 @@ export function useStage({
       // always taken: the page never scrolls sideways, and the browser would navigate back instead.
       if (!zooming && !sideways && !overflow.y) return;
       event.preventDefault();
+      if (!zooming && !overflow.x && !overflow.y) return;
       const lines = event.deltaMode === 1 ? WHEEL_LINE_PIXELS : 1;
       const rect = stage.getBoundingClientRect();
       const anchor = {x: event.clientX - rect.left, y: event.clientY - rect.top};
@@ -140,7 +133,7 @@ export function useStage({
         const {size: stageSize, canvas: artboard, home: fitted} = latest.current;
         const base = clampView(previous ?? fitted, stageSize, artboard);
         const next = zooming
-          ? zoomAt(base, anchor, wheelZoomFactor(event.deltaY * lines))
+          ? zoomAt(base, anchor, wheelZoomFactor(event.deltaY * lines), fitted.scale)
           : {...base, x: base.x - event.deltaX * lines, y: base.y - event.deltaY * lines};
         return clampView(next, stageSize, artboard);
       });
@@ -203,7 +196,7 @@ export function useStage({
       const [a, b] = [...pointers.current.values()];
       const center = {x: (a.x + b.x) / 2, y: (a.y + b.y) / 2};
       const factor = Math.hypot(a.x - b.x, a.y - b.y) / active.distance;
-      const zoomed = zoomAt(active.view, active.center, factor);
+      const zoomed = zoomAt(active.view, active.center, factor, home.scale);
       schedule(() =>
         place({
           ...zoomed,
@@ -221,6 +214,8 @@ export function useStage({
     onFocus(null, point);
 
     if (active.kind === 'pan') {
+      const overflow = overflowOf(active.view, size, canvas);
+      if (!overflow.x && !overflow.y) return;
       schedule(() => place({...active.view, x: active.view.x + dx, y: active.view.y + dy}));
       return;
     }
@@ -286,7 +281,7 @@ export function useStage({
     fit: () => setCustom(null),
     zoomBy: (direction: 1 | -1) => {
       const anchor = {x: size.width / 2, y: size.height / 2};
-      place(zoomAt(view, anchor, BUTTON_ZOOM ** direction));
+      place(zoomAt(view, anchor, BUTTON_ZOOM ** direction, home.scale));
     },
     handlers: {
       onPointerDown,

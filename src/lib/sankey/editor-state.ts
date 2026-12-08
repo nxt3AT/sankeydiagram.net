@@ -87,13 +87,9 @@ function serializeState({input, settings, nodePositions}: EditorState) {
   return {input, settings: nonDefaultSettings(settings), nodePositions};
 }
 
-/**
- * Settings a first visit starts with. The phone stage fits the canvas height and scrolls sideways, so a low
- * and wide canvas keeps labels readable and apart. Tablets and small laptops get a canvas that is not
- * shrunk to unreadable text.
- */
+/** A first visit uses a more compact canvas where the preview has less room. */
 export function deviceDefaults(): SankeySettings {
-  if (isSmallScreen()) return {...defaultSettings, canvasWidth: 960, canvasHeight: 400};
+  if (isSmallScreen()) return {...defaultSettings, canvasWidth: 720, canvasHeight: 540};
   if (isMediumScreen()) return {...defaultSettings, canvasWidth: 1280, canvasHeight: 720};
   return defaultSettings;
 }

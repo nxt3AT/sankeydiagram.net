@@ -15,31 +15,18 @@ export const MAX_SCALE = 6;
 /** Space kept between the canvas and the stage edge, also when panned to the end. */
 const MARGIN = 16;
 
-const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
-
 /** Centers the whole canvas on the stage, shrinking it if needed but never enlarging it past 100%. */
 export function fitView(stage: Size, canvas: Size): View {
   const room = {
     width: Math.max(1, stage.width - 2 * MARGIN),
     height: Math.max(1, stage.height - 2 * MARGIN),
   };
-  const scale = clampScale(Math.min(1, room.width / canvas.width, room.height / canvas.height));
+  const scale = Math.min(1, room.width / canvas.width, room.height / canvas.height);
   return {
     scale,
     x: (stage.width - canvas.width * scale) / 2,
     y: (stage.height - canvas.height * scale) / 2,
   };
-}
-
-/**
- * The default view on small screens, to be clamped like any view: the canvas height fills the stage and
- * the first column sits at the left edge, the rest is swiped into view. The scale stays above `minScale`
- * so text is legible (a canvas that is then too tall starts at its top), but 100% is the limit even then.
- */
-export function fitHeightView(stage: Size, canvas: Size, minScale: number): View {
-  const room = Math.max(1, stage.height - 2 * MARGIN);
-  const scale = clampScale(Math.min(1, Math.max(minScale, room / canvas.height)));
-  return {scale, x: MARGIN, y: MARGIN};
 }
 
 /** Keeps a mouse wheel notch (a delta of 100 or more) to about 1.25x while small trackpad pinch deltas stay proportional. */
@@ -53,8 +40,14 @@ export function wheelZoomFactor(deltaY: number): number {
 }
 
 /** Zooms by `factor` while the canvas point under `anchor` (stage pixels) stays where it is. */
-export function zoomAt(view: View, anchor: {x: number; y: number}, factor: number): View {
-  const scale = clampScale(view.scale * factor);
+export function zoomAt(
+  view: View,
+  anchor: {x: number; y: number},
+  factor: number,
+  fitScale = MIN_SCALE,
+): View {
+  const minScale = Math.min(MIN_SCALE, fitScale, view.scale);
+  const scale = Math.min(MAX_SCALE, Math.max(minScale, view.scale * factor));
   const ratio = scale / view.scale;
   return {
     scale,
@@ -63,7 +56,8 @@ export function zoomAt(view: View, anchor: {x: number; y: number}, factor: numbe
   };
 }
 
-const overflows = (canvas: number, stage: number) => canvas + 2 * MARGIN > stage;
+// Multiplying a fitted scale by the canvas size can round slightly above the available space.
+const overflows = (canvas: number, stage: number) => canvas + 2 * MARGIN - stage > 0.01;
 
 /** A canvas that fits with its margins is centred; a larger one can be panned until its edge is one margin from the stage edge. */
 function clampOffset(offset: number, canvas: number, stage: number): number {
