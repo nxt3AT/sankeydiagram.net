@@ -13,7 +13,7 @@ Important notes:
 - Math is allowed in parentheses with `+ - * /`, e.g. `[(3*250)]`. A currency symbol ($€£₽¥) before or after the amount is ignored.
 - Amounts cannot be negative. A node cannot flow into itself. Flows going back to previous nodes (loops) are allowed.
 - Lines starting with `//` are comments.
-- Values can be shown as absolute numbers, percentages or both (setting "Show values as"). Nodes can be dragged; flows are gradients by default.
+- Values can be shown as absolute numbers, percentages or both (setting "Values" in Settings > Data). Nodes can be dragged; flows are gradients by default.
 
 ## Docs
 
