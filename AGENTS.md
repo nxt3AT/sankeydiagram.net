@@ -1,6 +1,6 @@
 # SankeyDiagram.net
 
-Generates Sankey diagrams from a plain-text input, entirely in the browser. TanStack Start prerendered to static files (no server, deployed as `dist/client` on Cloudflare Pages), React 19, TypeScript, a custom SVG renderer (no charting library), Tailwind v4 + shadcn (Base UI), Oxlint/Oxfmt, Vitest.
+Generates Sankey diagrams from a plain-text input, entirely in the browser. TanStack Start prerendered to static files (no server, deployed as `dist/client` on Cloudflare Pages), React, TypeScript, a custom SVG renderer (no charting library).
 
 ## Commands
 
@@ -9,10 +9,7 @@ pnpm build          # production build + prerender
 pnpm test [file]    # Vitest (jsdom)
 pnpm check          # typecheck + lint fixes
 pnpm format         # Oxfmt
-pnpm dlx shadcn@latest add <component>
 ```
-
-A dev server usually runs already (`pgrep -af vite` shows the port); start one only if none runs. Test UI changes with the `agent-browser` skill.
 
 ## Input syntax
 
@@ -48,7 +45,6 @@ Every `content/**/*.mdx` is a page at its path; routing, sitemap, prerender and 
 - Never import `allBodies` outside `src/components/content/` (keeps MDX out of the entry bundle).
 - Heading anchors are explicit (`<h2 id="...">`) and linked from elsewhere; don't rename them. `src/content/links.test.ts` checks every internal link and anchor.
 - Diagrams in MDX use `<SankeyExample input={...} settings={...} alt="..." />`, never screenshots.
-- `public/_headers` and `public/_redirects` are Cloudflare Pages config.
 
 ## Privacy constraints
 
