@@ -25,6 +25,13 @@ See `AGENTS.md` for the input syntax, settings and code conventions.
 
 The `pnpm build` prod-build prerenders the landing page, every page in `content/`, `404.html`, `sitemap.xml` and `robots.txt` as plain static files. Deploy the **`dist/client`** directory. No server or worker is needed; `dist/server` is only used during the build. `public/_headers` sets the caching headers for Cloudflare Pages.
 
+## Docker
+
+Build the Dockerfile and run it on port 8080:
+```bash
+docker build -t sankeydiagramnet . && docker run -p 8080:80 sankeydiagramnet
+```
+
 ## Contact
 
 If you have any questions, need help, or something else, you can contact me via GitHub Issues, or using the following methods:
