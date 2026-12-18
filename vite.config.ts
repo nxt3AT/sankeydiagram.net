@@ -17,6 +17,8 @@ const config = defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  // Use IPv4 loopback for prerendering when localhost resolves differently for listen and fetch in Docker. (can be removed when https://github.com/TanStack/router/issues/6275 is fixed)
+  preview: {host: '127.0.0.1'},
   plugins: [
     devtools(),
     contentCollections(),
