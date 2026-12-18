@@ -1,0 +1,7 @@
+.git
+node_modules
+dist
+.tanstack
+.content-collections
+.idea
+.DS_Store
