@@ -1,0 +1,100 @@
+---
+title: Sankey-Diagramm für Finanzen – Gehalt & Haushaltsbudget
+description: Visualisiere Gehalt und Haushaltsbudget als Sankey-Diagramm für deine Finanzen. Passe die Euro-Vorlage direkt im Browser an und exportiere PNG oder SVG.
+lang: de
+published: 2026-12-19
+summary: Vorlage und Anleitung für Gehalt, Haushaltsbudget und persönliche Finanzen in Euro.
+translations:
+  en: /how-to/sankey-diagram-budget-guide
+nav:
+  label: Sankey-Diagramm Finanzen (Deutsch)
+  order: 7
+---
+
+# Sankey-Diagramm für Finanzen: Gehalt und Haushaltsbudget
+
+Mit einem Sankey-Diagramm für deine Finanzen siehst du auf einen Blick, wie sich dein monatliches Nettoeinkommen auf Wohnen, Alltag und Sparen verteilt. Öffne die Euro-Vorlage direkt im Browser, ersetze die Beträge durch deine eigenen Zahlen und lade das fertige Diagramm kostenlos und ohne Anmeldung als PNG oder SVG herunter.
+
+<SankeyExample
+  input={`// Monatliches Haushaltsbudget (Netto in Euro)
+Nettogehalt [3000] Haushaltsbudget
+Nebeneinkünfte [200] Haushaltsbudget
+
+Haushaltsbudget [?] Wohnen
+Wohnen [1050] Warmmiete
+Wohnen [110] Strom & Internet
+Wohnen [90] Versicherungen & Rundfunk
+
+Haushaltsbudget [?] Alltag & Mobilität
+Alltag & Mobilität [450] Lebensmittel
+Alltag & Mobilität [220] Mobilität
+Alltag & Mobilität [280] Freizeit & Gastronomie
+Alltag & Mobilität [200] Verträge & Sonstiges
+
+Haushaltsbudget [fill] Sparen & Vorsorge [#16a34a]
+Sparen & Vorsorge [550] ETF-Sparplan
+Sparen & Vorsorge [fill] Tagesgeld
+
+Haushaltsbudget [#2563eb]`}
+  settings={{
+    suffix: ' €',
+    sortNodesByLineNumber: true,
+    canvasWidth: 1280,
+    canvasHeight: 700,
+    fontSize: 19,
+  }}
+  alt='Sankey-Diagramm eines monatlichen Haushaltsbudgets mit 3200 Euro Nettoeinkommen aus Nettogehalt und Nebeneinkünften, aufgeteilt auf 1250 Euro Wohnen, 1150 Euro Alltag und Mobilität sowie 800 Euro Sparen und Vorsorge'
+  caption='Monatliches Haushaltsbudget mit 3.200 € Nettoeinkommen: 1.250 € Wohnen, 1.150 € Alltag & Mobilität und 800 € Sparen & Vorsorge (25 % Sparquote).'
+  editLabel='Vorlage im Generator bearbeiten'
+  prominent
+/>
+
+<h2 id='haushaltsbudget-anpassen'>Haushaltsbudget Schritt für Schritt anpassen</h2>
+
+Du brauchst keine Tabellenkalkulation, um dein eigenes Finanz-Sankey zu erstellen. Jede Zeile beschreibt einen Geldfluss im Format `Quelle [Betrag] Ziel`:
+
+- **Einnahmen bündeln:** Lass alle monatlichen Einnahmen wie `Nettogehalt` und `Nebeneinkünfte` in einen gemeinsamen Knoten (`Haushaltsbudget`) fließen.
+- **Kategorien automatisch summieren (`[?]`):** Mit `Haushaltsbudget [?] Wohnen` berechnet der Generator die Zwischensumme aller nachgelagerten Ausgaben selbst. Wenn sich deine Miete ändert, passt sich der Gesamtwert für Wohnen automatisch an.
+- **Sparbetrag automatisch berechnen (`[fill]`):** `Haushaltsbudget [fill] Sparen & Vorsorge` leitet genau den Betrag weiter, der nach allen anderen Ausgaben übrig bleibt. So siehst du sofort, wie viel Geld am Monatsende wirklich zurückgelegt wird.
+- **Jahreskosten auf den Monat umrechnen:** Unregelmäßige Posten wie Kfz-Versicherung, Urlaub oder Geschenke kannst du direkt als Rechenausdruck schreiben, zum Beispiel `Alltag & Mobilität [(600/12)] Urlaub`.
+
+Alle Grundlagen zur Eingabesyntax, zum Übernehmen von Zahlen aus Excel und zum Export als PNG oder SVG findest du in der Schritt-für-Schritt-Anleitung [Sankey-Diagramm erstellen](/how-to/sankey-diagramm-erstellen).
+
+<h2 id='gehalt-brutto-netto'>Gehalt vom Brutto zum Netto visualisieren</h2>
+
+Möchtest du zusätzlich zeigen, wie viel von deinem Bruttogehalt für Steuern und Sozialabgaben abgeht, beginne das Diagramm beim Bruttolohn. Mit der Einstellung **Settings → Data → Values → Both** erscheinen neben den Euro-Beträgen automatisch die prozentualen Anteile am Gesamteinkommen.
+
+<SankeyExample
+  input={`// Gehalt vom Brutto zum Netto (vereinfachtes Beispiel, Steuerklasse I)
+Bruttogehalt [?] Abzüge [#ef4444]
+Abzüge [790] Lohnsteuer
+Abzüge [1070] Sozialabgaben
+
+Bruttogehalt [3140] Nettogehalt [#2563eb]
+Nettogehalt [1240] Wohnen & Fixkosten
+Nettogehalt [700] Alltag & Mobilität
+Nettogehalt [450] Freizeit & Sonstiges
+Nettogehalt [fill] Sparen & ETF [#16a34a]`}
+  settings={{
+    suffix: ' €',
+    valueMode: 'both',
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 620,
+    fontSize: 21,
+  }}
+  alt='Sankey-Diagramm eines Bruttogehalts von 5000 Euro, aufgeteilt in 1860 Euro Abzüge für Lohnsteuer und Sozialabgaben sowie 3140 Euro Nettogehalt für Wohnen und Fixkosten, Alltag und Mobilität, Freizeit und Sonstiges sowie 750 Euro Sparen und ETF'
+  caption='Vereinfachtes Gehaltsbeispiel (Steuerklasse I): 5.000 € Bruttogehalt aufgeteilt in 1.860 € Abzüge und 3.140 € Nettogehalt inklusive 750 € Sparbetrag.'
+  editLabel='Gehalts-Vorlage im Generator bearbeiten'
+/>
+
+<h2 id='tipps-finanz-sankey'>Tipps für ein übersichtliches Finanz-Sankey</h2>
+
+- **Sinnvolle Gruppen bilden:** Zu viele kleine Einzelposten machen das Diagramm unruhig. Fasse ähnliche Ausgaben wie Streaming, Mobilfunk und Mitgliedschaften lieber zu einer Gruppe zusammen.
+- **Farben gezielt nutzen:** Mit einem Farbcode am Zeilenende wie `[#16a34a]` für Sparen oder `[#ef4444]` für Abzüge lassen sich Schwerpunkte sofort erfassen. Eine Knotenfarbe setzt du mit einer eigenen Zeile wie `Haushaltsbudget [#2563eb]`.
+- **Anordnung steuern:** Über **Settings → Nodes → Sort by line number** bleiben die Kategorien in der Reihenfolge deiner Eingabe. Einzelne Knoten kannst du im Generator zusätzlich direkt mit der Maus verschieben.
+- **Privat ohne Konto:** Deine Finanzdaten werden ausschließlich im Browser verarbeitet und nicht an einen Server gesendet.
+
+<h2 id='weitere-vorlagen'>Weitere Anleitungen und Vorlagen</h2>
+
+Für den schnellen Einstieg in die Eingabesyntax hilft die deutsche Anleitung [Sankey-Diagramm erstellen](/how-to/sankey-diagramm-erstellen). Weitere Budget-Varianten, darunter ein Gemeinschaftskonto für Paare und ein Jahresbudget, findest du in den [englischen Budget-Vorlagen](/how-to/sankey-diagram-budget-guide), oder du startest direkt mit einer leeren Eingabe im [Sankey-Diagramm-Generator](/).
