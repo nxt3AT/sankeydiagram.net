@@ -1,8 +1,9 @@
-import {examples} from '../lib/sankey/examples.ts';
+import {exampleInput, starterBudget} from '../lib/sankey/examples.ts';
 import type {SankeySettings} from '@/lib/sankey/settings';
 
 export interface HomeExample {
   id: string;
+  imageName: string;
   title: string;
   description: string;
   input: string;
@@ -10,24 +11,13 @@ export interface HomeExample {
   alt: string;
 }
 
-function exampleInput(id: string): string {
-  const found = examples.find((example) => example.id === id);
-  if (!found) throw new Error(`Missing built-in example "${id}"`);
-  return found.input;
-}
-
 export const TUTORIAL_EXAMPLE: HomeExample = {
   id: 'tutorial-budget',
+  imageName: 'simple-budget-sankey-diagram',
   title: 'Working starter example',
   description:
     'Seven lines combining fixed amounts, math in parentheses, [?], [fill], and a custom flow color.',
-  input: `Salary [3000] Budget
-Freelance [(3*250)] Budget
-Budget [1200] Rent
-Budget [?] Food [#16a34a]
-Food [400] Groceries
-Food [150] Restaurants
-Budget [fill] Savings`,
+  input: starterBudget,
   settings: {separators: true, canvasWidth: 1600, canvasHeight: 720},
   alt: 'Sankey diagram of a monthly budget: salary of 3,000 and freelance income of 750 flow into Budget, which splits into 1,200 Rent, 550 Food (400 Groceries and 150 Restaurants), and 2,000 Savings',
 };
@@ -35,6 +25,7 @@ Budget [fill] Savings`,
 export const HOME_EXAMPLES: readonly HomeExample[] = [
   {
     id: 'personal-finance',
+    imageName: 'personal-finance-sankey-diagram',
     title: 'Personal finance',
     description:
       'Monthly household budget showing how income splits into housing, living costs, transport, and savings, with [?] and [fill] computing totals automatically.',
@@ -44,6 +35,7 @@ export const HOME_EXAMPLES: readonly HomeExample[] = [
   },
   {
     id: 'energy-flows',
+    imageName: 'energy-flow-sankey-diagram',
     title: 'Energy flows',
     description:
       'Primary energy sources moving through electricity, heating, transport, and industry into homes, useful energy, and losses.',
@@ -53,6 +45,7 @@ export const HOME_EXAMPLES: readonly HomeExample[] = [
   },
   {
     id: 'business-revenue',
+    imageName: 'business-revenue-sankey-diagram',
     title: 'Business revenue',
     description:
       'Company income statement in millions of dollars, from revenue streams through gross profit and operating expenses down to net income.',

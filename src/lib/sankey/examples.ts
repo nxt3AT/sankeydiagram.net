@@ -138,3 +138,17 @@ Signed up [(1220*0.35)] Started trial
 Started trial [145] Paid customer [#16a34a]`,
   },
 ];
+
+export function exampleInput(id: string): string {
+  const found = examples.find((example) => example.id === id);
+  if (!found) throw new Error(`Missing built-in example "${id}"`);
+  return found.input;
+}
+
+export const starterBudget = `Salary [3000] Budget
+Freelance [(3*250)] Budget
+Budget [1200] Rent
+Budget [?] Food [#16a34a]
+Food [400] Groceries
+Food [150] Restaurants
+Budget [fill] Savings`;

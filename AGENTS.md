@@ -44,7 +44,7 @@ Every `content/**/*.mdx` is a page at its path; routing, sitemap, prerender and 
 
 - Never import `allBodies` outside `src/components/content/` (keeps MDX out of the entry bundle).
 - Heading anchors are explicit (`<h2 id="...">`) and linked from elsewhere; don't rename them. `src/content/links.test.ts` checks every internal link and anchor.
-- Diagrams in MDX use `<SankeyExample imageName="monthly-budget" input={...} settings={...} alt="..." />`, never screenshots. Give each example a unique, stable lowercase slug in `imageName`. It sets the public URL `/images/diagrams/monthly-budget.svg`.
+- Diagrams in MDX use `<SankeyExample imageName="monthly-budget-sankey-diagram" input={...} settings={...} alt="..." />`, never screenshots. Give each example a unique, stable lowercase slug in `imageName`. It sets the public URL `/images/diagrams/monthly-budget-sankey-diagram.svg`.
 
 ## Privacy constraints
 

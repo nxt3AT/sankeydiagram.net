@@ -5,14 +5,15 @@ import {MDXContent} from '@content-collections/mdx/react';
 import {allBodies} from 'content-collections';
 import type {SankeyExampleProps} from '@/components/content/SankeyExample';
 import {SankeySvg} from '@/components/sankey/SankeySvg';
-import {articleSettings} from '@/content/diagram';
+import {staticSettings} from '@/content/diagram';
 import {HOME_EXAMPLES, TUTORIAL_EXAMPLE} from '@/content/home-examples';
 import {diagramPath} from '@/content/paths';
+import {templates} from '@/content/templates';
 import {fontFaceCss, parseSubsets, subsetsFor} from '@/lib/sankey/font-subsets';
 import {parseDiagram} from '@/lib/sankey/parser';
 import {placeScene, prepareScene} from '@/lib/sankey/render/scene';
 
-type Diagram = Pick<SankeyExampleProps, 'input' | 'settings' | 'alt'>;
+type Diagram = Pick<SankeyExampleProps, 'input' | 'settings' | 'alt'> & {preview?: boolean};
 
 /** Read the actual props from compiled MDX, including any expressions in input and settings. */
 function collectDiagrams() {
@@ -22,7 +23,10 @@ function collectDiagrams() {
     if (diagrams.has(path)) throw new Error(`Duplicate Sankey image: ${path}`);
     diagrams.set(path, diagram);
   }
-  for (const example of [TUTORIAL_EXAMPLE, ...HOME_EXAMPLES]) add(example.id, example);
+  for (const example of [TUTORIAL_EXAMPLE, ...HOME_EXAMPLES]) add(example.imageName, example);
+  for (const {imageName, input, title} of templates) {
+    add(imageName, {input, alt: title, preview: true});
+  }
 
   const components = {
     SankeyExample({imageName, ...diagram}: SankeyExampleProps) {
@@ -31,6 +35,7 @@ function collectDiagrams() {
     },
     ColorCount: () => null,
     ColorTable: () => null,
+    TemplateGallery: () => null,
   };
   for (const {mdx} of allBodies) {
     renderToStaticMarkup(<MDXContent code={mdx} components={components} />);
@@ -46,7 +51,7 @@ const subsets = parseSubsets(readFileSync(resolve('@fontsource-variable/geist/wg
 export function diagramSvg(path: string) {
   const diagram = diagrams.get(path);
   if (!diagram) return;
-  const settings = articleSettings(diagram.settings);
+  const settings = staticSettings(diagram.settings, diagram.preview);
   const scene = placeScene(prepareScene(parseDiagram(diagram.input), settings), settings);
   const text =
     scene.nodes.map(({label}) => label.lines.join('') + label.value).join('') +

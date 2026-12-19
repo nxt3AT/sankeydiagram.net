@@ -117,7 +117,7 @@ function ExampleCard({example, guideLink}: {example: HomeExample; guideLink: Rea
       </div>
 
       <StaticSankey
-        imageName={example.id}
+        imageName={example.imageName}
         settings={example.settings}
         alt={example.alt}
         className='rounded-lg border'
@@ -264,7 +264,7 @@ export function HomeContent() {
             </a>
           </div>
           <StaticSankey
-            imageName={TUTORIAL_EXAMPLE.id}
+            imageName={TUTORIAL_EXAMPLE.imageName}
             settings={TUTORIAL_EXAMPLE.settings}
             alt={TUTORIAL_EXAMPLE.alt}
             className='rounded-lg border'
@@ -279,7 +279,11 @@ export function HomeContent() {
             Editable Sankey diagram examples
           </h2>
           <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
-            Open any template directly in the editor to replace the numbers with your own, or browse{' '}
+            Browse all{' '}
+            <Link to='/$' params={{_splat: 'templates'}} className={inlineLinkClass}>
+              editable Sankey templates
+            </Link>{' '}
+            or explore{' '}
             <Link
               to='/$'
               params={{_splat: 'how-to/example-sankey-diagrams'}}

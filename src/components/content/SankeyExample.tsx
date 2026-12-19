@@ -8,7 +8,7 @@ import type {SankeySettings} from '@/lib/sankey/settings';
 export interface SankeyExampleProps {
   /**
    * Unique, stable slug without an extension. Use lowercase letters, digits and hyphens.
-   * For example, `monthly-budget` publishes the diagram at `/images/diagrams/monthly-budget.svg`.
+   * For example, `monthly-budget-sankey-diagram` publishes the diagram at `/images/diagrams/monthly-budget-sankey-diagram.svg`.
    */
   imageName: string;
   input: string;

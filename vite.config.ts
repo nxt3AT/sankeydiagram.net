@@ -7,12 +7,15 @@ import babel from '@rolldown/plugin-babel';
 import viteReact, {reactCompilerPreset} from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import {HOME_EXAMPLES, TUTORIAL_EXAMPLE} from './src/content/home-examples.ts';
+import {templates} from './src/content/templates.ts';
 import {diagramPath, mdxDiagramPaths, parentPaths, urlPathFromFile} from './src/content/paths.ts';
 
 const contentFiles = globSync('**/*.mdx', {cwd: 'content'});
 const contentPaths = contentFiles.map(urlPathFromFile);
 const diagramPaths = [
-  ...[TUTORIAL_EXAMPLE, ...HOME_EXAMPLES].map(({id}) => diagramPath(id)),
+  ...[TUTORIAL_EXAMPLE, ...HOME_EXAMPLES, ...templates].map(({imageName}) =>
+    diagramPath(imageName),
+  ),
   ...contentFiles.flatMap((file) => mdxDiagramPaths(readFileSync(`content/${file}`, 'utf8'), file)),
 ];
 

@@ -1,9 +1,11 @@
+import {previewSettings} from '@/lib/sankey/render/preview';
 import {defaultSettings} from '@/lib/sankey/settings';
 import type {SankeySettings} from '@/lib/sankey/settings';
 
-/** Keep the original aspect ratio, with labels large enough to read at article width. */
-export function articleSettings(settings?: Partial<SankeySettings>) {
+/** Gallery cards fit the entire diagram. Articles keep the original aspect ratio with larger labels. */
+export function staticSettings(settings?: Partial<SankeySettings>, preview = false) {
   const merged = {...defaultSettings, ...settings};
+  if (preview) return {...merged, ...previewSettings};
   const canvasWidth = 1200;
   return {
     ...merged,

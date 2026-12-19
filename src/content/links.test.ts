@@ -22,7 +22,7 @@ function referencedLinks() {
       add(path, markdown ?? html);
     }
   }
-  for (const file of globSync('src/{components,routes}/**/*.tsx')) {
+  for (const file of globSync(['src/{components,routes}/**/*.tsx', 'src/content/templates.ts'])) {
     const source = readFileSync(file, 'utf8');
     for (const [, slug] of source.matchAll(splatLink)) add(file, '/' + slug);
     for (const [, , html] of source.matchAll(internalLink)) {
