@@ -16,6 +16,7 @@ Also available in German: [Sankey-Diagramm erstellen](/how-to/sankey-diagramm-er
 ## 1. Basic Sankey Diagram
 
 <SankeyExample
+  imageName="basic-sankey-diagram"
   input={`// this is a comment and completely ignored
 // each diagram-flow is specified in the format:
 // "SOURCE [AMOUNT] TARGET"
@@ -33,6 +34,7 @@ target [(32.5*2)] target two`}
 <h2 id='auto-calculating-flow-amounts'>2. Auto-Calculating Flow Amounts ([?]-operator)</h2>
 
 <SankeyExample
+  imageName="sankey-diagram-with-calculated-flows"
   input={`salary [18] budget
 // "?" is whatever the target still has to pass on
 budget [?] groceries
@@ -50,6 +52,7 @@ fruits [5] bananas`}
 <h2 id='math-expressions'>3. Sankey Diagram with Math Expressions</h2>
 
 <SankeyExample
+  imageName="sankey-diagram-with-formulas"
   input={`salary [(10000/12)] budget
 budget [500] rent
 
@@ -66,6 +69,7 @@ subscriptions [(50/12)] library`}
 <h2 id='custom-colors'>4. Sankey Diagram with Custom Colors</h2>
 
 <SankeyExample
+  imageName="sankey-diagram-with-custom-flow-colors"
   input={`source red1 [100] target [red]
 source red2 [10] target [red]
 source red3 [10] target [red]
@@ -83,6 +87,7 @@ target [20] target pink [#f1337f]`}
 ## 5. Sankey Diagram with Loops
 
 <SankeyExample
+  imageName="sankey-diagram-with-loop"
   input={`// sankeys may have loops
 a [10] b
 b [10] c
@@ -96,6 +101,7 @@ c [5] d`}
 <h2 id='first-word-colors'>6. Color Nodes Based on Their First Word</h2>
 
 <SankeyExample
+  imageName="sankey-node-colors-by-first-word"
   input={`source one [10] target one
 source two [10] target one
 source three [10] target one
@@ -117,6 +123,7 @@ target four [10] target five`}
 <h2 id='fill-remainder'>7. Filling the Remainder ([fill]-operator)</h2>
 
 <SankeyExample
+  imageName="budget-surplus-sankey-diagram"
   input={`salary [100] budget
 budget [60] rent
 // "fill" sends whatever is left of budget's incoming amount
@@ -131,6 +138,7 @@ budget [fill] surplus`}
 <h2 id='node-colors'>8. Coloring Nodes</h2>
 
 <SankeyExample
+  imageName="sankey-diagram-with-custom-node-colors"
   input={`salary [3000] budget
 side job [500] budget
 budget [1500] rent
@@ -150,6 +158,7 @@ food [green]`}
 <h2 id='percentages'>9. Showing Percentages</h2>
 
 <SankeyExample
+  imageName="budget-sankey-diagram-with-percentages"
   input={`salary [3000] budget
 budget [1200] rent
 budget [900] food
@@ -163,6 +172,7 @@ budget [fill] savings`}
 <h2 id='arranging-nodes'>10. Arranging Nodes</h2>
 
 <SankeyExample
+  imageName="sankey-diagram-with-custom-node-order"
   input={`income [50] zebra
 income [30] apple
 income [20] mango`}

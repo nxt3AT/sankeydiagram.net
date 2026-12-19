@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {HOME_EXAMPLES, TUTORIAL_EXAMPLE} from '@/components/HomeContent';
+import {HOME_EXAMPLES, TUTORIAL_EXAMPLE} from '@/content/home-examples';
 import {parseDiagram} from '@/lib/sankey/parser';
 import {buildShareUrl, readShareUrl} from '@/lib/sankey/share-link';
 import {nonDefaultSettings} from '@/lib/sankey/settings';

@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {embedSubsets, parseSubsets, subsetsFor} from '@/lib/sankey/export-font';
+import {parseSubsets, subsetsFor} from '@/lib/sankey/font-subsets';
+import {embedSubsets} from '@/lib/sankey/export-font';
 
 const css = `
 @font-face {

@@ -6,9 +6,18 @@ import {tanstackStart} from '@tanstack/react-start/plugin/vite';
 import babel from '@rolldown/plugin-babel';
 import viteReact, {reactCompilerPreset} from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import {parentPaths, urlPathFromFile} from './src/content/paths.ts';
+import {HOME_EXAMPLES, TUTORIAL_EXAMPLE} from './src/content/home-examples.ts';
+import {templates} from './src/content/templates.ts';
+import {diagramPath, mdxDiagramPaths, parentPaths, urlPathFromFile} from './src/content/paths.ts';
 
-const contentPaths = globSync('**/*.mdx', {cwd: 'content'}).map(urlPathFromFile);
+const contentFiles = globSync('**/*.mdx', {cwd: 'content'});
+const contentPaths = contentFiles.map(urlPathFromFile);
+const diagramPaths = [
+  ...[TUTORIAL_EXAMPLE, ...HOME_EXAMPLES, ...templates].map(({imageName}) =>
+    diagramPath(imageName),
+  ),
+  ...contentFiles.flatMap((file) => mdxDiagramPaths(readFileSync(`content/${file}`, 'utf8'), file)),
+];
 
 const {version} = JSON.parse(readFileSync('package.json', 'utf8')) as {version: string};
 
@@ -34,6 +43,7 @@ const config = defineConfig({
         ...[...new Set([...contentPaths, ...contentPaths.flatMap(parentPaths)])].map((path) => ({
           path,
         })),
+        ...diagramPaths.map((path) => ({path})),
         {path: '/sitemap.xml'},
         {path: '/robots.txt'},
         {path: '/404', prerender: {outputPath: '/404.html'}},
