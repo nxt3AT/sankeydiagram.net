@@ -158,7 +158,10 @@ export function HomeContent() {
   const [personalFinance, energyFlows, businessRevenue] = HOME_EXAMPLES;
 
   return (
-    <div className='mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 py-14 sm:py-20'>
+    <div
+      data-home-content
+      className='mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 py-14 sm:py-20'
+    >
       <section className='max-w-3xl'>
         <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
           Free Sankey Diagram Generator
