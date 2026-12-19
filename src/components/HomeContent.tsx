@@ -67,7 +67,7 @@ export function HomeContent() {
     <div className='mx-auto flex w-full max-w-5xl flex-col gap-16 px-4 py-14 sm:py-20'>
       <section className='max-w-3xl'>
         <h1 className='text-3xl font-semibold tracking-tight text-balance sm:text-4xl'>
-          Sankey Diagram Generator
+          Free Sankey Diagram Generator
         </h1>
         <p className='text-muted-foreground mt-4 text-lg leading-relaxed'>
           SankeyDiagram.net turns plain text into Sankey diagrams: flow charts where the width of

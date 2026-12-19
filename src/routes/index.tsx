@@ -5,12 +5,12 @@ import {EditorSkeleton} from '@/components/sankey/EditorSkeleton';
 import {SiteFooter} from '@/components/SiteFooter';
 import {HomeContent} from '@/components/HomeContent';
 import {SITE_DESCRIPTION} from '@/lib/site';
-import {pageHead} from '@/seo';
+import {pageHead, pageTitle} from '@/seo';
 
 export const Route = createFileRoute('/')({
   head: () =>
     pageHead({
-      title: 'SankeyDiagram Tool: Generate Sankey Diagrams with ease',
+      title: pageTitle('Free Sankey Diagram Generator Online'),
       description: SITE_DESCRIPTION,
       path: '/',
       jsonLd: 'WebApplication',

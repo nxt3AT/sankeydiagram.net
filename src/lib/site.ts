@@ -1,6 +1,6 @@
 export const SITE_TITLE = 'SankeyDiagram.net';
 export const SITE_DESCRIPTION =
-  'Your easy-to-use tool for generating Sankey Diagrams to visualize data! Visualize flows with ease in an engaging data-storytelling format.';
+  'Create a Sankey diagram online for free. Enter your data, customize colors and drag nodes into place. Download PNG or SVG. No sign-up or data upload.';
 export const SITE_URL = 'https://sankeydiagram.net';
 
 export const OG_IMAGE = '/social-preview.png';
