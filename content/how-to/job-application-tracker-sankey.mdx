@@ -1,0 +1,108 @@
+---
+title: Job Application Tracker Sankey Diagram – Free Editable Template
+description: Track your job search with a free editable Sankey diagram template. Map applications through interviews to offers, rejections, pending and other outcomes.
+published: 2026-12-19
+updated: 2026-12-19
+summary: Free editable job application tracker template from applications and interviews to offers, rejections and pending roles.
+nav:
+  label: Job Application Tracker Template
+  order: 9
+---
+
+# Job Application Tracker Sankey Diagram – Free Editable Template
+
+Start with this free editable job application tracker template, swap in your own job search numbers, and export your diagram as PNG or SVG directly in your browser. It maps every application through interview stages to offers, rejections, pending roles and other outcomes without manual stage math.
+
+<SankeyExample
+  input={`// Job application tracker (50 total applications)
+Applications [?] Interviews [#16a34a]
+Applications [6] Pending [#0ea5e9]
+Applications [14] Rejected [#ef4444]
+Applications [18] No Response [#9ca3af]
+
+Interviews [?] Offers [#16a34a]
+Interviews [2] In Progress [#0ea5e9]
+Interviews [2] Withdrew [#f59e0b]
+Interviews [5] Rejected at Interview [#ef4444]
+
+Offers [1] Accepted [#16a34a]
+Offers [2] Declined [#f59e0b]
+
+Applications [#16a34a]`}
+  settings={{sortNodesByLineNumber: true, canvasWidth: 1200, canvasHeight: 520}}
+  alt='Waterfall Sankey diagram of 50 job applications: 12 progress to interviews (leading to 3 offers with 1 accepted and 2 declined, 2 in progress, 2 withdrawals and 5 rejected at interview), while 6 remain pending, 14 are rejected and 18 receive no response'
+  caption='50 job applications flowing left to right: 12 reach interviews and 3 reach offers (1 accepted, 2 declined), with each stage’s pending, rejected, withdrawn and no-response outcomes branching off cleanly.'
+  editLabel='Use this job tracker template'
+  prominent
+/>
+
+---
+
+<h2 id='how-to-update-without-double-counting'>How to Update Your Tracker Without Double Counting</h2>
+
+The most common mistake in a job search Sankey diagram is counting the same role twice—once in an earlier stage and again after it moves forward or closes. Follow one rule to keep every total exact:
+
+**Count each application once, at its current status and the furthest stage it reached.**
+
+For example, an application that reached an interview and was not selected belongs only in `Interviews [x] Rejected at Interview`. It does not stay in `Applications [x] Pending`, `Interviews [x] In Progress` or `Applications [x] Rejected`.
+
+Because the stage-to-stage lines (`Applications [?] Interviews` and `Interviews [?] Offers`) use the [`[?]` operator](/how-to/create-a-sankey-diagram#auto-calculating-flow-amounts), you never have to type or recalculate stage totals yourself. Each stage automatically sums every application that passed through it.
+
+### Updating the 3 Everyday Changes
+
+1. **You submit a new application:** Add `1` to `Applications [6] Pending` (making it `7`). `Applications` automatically increases from `50` to `51`.
+2. **A pending application moves into interviews:** Subtract `1` from `Applications [6] Pending` (`5`) and add `1` to `Interviews [2] In Progress` (`3`). `Applications [?] Interviews` automatically updates from `12` to `13`, while total `Applications` stays `50`.
+3. **An active role reaches an outcome (Rejected, Offer, Withdrew or No Response):** Subtract `1` from `Pending` or `In Progress` at that stage and add `1` to the outcome line leaving the same stage. For example, if an `Interviews [2] In Progress` role turns into an offer you accept, change `Interviews [2] In Progress` to `1` and increase `Offers [1] Accepted` to `2` (or add an `Offers [1] Pending Offer` line while you decide).
+
+If a bucket drops to `0`, either change its amount to `[0]` or delete the line (or comment it out with `//`). Zero-value flows are hidden automatically.
+
+### Quick Check Against Your Spreadsheet
+
+Check that the total shown on `Applications` equals the exact row count in your job search spreadsheet. That total also equals the sum of all ending outcomes (`No Response + Rejected + Pending + Rejected at Interview + Withdrew + In Progress + Accepted + Declined`). If `Applications` is higher than your spreadsheet, at least one role is still counted in two buckets.
+
+---
+
+<h2 id='track-by-application-source'>Variation: Track Applications by Source</h2>
+
+Want to see which channels produce the most applications? Add your sources on the left feeding into `Applications` and use [`[fill]`](/how-to/create-a-sankey-diagram#fill-remainder) on `No Response` so any application without a reply or active status lands there automatically.
+
+<SankeyExample
+  input={`// Job search by application source (80 total applications)
+Job Boards [38] Applications
+Company Sites [20] Applications
+Referrals [12] Applications
+Recruiters [10] Applications
+
+Applications [?] Interviews [#16a34a]
+Applications [10] Pending [#0ea5e9]
+Applications [22] Rejected [#ef4444]
+Applications [fill] No Response [#9ca3af]
+
+Interviews [?] Offers [#16a34a]
+Interviews [3] In Progress [#0ea5e9]
+Interviews [2] Withdrew [#f59e0b]
+Interviews [2] Ghosted [#64748b]
+Interviews [8] Rejected at Interview [#ef4444]
+
+Offers [1] Accepted [#16a34a]
+Offers [2] Declined [#f59e0b]
+
+Applications [#2563eb]`}
+  settings={{sortNodesByLineNumber: true, canvasWidth: 1200, canvasHeight: 600}}
+  alt='Sankey diagram of 80 job applications from job boards, company sites, referrals and recruiters flowing through 18 interviews and 3 offers (1 accepted, 2 declined), with stage-level outcomes for no response, rejections, pending roles, withdrawals and ghosted interviews'
+  caption='80 applications across four sources: [?] calculates interview and offer totals, and [fill] sends the remaining 30 unreturned applications to No Response.'
+  editLabel='Use application sources template'
+/>
+
+When updating this variation without double counting, add `1` to both the source line (for example, `Job Boards`) and `Applications [...] Pending` whenever you apply for a new role. If you only add `1` to the source line, `[fill]` immediately routes the new application into `No Response` instead of `Pending`. When an older `Applications [...] Pending` role goes quiet, simply subtract `1` from `Applications [...] Pending`—`[fill]` moves it into `No Response` automatically.
+
+---
+
+<h2 id='customize-your-job-search-sankey'>Customizing Stages, Percentages and Colors</h2>
+
+- **Match your interview process:** Rename stages or add extra rounds such as `Take-Home Test`, `Hiring Manager` or `Onsite`. Connect each new stage with `[?]` so upstream counts keep updating automatically.
+- **Show conversion percentages:** Open **Settings → Data** and switch **Values** to **Both** to display counts alongside [percentages](/how-to/create-a-sankey-diagram#percentages) of your total applications.
+- **Color-code outcomes consistently:** Keep rejections in red (`#ef4444`), offers in green (`#16a34a`), pending roles in blue (`#0ea5e9`), no response or ghosted in gray (`#9ca3af` / `#64748b`) and withdrawals or declined offers in amber (`#f59e0b`). See [custom colors](/how-to/create-a-sankey-diagram#custom-colors) for more options.
+- **Export and share privately:** Use the **Export** tab to download a PNG or SVG image or create a shareable link. No sign-up is required, and your job search data stays in your browser's local storage.
+
+For full input syntax details, see [How To Create a Sankey Diagram](/how-to/create-a-sankey-diagram), or browse more [example Sankey diagrams](/how-to/example-sankey-diagrams).
