@@ -1,11 +1,12 @@
-const DOI = '10.5281/zenodo.22033733';
+import {CITATION, CITATION_DOI_URL} from '@/lib/citation';
 
 export function Citation() {
   return (
     <p>
-      Lorenz, J. (2021). <cite>SankeyDiagram.net</cite> [Computer software]. Zenodo.{' '}
-      <a href={`https://doi.org/${DOI}`} className='underline'>
-        https://doi.org/{DOI}
+      {CITATION.author.familyName}, {CITATION.author.givenName[0]}. ({CITATION.year}).{' '}
+      <cite>{CITATION.title}</cite> [Computer software]. {CITATION.publisher}.{' '}
+      <a href={CITATION_DOI_URL} className='underline'>
+        {CITATION_DOI_URL}
       </a>
     </p>
   );

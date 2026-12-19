@@ -1,9 +1,11 @@
 import {useState} from 'react';
-import {Copy, FileText, Image, ImageDown, Link} from 'lucide-react';
+import {Copy, FileText, Image, ImageDown, Link, Quote} from 'lucide-react';
+import {Citation} from '@/components/Citation';
 import {ActionButton} from '@/components/sankey/ActionButton';
 import {PanelSection} from '@/components/sankey/PanelSection';
 import {Input} from '@/components/ui/input';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
+import {CITATION_TEXT} from '@/lib/citation';
 import {useSankey} from '@/lib/sankey-context';
 import {
   copyPNG,
@@ -150,6 +152,20 @@ export function ExportTab() {
         >
           Download text file
         </ActionButton>
+      </PanelSection>
+
+      <PanelSection title='Citation'>
+        <ActionButton
+          icon={Quote}
+          doneLabel='Citation copied'
+          variant='outline'
+          onAction={() => copyText(CITATION_TEXT)}
+        >
+          Cite this tool
+        </ActionButton>
+        <div className='text-muted-foreground text-xs'>
+          <Citation />
+        </div>
       </PanelSection>
     </div>
   );
