@@ -23,7 +23,7 @@ pnpm build
 
 See `AGENTS.md` for the input syntax, settings and code conventions.
 
-The `pnpm build` prod-build prerenders the landing page, every page in `content/`, `404.html`, `sitemap.xml` and `robots.txt` as plain static files. Deploy the **`dist/client`** directory. No server or worker is needed; `dist/server` is only used during the build. `public/_headers` sets the caching headers for Cloudflare Pages.
+The `pnpm build` prod-build prerenders the landing page, every page in `content/`, standalone diagram SVGs, `404.html`, `sitemap.xml` and `robots.txt` as plain static files. Deploy the **`dist/client`** directory. No server or worker is needed; `dist/server` is only used during the build. `public/_headers` sets the caching headers for Cloudflare Pages.
 
 ## Docker
 

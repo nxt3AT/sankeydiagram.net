@@ -16,6 +16,7 @@ nav:
 Mit einem Sankey-Diagramm für deine Finanzen siehst du auf einen Blick, wie sich dein monatliches Nettoeinkommen auf Wohnen, Alltag und Sparen verteilt. Öffne die Euro-Vorlage direkt im Browser, ersetze die Beträge durch deine eigenen Zahlen und lade das fertige Diagramm kostenlos und ohne Anmeldung als PNG oder SVG herunter.
 
 <SankeyExample
+  imageName="haushaltsbudget"
   input={`// Monatliches Haushaltsbudget (Netto in Euro)
 Nettogehalt [3000] Haushaltsbudget
 Nebeneinkünfte [200] Haushaltsbudget
@@ -65,6 +66,7 @@ Alle Grundlagen zur Eingabesyntax, zum Übernehmen von Zahlen aus Excel und zum 
 Möchtest du zusätzlich zeigen, wie viel von deinem Bruttogehalt für Steuern und Sozialabgaben abgeht, beginne das Diagramm beim Bruttolohn. Mit der Einstellung **Settings → Data → Values → Both** erscheinen neben den Euro-Beträgen automatisch die prozentualen Anteile am Gesamteinkommen.
 
 <SankeyExample
+  imageName="brutto-netto-gehalt"
   input={`// Gehalt vom Brutto zum Netto (vereinfachtes Beispiel, Steuerklasse I)
 Bruttogehalt [?] Abzüge [#ef4444]
 Abzüge [790] Lohnsteuer

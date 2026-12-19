@@ -34,7 +34,7 @@ Names are case-sensitive, amounts accept `1,500.50`, `1,5` and a currency symbol
 
 - `src/lib/sankey/settings.ts`: the one definition of every setting; types, defaults, validation and the Settings tab are derived from it.
 - `src/lib/sankey-context.tsx`: all editor state (input, settings, node positions, backup, notice). `editor-state.ts` persists it to localStorage and reads share links; its multi-tab merge rules are covered by tests.
-- Rendering pipeline: `layout/` (`layoutSankey` expensive, `placeLayout` cheap per drag frame) → `render/scene.ts` (`prepareScene` / `placeScene` → plain-data `Scene`) → `SankeySvg` draws a `Scene` and nothing else. `StaticSankey` (content pages, never animates) and `SankeyDiagram` (editor stage: zoom/pan, dragging, tooltips) wrap it.
+- Rendering pipeline: `layout/` (`layoutSankey` expensive, `placeLayout` cheap per drag frame) → `render/scene.ts` (`prepareScene` / `placeScene` → plain-data `Scene`) → `SankeySvg` draws a `Scene` and nothing else. `SankeyDiagram` wraps it for the interactive editor. `StaticSankey` displays the prerendered SVG in an `<img>` on content pages.
 - Exports: `download.ts` serialises a clean copy of the `<svg>`. It strips `data-*`, inline styles and classes, so all interaction state must live there, and zoom is a CSS transform on a wrapper, never on the `<svg>`.
 - Text widths come from measured Geist advances (`render/text-metrics.ts`), never canvas measuring, so prerender and client agree.
 
@@ -44,7 +44,7 @@ Every `content/**/*.mdx` is a page at its path; routing, sitemap, prerender and 
 
 - Never import `allBodies` outside `src/components/content/` (keeps MDX out of the entry bundle).
 - Heading anchors are explicit (`<h2 id="...">`) and linked from elsewhere; don't rename them. `src/content/links.test.ts` checks every internal link and anchor.
-- Diagrams in MDX use `<SankeyExample input={...} settings={...} alt="..." />`, never screenshots.
+- Diagrams in MDX use `<SankeyExample imageName="monthly-budget" input={...} settings={...} alt="..." />`, never screenshots. Give each example a unique, stable lowercase slug in `imageName`. It sets the public URL `/images/diagrams/monthly-budget.svg`.
 
 ## Privacy constraints
 
@@ -57,7 +57,7 @@ The privacy policy (`content/privacypolicy.mdx`) describes exactly what the site
 - The header height (`h-12`, `sm:h-14`) is subtracted in `EditorLayout`; change both together.
 - Header section triggers: cancel the press in `onOpenChange` (`details.cancel()`); never force the menu's `open` state, it breaks Base UI's hover handling.
 - `src/client.tsx` hydrates with `RouterClient` instead of `StartClient` to avoid shipping the server-function client. A server function would need `StartClient` back.
-- Server routes only exist to be prerendered (`sitemap.xml`, `robots.txt`). `NotFound` renders its own `<title>`/robots meta because `head` doesn't run when a loader throws `notFound()`.
+- Server routes only exist to be prerendered (`sitemap.xml`, `robots.txt`, diagram SVGs). `NotFound` renders its own `<title>`/robots meta because `head` doesn't run when a loader throws `notFound()`.
 - Keep `src/routes/` free of non-route files.
 - The editor saves to localStorage, so a broken stored state must never crash it: `loadSession` never throws, and the home route has a `CatchBoundary` with a reset.
 

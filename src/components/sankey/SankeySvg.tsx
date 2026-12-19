@@ -18,6 +18,8 @@ interface SankeySvgProps extends Omit<ComponentProps<'svg'>, 'children'> {
   interactive?: boolean;
   /** Accessible description of the diagram. */
   label?: string;
+  /** Self-contained font faces for standalone images. */
+  fontCss?: string;
 }
 
 /**
@@ -29,6 +31,7 @@ export function SankeySvg({
   focus,
   interactive = false,
   label = 'Sankey diagram',
+  fontCss,
   ...props
 }: SankeySvgProps) {
   const {width, height} = scene;
@@ -44,6 +47,7 @@ export function SankeySvg({
       fontFamily={FONT_FAMILY}
       {...props}
     >
+      {fontCss && <style>{fontCss}</style>}
       <defs>
         {scene.gradients.map(({stops}, i) => (
           <linearGradient key={i} id={`${idPrefix}g${i}`}>

@@ -14,6 +14,7 @@ nav:
 Start with this free editable job application tracker template, swap in your own job search numbers, and export your diagram as PNG or SVG directly in your browser. It maps every application through interview stages to offers, rejections, pending roles and other outcomes without manual stage math.
 
 <SankeyExample
+  imageName="job-application-tracker"
   input={`// Job application tracker (50 total applications)
 Applications [?] Interviews [#16a34a]
 Applications [6] Pending [#0ea5e9]
@@ -67,6 +68,7 @@ Check that the total shown on `Applications` equals the exact row count in your 
 Want to see which channels produce the most applications? Add your sources on the left feeding into `Applications` and use [`[fill]`](/how-to/create-a-sankey-diagram#fill-remainder) on `No Response` so any application without a reply or active status lands there automatically.
 
 <SankeyExample
+  imageName="job-applications-by-source"
   input={`// Job search by application source (80 total applications)
 Job Boards [38] Applications
 Company Sites [20] Applications

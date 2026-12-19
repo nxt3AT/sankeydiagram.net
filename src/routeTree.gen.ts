@@ -14,6 +14,7 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as R404RouteImport } from './routes/404'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as ImagesDiagramsFileRouteImport } from './routes/images.diagrams.$file'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,6 +41,11 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImagesDiagramsFileRoute = ImagesDiagramsFileRouteImport.update({
+  id: '/images/diagrams/$file',
+  path: '/images/diagrams/$file',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/404': typeof R404Route
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/images/diagrams/$file': typeof ImagesDiagramsFileRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/404': typeof R404Route
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/images/diagrams/$file': typeof ImagesDiagramsFileRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,13 +70,33 @@ export interface FileRoutesById {
   '/404': typeof R404Route
   '/robots.txt': typeof RobotsDottxtRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/images/diagrams/$file': typeof ImagesDiagramsFileRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/$' | '/404' | '/robots.txt' | '/sitemap.xml'
+  fullPaths:
+    | '/'
+    | '/$'
+    | '/404'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/images/diagrams/$file'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/$' | '/404' | '/robots.txt' | '/sitemap.xml'
-  id: '__root__' | '/' | '/$' | '/404' | '/robots.txt' | '/sitemap.xml'
+  to:
+    | '/'
+    | '/$'
+    | '/404'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/images/diagrams/$file'
+  id:
+    | '__root__'
+    | '/'
+    | '/$'
+    | '/404'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/images/diagrams/$file'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -77,6 +105,7 @@ export interface RootRouteChildren {
   R404Route: typeof R404Route
   RobotsDottxtRoute: typeof RobotsDottxtRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ImagesDiagramsFileRoute: typeof ImagesDiagramsFileRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -116,6 +145,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/images/diagrams/$file': {
+      id: '/images/diagrams/$file'
+      path: '/images/diagrams/$file'
+      fullPath: '/images/diagrams/$file'
+      preLoaderRoute: typeof ImagesDiagramsFileRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -125,6 +161,7 @@ const rootRouteChildren: RootRouteChildren = {
   R404Route: R404Route,
   RobotsDottxtRoute: RobotsDottxtRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ImagesDiagramsFileRoute: ImagesDiagramsFileRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

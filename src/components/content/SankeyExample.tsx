@@ -5,7 +5,12 @@ import {buttonVariants} from '@/components/ui/button';
 import {buildShareUrl} from '@/lib/sankey/share-link';
 import type {SankeySettings} from '@/lib/sankey/settings';
 
-interface SankeyExampleProps {
+export interface SankeyExampleProps {
+  /**
+   * Unique, stable slug without an extension. Use lowercase letters, digits and hyphens.
+   * For example, `monthly-budget` publishes the diagram at `/images/diagrams/monthly-budget.svg`.
+   */
+  imageName: string;
   input: string;
   settings?: Partial<SankeySettings>;
   /** Describes the diagram for people who cannot see it. */
@@ -18,6 +23,7 @@ interface SankeyExampleProps {
 
 /** A diagram's input next to the diagram it produces, with a link that opens the input in the editor. */
 export function SankeyExample({
+  imageName,
   input,
   settings,
   alt,
@@ -41,7 +47,12 @@ export function SankeyExample({
 
   return (
     <figure className='breakout not-prose my-10 flex flex-col gap-4'>
-      <StaticSankey input={input} settings={settings} label={alt} className='rounded-lg border' />
+      <StaticSankey
+        imageName={imageName}
+        settings={settings}
+        alt={alt}
+        className='rounded-lg border'
+      />
       {/* The diagram is wider than the text column, its input and the actions line up with the text. */}
       <div className='mx-auto flex w-full max-w-measure flex-col gap-3'>
         {caption && <figcaption className='text-muted-foreground text-sm'>{caption}</figcaption>}
