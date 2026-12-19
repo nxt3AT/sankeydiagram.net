@@ -9,6 +9,7 @@ import {EditorCallToAction} from '@/components/content/EditorCallToAction';
 import {PageHeader} from '@/components/content/PageHeader';
 import {PageList} from '@/components/content/PageList';
 import {SankeyExample} from '@/components/content/SankeyExample';
+import {TemplateGallery} from '@/components/content/TemplateGallery';
 import type {ContentPage} from '@/content/pages';
 
 const bodiesByPath = new Map(allBodies.map(({path, mdx}) => [path, mdx]));
@@ -41,7 +42,14 @@ function MdxHeading(props: ComponentProps<'h1'>) {
   return page ? <PageHeader page={page} {...props} /> : <h1 {...props} />;
 }
 
-const mdxComponents = {a: MdxLink, h1: MdxHeading, ColorCount, ColorTable, SankeyExample};
+const mdxComponents = {
+  a: MdxLink,
+  h1: MdxHeading,
+  ColorCount,
+  ColorTable,
+  SankeyExample,
+  TemplateGallery,
+};
 
 export function ContentPageView({page}: {page: ContentPage}) {
   const body = bodiesByPath.get(page.path);

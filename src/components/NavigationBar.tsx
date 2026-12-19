@@ -321,20 +321,27 @@ export function NavigationBar() {
         aria-label='SankeyDiagram.net'
       >
         <img className='size-7' src='/logo-small.png' alt='' width={28} height={28} />
-        <span className='hidden text-[0.95rem] font-semibold tracking-tight sm:inline'>
+        <span className='hidden text-[0.95rem] font-semibold tracking-tight lg:inline'>
           SankeyDiagram.net
         </span>
       </Link>
       <nav aria-label='Main' className='flex'>
         <CollapsedMenu anchor={header} />
+        <Link
+          to='/$'
+          params={{_splat: 'templates'}}
+          className={cn(buttonVariants({variant: 'ghost'}), 'data-[status=active]:text-link')}
+        >
+          Templates
+        </Link>
         <div className='hidden sm:flex'>
           {navMenus.map((menu) => (
             <SectionMenu key={menu.path} menu={menu} />
           ))}
           <AboutMenu />
         </div>
-        {/* Center the resting width and anchor its right edge during the date reveal. */}
-        <div className='absolute top-1/2 left-1/2 hidden w-36 -translate-1/2 justify-end xl:flex'>
+        {/* Leave room for the menus when the announcement expands to the left. */}
+        <div className='absolute top-1/2 left-[max(50%,46rem)] hidden w-36 -translate-1/2 justify-end xl:flex'>
           <Link
             to='/$'
             params={{_splat: ANNOUNCEMENT_SLUG}}
