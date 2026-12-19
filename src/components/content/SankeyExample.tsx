@@ -1,3 +1,4 @@
+import {ArrowRight} from 'lucide-react';
 import {CopyButton} from '@/components/content/CopyButton';
 import {StaticSankey} from '@/components/sankey/StaticSankey';
 import {buttonVariants} from '@/components/ui/button';
@@ -11,6 +12,8 @@ interface SankeyExampleProps {
   alt: string;
   caption?: string;
   editLabel?: string;
+  /** Places a larger primary action right under the diagram instead of below the code block. */
+  prominent?: boolean;
 }
 
 /** A diagram's input next to the diagram it produces, with a link that opens the input in the editor. */
@@ -20,13 +23,29 @@ export function SankeyExample({
   alt,
   caption,
   editLabel = 'Open in editor',
+  prominent = false,
 }: SankeyExampleProps) {
+  const action = (
+    <a
+      href={buildShareUrl(input, settings)}
+      rel='nofollow'
+      className={buttonVariants({
+        size: prominent ? 'lg' : 'default',
+        className: prominent ? 'self-start px-4' : 'self-start',
+      })}
+    >
+      {editLabel}
+      {prominent && <ArrowRight className='size-4' data-icon='inline-end' aria-hidden />}
+    </a>
+  );
+
   return (
     <figure className='breakout not-prose my-10 flex flex-col gap-4'>
       <StaticSankey input={input} settings={settings} label={alt} className='rounded-lg border' />
       {/* The diagram is wider than the text column, its input and the actions line up with the text. */}
       <div className='mx-auto flex w-full max-w-measure flex-col gap-3'>
         {caption && <figcaption className='text-muted-foreground text-sm'>{caption}</figcaption>}
+        {prominent && action}
         <div className='bg-muted rounded-lg border'>
           <div className='flex justify-end px-2 pt-2'>
             <CopyButton
@@ -45,12 +64,7 @@ export function SankeyExample({
             <code>{input}</code>
           </pre>
         </div>
-        <a
-          href={buildShareUrl(input, settings)}
-          className={buttonVariants({className: 'self-start'})}
-        >
-          {editLabel}
-        </a>
+        {!prominent && action}
       </div>
     </figure>
   );

@@ -13,15 +13,23 @@ import type {ContentPage} from '@/content/pages';
 
 const bodiesByPath = new Map(allBodies.map(({path, mdx}) => [path, mdx]));
 
+const SHARE_LINK = /^(?:https:\/\/sankeydiagram\.net)?\/\?content=/;
+
 /** Site-internal links navigate client-side; everything else, including links with a query, stays a plain anchor. */
-function MdxLink({href = '', ...props}: ComponentProps<'a'>) {
+function MdxLink({href = '', rel, ...props}: ComponentProps<'a'>) {
   const isInternal = href.startsWith('/') && !href.startsWith('//') && !href.includes('?');
-  if (!isInternal) return <a href={href} {...props} />;
+  if (!isInternal) {
+    const linkRel =
+      SHARE_LINK.test(href) && !rel?.split(/\s+/).includes('nofollow')
+        ? [rel, 'nofollow'].filter(Boolean).join(' ')
+        : rel;
+    return <a href={href} rel={linkRel} {...props} />;
+  }
   const [path, hash] = href.split('#');
   return path === '/' ? (
-    <Link to='/' hash={hash} {...props} />
+    <Link to='/' hash={hash} rel={rel} {...props} />
   ) : (
-    <Link to='/$' params={{_splat: path.slice(1)}} hash={hash} {...props} />
+    <Link to='/$' params={{_splat: path.slice(1)}} hash={hash} rel={rel} {...props} />
   );
 }
 

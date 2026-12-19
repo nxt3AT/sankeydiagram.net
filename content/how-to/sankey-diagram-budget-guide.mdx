@@ -1,15 +1,195 @@
 ---
-title: How To Create a Sankey Diagram Budget
-description: Visualize your income and expenses with a Sankey Diagram Budget. Learn how to create a Personal Finance Sankey Diagram to track spending, optimize your budget, and improve financial planning.
+title: Sankey Budget Template – Free Income & Expense Diagram
+description: Start from a free editable Sankey budget template for your income and expenses. Customize monthly, salary, couple or annual budgets right in your browser.
 published: 2024-06-27
-updated: 2026-12-01
-summary: Turn your income and expenses into a budget diagram.
+updated: 2026-12-19
+summary: Free editable budget template and variations for household, salary, couple and annual finances.
 nav:
-  label: Sankey Budget Guide for Personal Finance
+  label: Sankey Budget Template
   order: 4
 ---
 
-# How To Create a Sankey Diagram Budget
+# Sankey Budget Template – Free Income & Expense Diagram
+
+Start with this free editable Sankey budget template, replace the numbers with your own income and expenses, and export your diagram as PNG or SVG directly in your browser.
+
+<SankeyExample
+  input={`Salary [3000] Monthly Budget
+Freelance [500] Monthly Budget
+Monthly Budget [1200] Rent
+Monthly Budget [400] Groceries
+Monthly Budget [300] Utilities
+Monthly Budget [600] Savings
+Monthly Budget [1000] Discretionary`}
+  settings={{prefix: '$', separators: true, canvasWidth: 1200, canvasHeight: 580}}
+  alt='Sankey diagram of a monthly budget: salary and freelance income flow into a monthly budget that pays rent, groceries, utilities, savings and discretionary spending'
+  caption='Basic monthly budget template: $3,500 in income split across rent, groceries, utilities, savings and discretionary spending.'
+  editLabel='Use this budget template'
+  prominent
+/>
+
+---
+
+<h2 id='budget-template-variations'>Budget Template Variations</h2>
+
+Need more detail than the starter template? Open any of these variations in the editor and swap in your own numbers. Each template uses [`[?]`](/how-to/create-a-sankey-diagram#auto-calculating-flow-amounts) to sum subcategories and [`[fill]`](/how-to/create-a-sankey-diagram#fill-remainder) to route whatever is left into savings automatically.
+
+<h3 id='monthly-household-budget'>Monthly Household Budget</h3>
+
+A multi-level household budget that groups line items into housing, food, transport, personal spending and savings, with `[?]` subtotals and `[fill]` for leftover savings.
+
+<SankeyExample
+  input={`// Monthly household budget
+Salary [4600] Household Budget
+Side Income [600] Household Budget
+
+Household Budget [?] Housing
+Housing [1550] Mortgage & Rent
+Housing [280] Utilities
+Housing [120] Internet & Phone
+
+Household Budget [?] Food
+Food [620] Groceries
+Food [230] Dining Out
+
+Household Budget [?] Transport
+Transport [340] Car & Fuel
+Transport [110] Insurance & Transit
+
+Household Budget [?] Personal & Family
+Personal & Family [260] Childcare & Health
+Personal & Family [240] Subscriptions & Fun
+Personal & Family [150] Shopping
+
+Household Budget [fill] Savings [#16a34a]
+Savings [800] Investments
+Savings [fill] Emergency Fund
+
+Household Budget [#2563eb]`}
+  settings={{
+    prefix: '$',
+    separators: true,
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 740,
+  }}
+  alt='Sankey diagram of a monthly household budget: $5,200 from salary and side income flows into housing, food, transport, personal and family costs, and $1,300 in savings split between investments and an emergency fund'
+  caption='$5,200 monthly household income split across grouped living expenses ($3,900) and savings ($1,300).'
+  editLabel='Use household budget template'
+/>
+
+<h3 id='salary-breakdown-with-taxes'>Salary Breakdown with Taxes</h3>
+
+Track how gross monthly pay turns into take-home pay after taxes and pre-tax deductions, with both dollar amounts and [percentages](/how-to/create-a-sankey-diagram#percentages) of gross income shown on every node.
+
+<SankeyExample
+  input={`// Monthly salary breakdown (gross to take-home)
+Base Pay [6800] Gross Pay
+Bonus [700] Gross Pay
+
+Gross Pay [?] Taxes [#ef4444]
+Taxes [1050] Federal Tax
+Taxes [360] State Tax
+Taxes [570] Payroll Tax (FICA)
+
+Gross Pay [?] Deductions [#f59e0b]
+Deductions [600] 401(k)
+Deductions [220] Health Insurance
+
+Gross Pay [fill] Take-Home Pay [#2563eb]
+Take-Home Pay [1800] Housing
+Take-Home Pay [700] Food & Groceries
+Take-Home Pay [450] Bills & Transport
+Take-Home Pay [850] Discretionary
+Take-Home Pay [fill] Savings [#16a34a]`}
+  settings={{
+    prefix: '$',
+    separators: true,
+    valueMode: 'both',
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 720,
+  }}
+  alt='Sankey diagram of a $7,500 monthly salary breakdown: base pay and bonus flow into $1,980 in taxes, $820 in pre-tax deductions and $4,700 in take-home pay covering housing, food, bills, discretionary spending and $900 in savings'
+  caption='$7,500 gross monthly pay split into taxes ($1,980), pre-tax deductions ($820) and take-home pay ($4,700).'
+  editLabel='Use salary breakdown template'
+/>
+
+<h3 id='couples-shared-finances'>Couple's Shared Finances</h3>
+
+Combine two incomes into a joint household account for shared bills and savings while keeping each partner's personal spending and individual savings visible.
+
+<SankeyExample
+  input={`// Couple's monthly budget (shared + personal)
+Partner A [2600] Shared Account
+Partner A [1000] Partner A Personal
+Partner A [600] Partner A Savings [#16a34a]
+
+Partner B [2100] Shared Account
+Partner B [800] Partner B Personal
+Partner B [500] Partner B Savings [#16a34a]
+
+Shared Account [1950] Housing
+Shared Account [850] Groceries & Dining
+Shared Account [420] Utilities & Subscriptions
+Shared Account [480] Transport
+Shared Account [fill] Joint Savings [#16a34a]
+
+Shared Account [#2563eb]`}
+  settings={{
+    prefix: '$',
+    separators: true,
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 680,
+  }}
+  alt="Sankey diagram of a couple's monthly budget: Partner A ($4,200) and Partner B ($3,400) contribute $4,700 to a shared account for housing, groceries, utilities, transport and $1,000 in joint savings while keeping personal spending and individual savings separate"
+  caption='$7,600 combined monthly income: $4,700 pooled into shared bills and joint savings, plus each partner’s personal budget and savings.'
+  editLabel="Use couple's budget template"
+/>
+
+<h3 id='annual-income-and-expenses'>Annual Income and Expenses</h3>
+
+Zoom out to a full year to capture bonuses, investment income, taxes and irregular costs like travel, gifts and maintenance alongside regular living expenses.
+
+<SankeyExample
+  input={`// Annual income and expenses
+Salary [84000] Annual Income
+Bonus [8000] Annual Income
+Dividends [3000] Annual Income
+
+Annual Income [22500] Taxes [#ef4444]
+Annual Income [fill] Net Income [#2563eb]
+
+Net Income [?] Fixed Costs
+Fixed Costs [21600] Housing
+Fixed Costs [7200] Groceries
+Fixed Costs [4200] Utilities & Insurance
+Fixed Costs [4500] Transport
+
+Net Income [?] Lifestyle
+Lifestyle [5500] Travel
+Lifestyle [4200] Dining & Fun
+Lifestyle [3300] Shopping & Gifts
+Lifestyle [2000] Health & Upkeep
+
+Net Income [fill] Savings [#16a34a]
+Savings [12000] Retirement
+Savings [6000] Index Funds
+Savings [fill] Cash Reserve`}
+  settings={{
+    prefix: '$',
+    separators: true,
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 780,
+  }}
+  alt='Sankey diagram of an annual budget: $95,000 from salary, bonus and dividends flows into $22,500 in taxes and $72,500 in net income, divided into $37,500 of fixed costs, $15,000 of lifestyle spending, and $20,000 of savings'
+  caption='$95,000 annual income split into taxes ($22,500), fixed costs ($37,500), lifestyle and irregular spending ($15,000) and savings ($20,000).'
+  editLabel='Use annual budget template'
+/>
+
+---
 
 ## 1. What Is a Sankey Diagram Budget?
 
@@ -39,19 +219,7 @@ Start by listing all sources of income and all categories of expenses. For a Per
 
 ### 2. Structure Your Data for the Diagram
 
-Each flow in a Sankey diagram connects a source (e.g., "Salary") to a target (e.g., "Monthly Budget"), and then from the budget pool to various expenses. The amount determines the thickness of the flow. Example Data Format:
-
-<SankeyExample
-  input={`Salary [3000] Monthly Budget
-Freelance [500] Monthly Budget
-Monthly Budget [1200] Rent
-Monthly Budget [400] Groceries
-Monthly Budget [300] Utilities
-Monthly Budget [600] Savings
-Monthly Budget [1000] Discretionary`}
-  alt='Sankey diagram of a monthly budget: salary and freelance income flow into a monthly budget that pays rent, groceries, utilities, savings and discretionary spending'
-  editLabel='Edit this Diagram'
-/>
+Each flow in a Sankey diagram connects a source (e.g., "Salary") to a target (e.g., "Monthly Budget"), and then from the budget pool to various expenses. The amount determines the thickness of the flow, as shown in the budget template at the top of this page.
 
 See [How To Create a Sankey Diagram](/how-to/create-a-sankey-diagram) to find more details on how you can use SankeyDiagram.net to create financial diagrams to your specifications.
 
