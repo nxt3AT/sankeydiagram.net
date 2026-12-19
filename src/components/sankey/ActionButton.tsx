@@ -5,7 +5,11 @@ import type {LucideIcon} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {cn} from '@/lib/utils';
 
-type Status = {type: 'idle'} | {type: 'busy'} | {type: 'done'} | {type: 'error'; message: string};
+type Status =
+  | {type: 'idle'}
+  | {type: 'busy'}
+  | {type: 'done'; label: string}
+  | {type: 'error'; message: string};
 
 const DONE_MS = 2000;
 
@@ -14,6 +18,38 @@ function describeError(error: unknown): string {
     return 'Your browser blocked access to the clipboard.';
   }
   return error instanceof Error && error.message ? error.message : 'Something went wrong.';
+}
+
+/** Runs an action with busy, timed done, and error states for button feedback. */
+export function useActionStatus() {
+  const [status, setStatus] = useState<Status>({type: 'idle'});
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  async function run(action: () => void | Promise<void>, doneLabel: string) {
+    if (status.type === 'busy') return;
+    clearTimeout(timer.current);
+    setStatus({type: 'busy'});
+    try {
+      await action();
+      setStatus({type: 'done', label: doneLabel});
+      timer.current = setTimeout(() => setStatus({type: 'idle'}), DONE_MS);
+    } catch (error) {
+      setStatus({type: 'error', message: describeError(error)});
+    }
+  }
+
+  return {status, busy: status.type === 'busy', run};
+}
+
+export function ActionStatusMessage({status}: {status: Status}) {
+  return (
+    <p
+      role='status'
+      className={cn('text-xs', status.type === 'error' ? 'text-destructive' : 'sr-only')}
+    >
+      {status.type === 'error' ? status.message : status.type === 'done' && status.label}
+    </p>
+  );
 }
 
 interface ActionButtonProps extends Omit<ComponentProps<typeof Button>, 'onClick'> {
@@ -31,23 +67,7 @@ export function ActionButton({
   children,
   ...props
 }: ActionButtonProps) {
-  const [status, setStatus] = useState<Status>({type: 'idle'});
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  const busy = status.type === 'busy';
-
-  async function run() {
-    if (busy) return;
-    clearTimeout(timer.current);
-    setStatus({type: 'busy'});
-    try {
-      await onAction();
-      setStatus({type: 'done'});
-      timer.current = setTimeout(() => setStatus({type: 'idle'}), DONE_MS);
-    } catch (error) {
-      setStatus({type: 'error', message: describeError(error)});
-    }
-  }
+  const {status, busy, run} = useActionStatus();
 
   return (
     <div className='flex flex-col gap-1'>
@@ -56,7 +76,7 @@ export function ActionButton({
         className={cn('w-full justify-start aria-disabled:opacity-50', className)}
         // aria-disabled instead of disabled, so the focus stays on the button while it works.
         aria-disabled={busy || undefined}
-        onClick={run}
+        onClick={() => run(onAction, doneLabel)}
       >
         {busy ? (
           <Loader2 className='animate-spin' />
@@ -65,14 +85,9 @@ export function ActionButton({
         ) : (
           <Icon />
         )}
-        {status.type === 'done' ? doneLabel : children}
+        {status.type === 'done' ? status.label : children}
       </Button>
-      <p
-        role='status'
-        className={cn('text-xs', status.type === 'error' ? 'text-destructive' : 'sr-only')}
-      >
-        {status.type === 'error' ? status.message : status.type === 'done' && doneLabel}
-      </p>
+      <ActionStatusMessage status={status} />
     </div>
   );
 }

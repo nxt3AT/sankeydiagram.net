@@ -1,9 +1,28 @@
 import {useState} from 'react';
-import {Copy, FileText, Image, ImageDown, Link} from 'lucide-react';
-import {ActionButton} from '@/components/sankey/ActionButton';
+import {
+  Check,
+  ChevronDown,
+  Copy,
+  FileText,
+  Image,
+  ImageDown,
+  Link,
+  Loader2,
+  Quote,
+} from 'lucide-react';
+import {Citation} from '@/components/Citation';
+import {ActionButton, ActionStatusMessage, useActionStatus} from '@/components/sankey/ActionButton';
 import {PanelSection} from '@/components/sankey/PanelSection';
+import {Button} from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {Input} from '@/components/ui/input';
 import {ToggleGroup, ToggleGroupItem} from '@/components/ui/toggle-group';
+import {CITATION, CITATION_BIBTEX, CITATION_TEXT} from '@/lib/citation';
 import {useSankey} from '@/lib/sankey-context';
 import {
   copyPNG,
@@ -18,6 +37,84 @@ import {buildShareUrl} from '@/lib/sankey/share-link';
 
 const SCALES = [1, 2, 3];
 const LONG_LINK_LENGTH = 2000;
+
+const CITATION_FORMATS = [
+  {
+    id: 'apa',
+    label: 'Copy citation (APA)',
+    description: 'Plain text with DOI',
+    doneLabel: 'Citation copied',
+    text: CITATION_TEXT,
+  },
+  {
+    id: 'bibtex',
+    label: 'Copy BibTeX',
+    description: 'For LaTeX and reference managers',
+    doneLabel: 'BibTeX copied',
+    text: CITATION_BIBTEX,
+  },
+  {
+    id: 'doi',
+    label: 'Copy DOI',
+    description: CITATION.doi,
+    doneLabel: 'DOI copied',
+    text: CITATION.doi,
+  },
+] as const;
+
+function CiteAction() {
+  const {status, busy, run} = useActionStatus();
+
+  return (
+    <div className='flex flex-col gap-1'>
+      <div className='flex w-full'>
+        <Button
+          variant='outline'
+          className='min-w-0 flex-1 justify-start rounded-r-none border-r-0 aria-disabled:opacity-50 focus-visible:z-10'
+          aria-disabled={busy || undefined}
+          onClick={() => run(() => copyText(CITATION_TEXT), 'Citation copied')}
+        >
+          {busy ? (
+            <Loader2 className='animate-spin' />
+          ) : status.type === 'done' ? (
+            <Check />
+          ) : (
+            <Quote />
+          )}
+          {status.type === 'done' ? status.label : 'Cite this tool'}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant='outline'
+                size='icon'
+                aria-label='More citation formats'
+                className='rounded-l-none focus-visible:z-10'
+                disabled={busy}
+              />
+            }
+          >
+            <ChevronDown className='text-muted-foreground' />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end' className='w-64'>
+            {CITATION_FORMATS.map((format) => (
+              <DropdownMenuItem
+                key={format.id}
+                className='flex-col items-start gap-0'
+                onClick={() => run(() => copyText(format.text), format.doneLabel)}
+              >
+                <span className='font-medium'>{format.label}</span>
+                <span className='text-muted-foreground text-xs'>{format.description}</span>
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <ActionStatusMessage status={status} />
+    </div>
+  );
+}
 
 function ShareLink() {
   const {input, settings, nodePositions, diagram} = useSankey();
@@ -150,6 +247,13 @@ export function ExportTab() {
         >
           Download text file
         </ActionButton>
+      </PanelSection>
+
+      <PanelSection title='Citation'>
+        <CiteAction />
+        <div className='text-muted-foreground text-xs'>
+          <Citation />
+        </div>
       </PanelSection>
     </div>
   );
