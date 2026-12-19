@@ -61,10 +61,12 @@ The privacy policy (`content/privacypolicy.mdx`) describes exactly what the site
 - Keep `src/routes/` free of non-route files.
 - The editor saves to localStorage, so a broken stored state must never crash it: `loadSession` never throws, and the home route has a `CatchBoundary` with a reset.
 
-## Code style
+## Coding Guidelines
 
 - Code must be clean, self-explaining and not over-engineered.
 - Function components; `cn()` for class merging; `@/*` imports; `as` only where a type guard won't do.
 - Derive values during render instead of syncing state in effects.
 - React Compiler is on: follow the Rules of React, no `ref.current` during render, no `useMemo`/`useCallback`/`memo` for performance. Deliberate exceptions: `memo` on `Ribbon`, `Bar`, `Label` in `SankeySvg.tsx`; `useMemo` around `parseDiagram` and `prepareScene`.
 - Tests are colocated `*.test.ts(x)` and cover pure logic; the only component test is `sankey-context.test.tsx` (no testing library).
+- Test UI changes with a browser (e.g. the `agent-browser` skill or similar).
+- When creating a branch or PR, start from the `dev` branch by default, and base PRs against `dev` too. Do not work directly against `main` unless specifically instructed.
