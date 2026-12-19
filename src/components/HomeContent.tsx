@@ -389,15 +389,15 @@ export function HomeContent() {
             example={businessRevenue}
             guideLink={
               <>
-                Want another finance template? See the{' '}
+                Mapping your own P&amp;L? Use the{' '}
                 <Link
                   to='/$'
-                  params={{_splat: 'how-to/example-sankey-diagrams'}}
+                  params={{_splat: 'how-to/business-revenue-sankey-template'}}
                   className={inlineLinkClass}
                 >
-                  example Sankey diagram visualizations
-                </Link>{' '}
-                page.
+                  business revenue Sankey template
+                </Link>
+                .
               </>
             }
           />

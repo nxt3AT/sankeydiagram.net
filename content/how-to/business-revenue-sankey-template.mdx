@@ -1,0 +1,118 @@
+---
+title: Business Revenue Sankey Template – Free Income Statement
+description: Create a business revenue Sankey diagram from your income statement. Edit this free P&L template from revenue through costs to net profit in your browser.
+published: 2026-12-19
+updated: 2026-12-19
+summary: Free editable business income statement template from revenue streams through costs to net profit.
+nav:
+  label: Business Revenue Template
+  order: 8
+---
+
+# Business Revenue Sankey Template – Free Income Statement
+
+Use this free editable business revenue Sankey template to turn an income statement (P&L) into a visual flow from revenue streams through costs to net profit. Open it in the editor, replace the figures with your own numbers, and export as PNG or SVG directly in your browser.
+
+<SankeyExample
+  input={`// Annual income statement (in $ millions)
+Subscriptions [72] Total Revenue
+Product Sales [33] Total Revenue
+Services [15] Total Revenue
+
+Total Revenue [?] Cost of Revenue [#ef4444]
+Cost of Revenue [21] Hosting & Delivery
+Cost of Revenue [15] Customer Support
+Total Revenue [fill] Gross Profit [#16a34a]
+
+Gross Profit [?] Operating Expenses [#f59e0b]
+Operating Expenses [24] R&D
+Operating Expenses [21] Sales & Marketing
+Operating Expenses [12] General & Admin
+Gross Profit [fill] Operating Profit [#16a34a]
+
+Operating Profit [3] Interest [#ef4444]
+Operating Profit [6] Income Tax [#ef4444]
+Operating Profit [fill] Net Profit [#15803d]
+
+Total Revenue [#2563eb]`}
+  settings={{
+    prefix: '$',
+    suffix: 'M',
+    separators: true,
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 680,
+  }}
+  alt='Sankey diagram of a company income statement in million dollars: $120M in revenue from subscriptions ($72M), product sales ($33M), and services ($15M) flows into $36M cost of revenue and $84M gross profit, then $57M operating expenses and $27M operating profit, ending in $3M interest, $6M income tax, and $18M net profit'
+  caption='Annual P&L template ($120M revenue): $36M cost of revenue (30%), $84M gross profit (70%), $57M operating expenses (47.5%), $27M operating profit (22.5%), and $18M net profit (15%).'
+  editLabel='Use this income statement template'
+  prominent
+/>
+
+---
+
+<h2 id='income-statement-stages'>How the Income Statement Stages Connect</h2>
+
+A profit and loss (P&L) statement moves from top-line revenue to bottom-line net profit in four stages. Each intermediate node in this template stays in balance because every dollar coming in equals the sum of the flows going out:
+
+- **Revenue streams → Total Revenue ($120M / 100%):** `Subscriptions` ($72M), `Product Sales` ($33M), and `Services` ($15M) combine into one `Total Revenue` node.
+- **Cost of Revenue ($36M / 30%) vs. Gross Profit ($84M / 70%):** Direct delivery costs (`Hosting & Delivery` and `Customer Support`) roll up automatically with [`[?]`](/how-to/create-a-sankey-diagram#auto-calculating-flow-amounts), and [`[fill]`](/how-to/create-a-sankey-diagram#fill-remainder) passes the remaining $84M to `Gross Profit`.
+- **Operating Expenses ($57M / 47.5%) vs. Operating Profit ($27M / 22.5%):** `R&D` ($24M), `Sales & Marketing` ($21M), and `General & Admin` ($12M) roll up into `Operating Expenses`, leaving $27M in `Operating Profit`.
+- **Interest, Tax, and Net Profit ($18M / 15%):** `Interest` ($3M) and `Income Tax` ($6M) leave `Operating Profit`, and `[fill]` routes the remaining $18M to `Net Profit`.
+
+---
+
+<h2 id='avoid-double-counting'>How to Adapt the Figures Without Double Counting</h2>
+
+Spreadsheets and financial statements display subtotals right next to the line items that make them up. Copying every row from a P&L table into a Sankey diagram is the fastest way to inflate totals and break your margins. Follow these five rules when substituting your own numbers:
+
+### 1. Enter numbers on leaf items and let `[?]` compute cost groups
+
+Never connect a profit pool to *both* a summary category and its sub-items. If `Gross Profit` flows into `Operating Expenses` and also directly into `R&D`, you count `R&D` twice.
+
+```text
+// Wrong: Operating Expenses and R&D both pull from Gross Profit
+Gross Profit [57] Operating Expenses
+Gross Profit [24] R&D
+
+// Right: [?] sums the child lines automatically
+Gross Profit [?] Operating Expenses
+Operating Expenses [24] R&D
+Operating Expenses [21] Sales & Marketing
+Operating Expenses [12] General & Admin
+```
+
+### 2. Treat profit subtotals as pass-through stages, not expenses
+
+`Gross Profit` and `Operating Profit` are intermediate checkpoints. Keeping `[fill]` on `Total Revenue [fill] Gross Profit`, `Gross Profit [fill] Operating Profit`, and `Operating Profit [fill] Net Profit` guarantees that updating any revenue or cost line recalculates every downstream profit margin automatically—with zero manual arithmetic and no chance of a mismatched subtotal.
+
+### 3. Put each cost in exactly one bucket
+
+Decide before you start whether an expense belongs in `Cost of Revenue` (direct costs to deliver the product or service) or `Operating Expenses` (overhead, product development, and go-to-market). For example, if support salaries are inside `Customer Support` under `Cost of Revenue`, remove them from `General & Admin` so payroll is not counted twice.
+
+### 4. Keep one unit and one timeframe across every line
+
+Do not mix quarterly revenue with annual tax numbers, or raw dollars on one line with `$M` on another. Pick a single reporting period (monthly, quarterly, or annual) and one scale—such as full dollars, `$K`, or `$M`—then set matching `Prefix` and `Suffix` values under **Settings → Data**.
+
+### 5. Handle discounts, other income, and net losses cleanly
+
+- **Discounts and refunds:** Start from **Net Revenue** (after returns and discounts), or split `Gross Revenue` into `Discounts & Refunds` and `Net Revenue`. Never subtract discounts again after starting with Net Revenue.
+- **Non-operating income:** Sankey flows must be positive numbers. If your business earned interest or other income, add it as an inflow into `Operating Profit` (or a `Pre-Tax Profit` node) rather than entering a negative cost.
+- **Operating or net losses:** Because `[fill]` never goes negative (it resolves to `0` when costs exceed inflows), a loss-making period cannot use `[fill]` for profit. Instead, add a funding inflow such as `Net Loss [?] Total Revenue` (or `Operating Loss [?] Gross Profit`) so inflows match total outflows—the same pattern used for borrowing in the [US federal budget example](/how-to/example-sankey-diagrams).
+
+---
+
+<h2 id='customize-for-your-business'>Customize the Template Step by Step</h2>
+
+1. **Swap in your revenue streams:** Rename `Subscriptions`, `Product Sales`, and `Services` to match your products, client tiers, or regions. Add or delete lines as needed; `Total Revenue` updates automatically.
+2. **Replace leaf cost lines:** Update the amounts under `Cost of Revenue`, `Operating Expenses`, `Interest`, and `Income Tax`. Keep `[?]` on group headers and `[fill]` on profit lines so every stage stays balanced.
+3. **Format numbers and margins:** In **Settings → Data**, adjust `Prefix` (`$`, `€`, `£`), `Suffix` (`K`, `M`, or blank for full amounts), `Thousands separators`, and [percentages](/how-to/create-a-sankey-diagram#percentages) (`Absolute`, `Percent`, or `Both`).
+4. **Fine-tune colors and export:** Drag any node to tidy spacing, customize colors with hex codes or [CSS color names](/how-to/css-color-names-list-hex-code), and export a high-resolution PNG, scalable SVG, or share link from the **Export** tab. Everything runs locally in your browser with no sign-up and no upload.
+
+---
+
+<h2 id='related-guides'>Related Financial Guides</h2>
+
+- [How To Create a Sankey Diagram](/how-to/create-a-sankey-diagram) — full reference for `[?]`, `[fill]`, math expressions, colors, and node ordering.
+- [Sankey Budget Template](/how-to/sankey-diagram-budget-guide) — editable templates for personal, household, salary, couple, and annual budgets.
+- [Example Sankey Diagram Visualizations](/how-to/example-sankey-diagrams) — annual personal finance and US federal budget examples.
