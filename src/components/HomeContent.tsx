@@ -16,7 +16,7 @@ import {CopyButton} from '@/components/content/CopyButton';
 import {GuideLinks} from '@/components/GuideLinks';
 import {StaticSankey} from '@/components/sankey/StaticSankey';
 import {buttonVariants} from '@/components/ui/button';
-import {examples} from '@/lib/sankey/examples';
+import {exampleInput, starterBudget} from '@/lib/sankey/examples';
 import {buildShareUrl} from '@/lib/sankey/share-link';
 import type {SankeySettings} from '@/lib/sankey/settings';
 
@@ -29,24 +29,12 @@ export interface HomeExample {
   alt: string;
 }
 
-function exampleInput(id: string): string {
-  const found = examples.find((example) => example.id === id);
-  if (!found) throw new Error(`Missing built-in example "${id}"`);
-  return found.input;
-}
-
 export const TUTORIAL_EXAMPLE: HomeExample = {
   id: 'tutorial-budget',
   title: 'Working starter example',
   description:
     'Seven lines combining fixed amounts, math in parentheses, [?], [fill], and a custom flow color.',
-  input: `Salary [3000] Budget
-Freelance [(3*250)] Budget
-Budget [1200] Rent
-Budget [?] Food [#16a34a]
-Food [400] Groceries
-Food [150] Restaurants
-Budget [fill] Savings`,
+  input: starterBudget,
   settings: {separators: true, canvasWidth: 1600, canvasHeight: 720},
   alt: 'Sankey diagram of a monthly budget: salary of 3,000 and freelance income of 750 flow into Budget, which splits into 1,200 Rent, 550 Food (400 Groceries and 150 Restaurants), and 2,000 Savings',
 };
@@ -340,7 +328,11 @@ export function HomeContent() {
             Editable Sankey diagram examples
           </h2>
           <p className='text-muted-foreground mt-2 text-sm leading-relaxed'>
-            Open any template directly in the editor to replace the numbers with your own, or browse{' '}
+            Browse all{' '}
+            <Link to='/$' params={{_splat: 'templates'}} className={inlineLinkClass}>
+              editable Sankey templates
+            </Link>{' '}
+            or explore{' '}
             <Link
               to='/$'
               params={{_splat: 'how-to/example-sankey-diagrams'}}

@@ -19,6 +19,8 @@ describe('sitemapXml', () => {
     expect(entryFor('')).toBeDefined();
     expect(entryFor('/how-to/create-a-sankey-diagram')).toBeDefined();
     expect(entryFor('/how-to')).toBeDefined();
+    expect(entryFor('/templates')).toBeDefined();
+    expect(entryFor('/how-to/example-sankey-diagrams')).toBeDefined();
     expect(xml).not.toContain('/privacypolicy');
   });
 
