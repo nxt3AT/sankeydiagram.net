@@ -1,5 +1,6 @@
 import {ArrowRight} from 'lucide-react';
 import {CopyButton} from '@/components/content/CopyButton';
+import type {CopyMessages} from '@/components/content/CopyButton';
 import {StaticSankey} from '@/components/sankey/StaticSankey';
 import {buttonVariants} from '@/components/ui/button';
 import {buildShareUrl} from '@/lib/sankey/share-link';
@@ -17,6 +18,7 @@ export interface SankeyExampleProps {
   alt: string;
   caption?: string;
   editLabel?: string;
+  copyLabels?: CopyMessages & {button: string; title: string};
   /** Places a larger primary action right under the diagram instead of below the code block. */
   prominent?: boolean;
 }
@@ -29,6 +31,7 @@ export function SankeyExample({
   alt,
   caption,
   editLabel = 'Open in editor',
+  copyLabels,
   prominent = false,
 }: SankeyExampleProps) {
   const action = (
@@ -61,14 +64,15 @@ export function SankeyExample({
           <div className='flex justify-end px-2 pt-2'>
             <CopyButton
               value={input}
-              title='Copy input'
+              title={copyLabels?.title ?? 'Copy input'}
+              messages={copyLabels}
               className={buttonVariants({
                 variant: 'outline',
                 size: 'xs',
                 className: 'cursor-copy hover:no-underline',
               })}
             >
-              Copy
+              {copyLabels?.button ?? 'Copy'}
             </CopyButton>
           </div>
           <pre className='overflow-x-auto p-4 pt-2 font-mono text-[0.8125rem] leading-relaxed'>

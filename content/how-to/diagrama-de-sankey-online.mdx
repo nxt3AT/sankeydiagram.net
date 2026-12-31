@@ -1,0 +1,54 @@
+---
+title: Crea un diagrama de Sankey gratis online
+description: Aprende a hacer un diagrama de Sankey sin registrarte. Edita el ejemplo con tus propios datos y descarga el resultado en PNG o SVG.
+summary: Aprende a hacer un diagrama de Sankey con un ejemplo de presupuesto mensual que puedes editar.
+lang: es
+published: 2026-12-31
+translations:
+  en: /how-to/create-a-sankey-diagram
+  de: /how-to/sankey-diagramm-erstellen
+nav:
+  label: Cómo hacer un diagrama de Sankey (español)
+  order: 10
+---
+
+# Cómo hacer un diagrama de Sankey online
+
+¿En qué se va el dinero cada mes? Un diagrama de Sankey te permite verlo de un vistazo. Las bandas muestran de dónde viene el dinero y adónde va. Cuanto mayor es la cantidad, más ancha es la banda.
+
+Abre el ejemplo de abajo y prueba a cambiar las cifras. Puedes hacerlo gratis en el navegador, sin registrarte.
+
+<SankeyExample
+  imageName='diagrama-de-sankey-presupuesto-mensual'
+  input={`Sueldo [1800] Presupuesto
+Ingresos extra [300] Presupuesto
+Presupuesto [850] Vivienda
+Presupuesto [320] Comida
+Presupuesto [160] Transporte
+Presupuesto [270] Otros gastos
+Presupuesto [fill] Ahorro`}
+  settings={{canvasWidth: 960, canvasHeight: 450, fontSize: 24, sortNodesByLineNumber: true}}
+  alt='El sueldo y los ingresos extra se juntan en el presupuesto mensual y se reparten entre vivienda, comida, transporte, otros gastos y ahorro.'
+  caption='En este ejemplo entran 2100 al mes. Después de cubrir los gastos quedan 500 para ahorrar.'
+  editLabel='Editar el ejemplo'
+  copyLabels={{button: 'Copiar', title: 'Copiar el ejemplo', success: 'Copiado', error: 'No se pudo copiar'}}
+  prominent
+/>
+
+<h2 id='escribir-los-datos'>1. Escribe una línea por cada flujo</h2>
+
+En la pestaña **Input**, escribe primero el origen, luego la cantidad entre corchetes y, al final, el destino. Por ejemplo, `Presupuesto [850] Vivienda` indica que 850 del presupuesto van a vivienda.
+
+Escribe los nombres siempre igual. Al usar `Presupuesto` como destino de los ingresos y como origen de los gastos, el editor los conecta en un mismo punto. Usa también la misma unidad en todo el diagrama, ya sea dinero, horas o personas.
+
+<h2 id='adaptar-el-ejemplo'>2. Adapta el ejemplo a tus datos</h2>
+
+Cambia las cantidades o añade una línea para un gasto que quieras mostrar por separado. Si cambias el gasto de vivienda de 850 a 900, el ahorro baja de 500 a 450. Eso pasa porque `[fill]` envía a `Ahorro` lo que queda del presupuesto después de descontar los demás gastos.
+
+Si partes de cero, abre el [editor de diagramas de Sankey](/) y sustituye los datos de muestra por los tuyos. Puedes arrastrar los bloques del diagrama para cambiar su posición.
+
+<h2 id='descargar-el-diagrama'>3. Descarga el diagrama</h2>
+
+En **Export**, pulsa **Download PNG** si quieres insertar el diagrama en un documento o una presentación. Elige **Download SVG** si necesitas ampliarlo sin que pierda nitidez.
+
+La [galería de plantillas](/templates) está en inglés y tiene más ejemplos editables, desde flujos de energía hasta recorridos de visitantes por un sitio web.

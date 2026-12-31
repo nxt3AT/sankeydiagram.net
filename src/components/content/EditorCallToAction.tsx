@@ -4,6 +4,7 @@ import {buttonVariants} from '@/components/ui/button';
 const TEXT: Record<string, {heading: string; action: string}> = {
   en: {heading: 'Create your own Sankey Diagram for free', action: 'Open the editor'},
   de: {heading: 'Erstelle dein eigenes Sankey-Diagramm kostenlos', action: 'Zum Generator'},
+  es: {heading: 'Crea tu propio diagrama de Sankey gratis', action: 'Abrir el editor'},
 };
 
 export function EditorCallToAction({lang}: {lang: string}) {
