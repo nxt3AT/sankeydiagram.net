@@ -4,7 +4,7 @@ import {ArrowLeft} from 'lucide-react';
 import {formatDate, sectionOf} from '@/content/pages';
 import type {ContentPage} from '@/content/pages';
 
-const UPDATED: Record<string, string> = {en: 'Updated', de: 'Aktualisiert'};
+const UPDATED: Record<string, string> = {en: 'Updated', de: 'Aktualisiert', es: 'Actualizado'};
 
 /** The page's `h1` with a link back to its section above it and its dates below it. */
 export function PageHeader({page, ...props}: ComponentProps<'h1'> & {page: ContentPage}) {

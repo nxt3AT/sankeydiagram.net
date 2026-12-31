@@ -25,9 +25,10 @@ export const absoluteUrl = (path: string) => (path === '/' ? SITE_URL : SITE_URL
 const OG_IMAGE_ALTS: Record<string, string> = {
   en: 'Sankey diagram of a budget: salary and side-gig income flow into a budget that splits into housing, food, transport, leisure and savings',
   de: 'Sankey-Diagramm eines Budgets: Gehalt und Nebeneinkünfte fließen in ein Budget, das sich auf Wohnen, Essen, Verkehr, Freizeit und Sparen aufteilt',
+  es: 'Diagrama de Sankey de un presupuesto: el sueldo y los ingresos extra fluyen hacia un presupuesto que se reparte entre vivienda, comida, transporte, ocio y ahorro',
 };
 
-const OG_LOCALES: Record<string, string> = {en: 'en_US', de: 'de_DE'};
+const OG_LOCALES: Record<string, string> = {en: 'en_US', de: 'de_DE', es: 'es_ES'};
 
 function structuredData({
   jsonLd,

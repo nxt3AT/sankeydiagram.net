@@ -6,21 +6,25 @@ import {Button, buttonVariants} from '@/components/ui/button';
 import {mountStaticContent, PrerenderedPage} from '@/lib/prerendered-page';
 import {pageTitle} from '@/seo';
 
+const BANNER_TEXT: Record<string, {message: string; reload: string}> = {
+  en: {message: 'Interactive features are unavailable.', reload: 'Reload'},
+  de: {message: 'Interaktive Funktionen sind nicht verfügbar.', reload: 'Neu laden'},
+  es: {message: 'Las funciones interactivas no están disponibles.', reload: 'Recargar'},
+};
+
 /** A transient render failure must leave the route's robots directives intact. */
 export function ErrorPage() {
   const page = use(PrerenderedPage);
   const path = useLocation({select: (location) => location.pathname});
   if (page && page.path === path) {
     const Content = page.isHome ? 'main' : 'div';
-    const german = page.lang === 'de';
+    const banner = BANNER_TEXT[page.lang] ?? BANNER_TEXT.en;
     return (
       <>
         <div data-nosnippet role='status' className='bg-muted px-4 py-2 text-center text-sm'>
-          {german
-            ? 'Interaktive Funktionen sind nicht verfügbar.'
-            : 'Interactive features are unavailable.'}{' '}
+          {banner.message}{' '}
           <button type='button' className='underline' onClick={() => window.location.reload()}>
-            {german ? 'Neu laden' : 'Reload'}
+            {banner.reload}
           </button>
         </div>
         <Content
