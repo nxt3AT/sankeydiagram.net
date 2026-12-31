@@ -30,14 +30,18 @@ describe('sitemapXml', () => {
     expect(entryFor('/how-to')).not.toContain('lastmod');
   });
 
-  it('declares hreflang alternates on both translations', () => {
-    for (const path of ['/how-to/create-a-sankey-diagram', '/how-to/sankey-diagramm-erstellen']) {
-      expect(entryFor(path)).toContain(
-        'hreflang="de" href="https://sankeydiagram.net/how-to/sankey-diagramm-erstellen"',
-      );
-      expect(entryFor(path)).toContain(
-        'hreflang="en" href="https://sankeydiagram.net/how-to/create-a-sankey-diagram"',
-      );
+  it('declares hreflang alternates on all three versions of the creation guide', () => {
+    const guides = {
+      en: '/how-to/create-a-sankey-diagram',
+      de: '/how-to/sankey-diagramm-erstellen',
+      es: '/how-to/diagrama-de-sankey-online',
+    };
+    for (const path of Object.values(guides)) {
+      for (const [lang, alternate] of Object.entries(guides)) {
+        expect(entryFor(path)).toContain(
+          `hreflang="${lang}" href="https://sankeydiagram.net${alternate}"`,
+        );
+      }
     }
   });
 });

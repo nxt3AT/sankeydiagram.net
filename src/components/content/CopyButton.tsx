@@ -2,21 +2,29 @@ import {useState} from 'react';
 import type {ComponentProps} from 'react';
 import {cn} from '@/lib/utils';
 
+export interface CopyMessages {
+  success: string;
+  error: string;
+}
+
+const DEFAULT_MESSAGES: CopyMessages = {success: 'Copied!', error: 'Copy failed'};
+
 export function CopyButton({
   value,
   className,
   children,
+  messages = DEFAULT_MESSAGES,
   ...props
-}: ComponentProps<'button'> & {value: string}) {
-  const [feedback, setFeedback] = useState<'Copied!' | 'Copy failed'>();
+}: ComponentProps<'button'> & {value: string; messages?: CopyMessages}) {
+  const [feedback, setFeedback] = useState<string>();
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
-      setFeedback('Copied!');
+      setFeedback(messages.success);
     } catch {
       // also reached without `navigator.clipboard`, e.g. outside secure contexts
-      setFeedback('Copy failed');
+      setFeedback(messages.error);
     }
     setTimeout(() => setFeedback(undefined), 1000);
   }

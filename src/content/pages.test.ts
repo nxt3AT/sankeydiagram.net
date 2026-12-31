@@ -94,13 +94,14 @@ describe('formatDate', () => {
 
 describe('alternatesOf', () => {
   it('links translations in both directions', () => {
-    const english = alternatesOf(page('/how-to/create-a-sankey-diagram'));
-    const german = alternatesOf(page('/how-to/sankey-diagramm-erstellen'));
-    expect(english).toEqual({
+    const guides = {
       en: '/how-to/create-a-sankey-diagram',
       de: '/how-to/sankey-diagramm-erstellen',
-    });
-    expect(german).toEqual(english);
+      es: '/how-to/diagrama-de-sankey-online',
+    };
+    for (const path of Object.values(guides)) {
+      expect(alternatesOf(page(path))).toEqual(guides);
+    }
   });
 
   it('only contains the page itself without translations', () => {
