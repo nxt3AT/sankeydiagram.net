@@ -3,7 +3,7 @@ title: Example Sankey Diagram Visualizations
 description: What can Sankey Diagrams be used for? Check out sankey chart examples and find out how to easily present data.
 published: 2024-08-30
 updated: 2026-12-01
-summary: A personal budget and the 2023 US federal budget to copy and adjust.
+summary: Five editable examples covering a personal budget, the 2023 US federal budget, business profit, job applications and website traffic.
 nav:
   label: Example Sankey Diagram Visualizations
   order: 3
@@ -31,7 +31,7 @@ Taxable Income [20886] Taxes [red]
 Taxable Income [54114] Net Income [lightgreen]
 
 Misc [500] Net Income [lightgreen]
-Dividends + Interest [1000] Net Income [lightgreen]
+Dividends [1000] Net Income [lightgreen]
 
 Net Income [?] Living Expenses
 Living Expenses [13500] Rent
@@ -100,5 +100,109 @@ Federal Budget 2023 [659] Net Interest [#ef4444]`}
     canvasHeight: 700,
   }}
   alt="Sankey diagram of the 2023 US federal budget in billion dollars: tax revenue and borrowing flow into the budget, which pays mandatory spending, discretionary spending and net interest"
+  editLabel="Edit This Diagram"
+/>
+
+## Example Business Revenue and Profit Sankey Diagram
+
+This example shows how an online store earns $100,000 in sales and keeps $18,000 in net profit. Try changing the cost of goods sold. The `[fill]` operator recalculates both gross profit and net profit.
+
+<SankeyExample
+  imageName="business-revenue-and-profit-sankey-diagram"
+  input={`Online Sales [75000] Revenue
+Wholesale [25000] Revenue
+
+Revenue [fill] Gross Profit [#0d9488]
+Revenue [42000] Cost of Goods Sold [#df5965]
+
+Gross Profit [fill] Net Profit [#16a34a]
+Gross Profit [22000] Payroll [#e87954]
+Gross Profit [9000] Marketing [#f59e42]
+Gross Profit [5000] Overhead [#e6b342]
+Gross Profit [4000] Taxes [#bd5874]
+
+Online Sales [#3867d6]
+Wholesale [#7694ef]
+Revenue [#3654b8]`}
+  settings={{
+    prefix: '$',
+    separators: true,
+    flowOpacity: 58,
+    nodeWidth: 15,
+    nodeTextBackgroundOpacity: 85,
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 540,
+  }}
+  alt="Online and wholesale sales total $100,000. After the cost of goods sold, $58,000 in gross profit covers expenses and taxes, leaving $18,000 in net profit."
+  editLabel="Edit This Diagram"
+/>
+
+## Example Job Applications Sankey Diagram
+
+Of 50 job applications, 12 led to interviews and 3 resulted in offers. Following the two paths into Rejected shows how many applications were turned down before and after an interview.
+
+<SankeyExample
+  imageName="job-applications-and-interviews-sankey-diagram"
+  input={`Referrals [8] Applications
+Company Sites [14] Applications
+Job Boards [28] Applications
+
+Applications [12] Interviews [#0891b2]
+Applications [12] Rejected [#e65b65]
+Applications [26] No Reply [#94a3b8]
+
+Interviews [3] Offers [#059669]
+Interviews [2] Pending [#e99c16]
+Interviews [7] Rejected [#e65b65]
+
+Referrals [#8b5cf6]
+Company Sites [#6366f1]
+Job Boards [#3b82f6]
+Applications [#3156bc]`}
+  settings={{
+    flowOpacity: 60,
+    nodeWidth: 16,
+    nodeTextBackgroundOpacity: 90,
+    canvasWidth: 1200,
+    canvasHeight: 520,
+  }}
+  alt="Job boards accounted for 28 applications, company sites for 14 and referrals for 8. Of 50 applications, 26 received no reply and 12 were rejected before an interview. The 12 interviews led to 7 rejections, 2 pending decisions and 3 offers."
+  editLabel="Edit This Diagram"
+/>
+
+## Example Website Traffic Sankey Diagram
+
+This example groups 10,000 website visits by traffic source and landing page. Search brought in the most visits overall, but more visitors reached a product page through email than through search.
+
+<SankeyExample
+  imageName="website-traffic-sankey-diagram"
+  input={`Search [3600] Blog
+Search [1000] Home Page
+Search [400] Product Page
+
+Direct [500] Blog
+Direct [1800] Home Page
+Direct [700] Product Page
+
+Email [300] Blog
+Email [200] Home Page
+Email [1500] Product Page
+
+Search [#3b72dc]
+Direct [#8256ce]
+Email [#0eab91]
+Blog [#3b72dc]
+Home Page [#8256ce]
+Product Page [#0eab91]`}
+  settings={{
+    separators: true,
+    flowOpacity: 60,
+    nodeWidth: 15,
+    sortNodesByLineNumber: true,
+    canvasWidth: 1200,
+    canvasHeight: 500,
+  }}
+  alt="Search, direct traffic and email brought 10,000 visits to the site. Of the 2,600 visits that started on a product page, 1,500 came from email."
   editLabel="Edit This Diagram"
 />
