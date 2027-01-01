@@ -19,7 +19,13 @@ import {
 import type {Backup, EditorState} from '@/lib/sankey/editor-state';
 import {parseDiagram} from '@/lib/sankey/parser';
 import type {ParsedDiagram} from '@/lib/sankey/parser';
-import {coerceSetting, defaultSettings, sanitizeSettings, settingKeys} from '@/lib/sankey/settings';
+import {
+  coerceSetting,
+  defaultSettings,
+  nonDefaultSettings,
+  sanitizeSettings,
+  settingKeys,
+} from '@/lib/sankey/settings';
 import type {SettingKey, SankeySettings} from '@/lib/sankey/settings';
 
 const SAVE_DELAY_MS = 300;
@@ -173,8 +179,15 @@ export function SankeyProvider({children}: {children: ReactNode}) {
         (key) => nextSettings[key] === state.settings[key],
       );
       if (input === state.input && settingsUnchanged) return;
-      // Replacing an empty or built-in diagram keeps an earlier backup of real work, now described by this message.
-      setBackup(hasWork(state) ? {message, state} : backup && {...backup, message});
+      const overwritesCustomSettings =
+        !settingsUnchanged && Object.keys(nonDefaultSettings(state.settings)).length > 0;
+      // Replacing an empty or built-in diagram keeps an earlier backup of real work, now described
+      // by this message, unless this import would also overwrite customized settings.
+      setBackup(
+        hasWork(state) || overwritesCustomSettings
+          ? {message, state}
+          : backup && {...backup, message},
+      );
       setNotice(undefined);
       setState({
         ...state,

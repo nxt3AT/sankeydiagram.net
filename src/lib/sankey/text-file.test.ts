@@ -161,6 +161,16 @@ describe('parseDiagramText versioning and soft-fail', () => {
     });
   });
 
+  it('soft-fails when a non-empty header has no valid settings instead of resetting defaults', () => {
+    expect(parseDiagramText('// sankey-settings v1: font-size=oops\nA [1] B')).toEqual({
+      input: 'A [1] B',
+      version: {major: 1, minor: 0},
+    });
+    expect(parseDiagramText('// sankey-settings: bogus=1, font-size=oops\nA [1] B')).toEqual({
+      input: 'A [1] B',
+    });
+  });
+
   it('leaves ordinary comments starting with sankey-settings untouched when no version or settings match', () => {
     const input = '// sankey-settings note: remember to export at 2x\nSalary [10] Budget';
     expect(parseDiagramText(input)).toEqual({input});

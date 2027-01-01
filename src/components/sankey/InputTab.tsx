@@ -13,10 +13,9 @@ import {parseDiagramText} from '@/lib/sankey/text-file';
 import {useDebounced} from '@/lib/use-debounced';
 
 interface PendingPaste {
-  input: string;
+  nextInput: string;
+  caret: number;
   settings: Partial<SankeySettings>;
-  selectionStart: number;
-  selectionEnd: number;
 }
 
 const ISSUE_DELAY_MS = 700;
@@ -29,7 +28,6 @@ export function InputTab() {
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [pendingPaste, setPendingPaste] = useState<PendingPaste>();
-  const [pasteDialogOpen, setPasteDialogOpen] = useState(false);
 
   // Wait for a pause in typing, so half-written lines are not flagged while they are written.
   const issues = useDebounced(diagram.issues, ISSUE_DELAY_MS);
@@ -62,32 +60,40 @@ export function InputTab() {
     );
   }
 
-  function handlePasteText(text: string, selectionStart: number, selectionEnd: number): boolean {
+  function handlePasteText(
+    text: string,
+    currentValue: string,
+    selectionStart: number,
+    selectionEnd: number,
+  ): boolean {
     const parsed = parseDiagramText(text);
     if (parsed.settings === undefined) return false;
+    // The textarea normalizes CRLF to LF, so slice its normalized value to match selection offsets.
+    const inserted = parsed.input.replace(/\r\n?/g, '\n');
     setPendingPaste({
-      input: parsed.input,
+      nextInput:
+        currentValue.slice(0, selectionStart) + inserted + currentValue.slice(selectionEnd),
+      caret: selectionStart + inserted.length,
       settings: parsed.settings,
-      selectionStart,
-      selectionEnd,
     });
-    setPasteDialogOpen(true);
     return true;
   }
 
   function finishPaste(applySettings: boolean) {
     if (!pendingPaste) return;
-    const nextInput =
-      input.slice(0, pendingPaste.selectionStart) +
-      pendingPaste.input +
-      input.slice(pendingPaste.selectionEnd);
-    const {settings} = pendingPaste;
-    setPasteDialogOpen(false);
+    const {nextInput, caret, settings} = pendingPaste;
+    setPendingPaste(undefined);
     if (applySettings) {
       replaceInput(nextInput, 'Pasted diagram with settings.', settings);
     } else {
       setInput(nextInput);
     }
+    requestAnimationFrame(() => {
+      const textarea = editorRef.current;
+      if (!textarea) return;
+      textarea.focus({preventScroll: true});
+      textarea.setSelectionRange(caret, caret);
+    });
   }
 
   return (
@@ -140,11 +146,10 @@ export function InputTab() {
       />
 
       <PasteSettingsDialog
-        open={pasteDialogOpen}
         settings={pendingPaste?.settings}
         onApply={() => finishPaste(true)}
         onPasteWithoutSettings={() => finishPaste(false)}
-        onDismiss={() => setPasteDialogOpen(false)}
+        onDismiss={() => setPendingPaste(undefined)}
       />
 
       {issues.length > 0 && (

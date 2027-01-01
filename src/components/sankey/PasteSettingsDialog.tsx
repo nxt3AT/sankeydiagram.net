@@ -28,7 +28,6 @@ function formatSettingDisplay(key: SettingKey, value: SankeySettings[SettingKey]
 }
 
 interface PasteSettingsDialogProps {
-  open: boolean;
   settings: Partial<SankeySettings> | undefined;
   onApply: () => void;
   onPasteWithoutSettings: () => void;
@@ -37,7 +36,6 @@ interface PasteSettingsDialogProps {
 
 /** Asks whether to apply settings found in a pasted `// sankey-settings` header. */
 export function PasteSettingsDialog({
-  open,
   settings,
   onApply,
   onPasteWithoutSettings,
@@ -52,7 +50,7 @@ export function PasteSettingsDialog({
     : [];
 
   return (
-    <AlertDialog open={open} onOpenChange={(next) => !next && onDismiss()}>
+    <AlertDialog open={settings !== undefined} onOpenChange={(next) => !next && onDismiss()}>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Apply pasted settings?</AlertDialogTitle>

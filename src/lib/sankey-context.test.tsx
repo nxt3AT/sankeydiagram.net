@@ -133,6 +133,27 @@ describe('backup persistence', () => {
     expect(editor.input).toBe('plain [2] file');
     expect(editor.settings.canvasTheme).toBe('dark');
   });
+
+  it('backs up customized settings on a built-in example when an import overwrites them, but not on content-only swaps', async () => {
+    saveEditorState({
+      ...defaultEditorState,
+      settings: {...defaultEditorState.settings, canvasTheme: 'dark', fontSize: 28},
+    });
+    await mount();
+
+    await act(async () => editor.replaceInput(examples[0].input, 'Loaded example.'));
+    expect(editor.backup).toBeUndefined();
+
+    await act(async () =>
+      editor.replaceInput('imported [1] flow', 'Imported diagram.txt.', {canvasWidth: 1600}),
+    );
+    expect(editor.backup?.state.settings.canvasTheme).toBe('dark');
+    expect(editor.backup?.state.settings.fontSize).toBe(28);
+
+    await act(async () => editor.restoreBackup());
+    expect(editor.settings.canvasTheme).toBe('dark');
+    expect(editor.settings.fontSize).toBe(28);
+  });
 });
 
 describe('two tabs', () => {

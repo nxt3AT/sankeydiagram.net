@@ -13,7 +13,12 @@ interface CodeEditorProps {
   /** Called with the dropped files. */
   onFiles?: (files: File[]) => void;
   /** Called when plain text is pasted. Return `true` to handle the paste instead of default insertion. */
-  onPasteText?: (text: string, selectionStart: number, selectionEnd: number) => boolean;
+  onPasteText?: (
+    text: string,
+    currentValue: string,
+    selectionStart: number,
+    selectionEnd: number,
+  ) => boolean;
   ref?: Ref<HTMLTextAreaElement>;
   placeholder?: string;
 }
@@ -135,8 +140,10 @@ export function CodeEditor({
             if (!onPasteText) return;
             const pasted = event.clipboardData.getData('text/plain');
             if (!pasted) return;
-            const {selectionStart, selectionEnd} = event.currentTarget;
-            if (onPasteText(pasted, selectionStart, selectionEnd)) event.preventDefault();
+            const {value: currentValue, selectionStart, selectionEnd} = event.currentTarget;
+            if (onPasteText(pasted, currentValue, selectionStart, selectionEnd)) {
+              event.preventDefault();
+            }
           }}
           className='placeholder:text-muted-foreground/70 min-w-0 placeholder:italic resize-none overflow-x-auto overflow-y-hidden overscroll-x-contain bg-transparent px-3 py-2 font-mono text-base leading-6 whitespace-pre outline-none split:text-sm'
         />

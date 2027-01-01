@@ -110,9 +110,7 @@ export function parseDiagramText(text: string): ParsedDiagramText {
           if (!Object.hasOwn(settings, key)) Object.assign(settings, {[key]: value});
         }
 
-        const isSupportedMajor =
-          !parsedVersion || parsedVersion.major <= SETTINGS_HEADER_VERSION.major;
-        if (hasParsedSettings || isSupportedMajor || body.trim() === '') {
+        if (hasParsedSettings || body.trim() === '') {
           applySettings = true;
         }
         continue;
