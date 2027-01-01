@@ -1,14 +1,23 @@
-import {useRef} from 'react';
+import {useRef, useState} from 'react';
 import {Eraser, Upload} from 'lucide-react';
 import {CodeEditor, jumpToLine} from '@/components/sankey/CodeEditor';
 import {ExamplePicker} from '@/components/sankey/ExamplePicker';
 import {IssueList, MAX_LISTED_ISSUES} from '@/components/sankey/IssueList';
+import {PasteSettingsDialog} from '@/components/sankey/PasteSettingsDialog';
 import {SyntaxGuide} from '@/components/sankey/SyntaxGuide';
 import {Button} from '@/components/ui/button';
 import {useSankey} from '@/lib/sankey-context';
+import type {SankeySettings} from '@/lib/sankey/settings';
 import {MAX_IMPORT_KB} from '@/lib/sankey/share-link';
 import {parseDiagramText} from '@/lib/sankey/text-file';
 import {useDebounced} from '@/lib/use-debounced';
+
+interface PendingPaste {
+  input: string;
+  settings: Partial<SankeySettings>;
+  selectionStart: number;
+  selectionEnd: number;
+}
 
 const ISSUE_DELAY_MS = 700;
 
@@ -19,6 +28,8 @@ export function InputTab() {
   const {input, setInput, replaceInput, showNotice, diagram} = useSankey();
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [pendingPaste, setPendingPaste] = useState<PendingPaste>();
+  const [pasteDialogOpen, setPasteDialogOpen] = useState(false);
 
   // Wait for a pause in typing, so half-written lines are not flagged while they are written.
   const issues = useDebounced(diagram.issues, ISSUE_DELAY_MS);
@@ -49,6 +60,34 @@ export function InputTab() {
       },
       () => showNotice(`${file.name} could not be read.`),
     );
+  }
+
+  function handlePasteText(text: string, selectionStart: number, selectionEnd: number): boolean {
+    const parsed = parseDiagramText(text);
+    if (parsed.settings === undefined) return false;
+    setPendingPaste({
+      input: parsed.input,
+      settings: parsed.settings,
+      selectionStart,
+      selectionEnd,
+    });
+    setPasteDialogOpen(true);
+    return true;
+  }
+
+  function finishPaste(applySettings: boolean) {
+    if (!pendingPaste) return;
+    const nextInput =
+      input.slice(0, pendingPaste.selectionStart) +
+      pendingPaste.input +
+      input.slice(pendingPaste.selectionEnd);
+    const {settings} = pendingPaste;
+    setPasteDialogOpen(false);
+    if (applySettings) {
+      replaceInput(nextInput, 'Pasted diagram with settings.', settings);
+    } else {
+      setInput(nextInput);
+    }
   }
 
   return (
@@ -94,9 +133,18 @@ export function InputTab() {
         onChange={setInput}
         issues={listedIssues}
         onFiles={importFiles}
+        onPasteText={handlePasteText}
         placeholder={
           'One flow per line, for example:\nSalary [3000] Budget\nBudget [1200] Rent\nBudget [fill] Savings'
         }
+      />
+
+      <PasteSettingsDialog
+        open={pasteDialogOpen}
+        settings={pendingPaste?.settings}
+        onApply={() => finishPaste(true)}
+        onPasteWithoutSettings={() => finishPaste(false)}
+        onDismiss={() => setPasteDialogOpen(false)}
       />
 
       {issues.length > 0 && (

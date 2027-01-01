@@ -112,12 +112,13 @@ describe('backup persistence', () => {
     expect(editor.settings.canvasWidth).toBe(defaultEditorState.settings.canvasWidth);
   });
 
-  it('applies imported settings even when the diagram text is unchanged', async () => {
-    saveEditorState(mine);
+  it('applies imported settings even when the diagram text is unchanged, keeping node positions', async () => {
+    saveEditorState({...mine, nodePositions: {Mine: {x: 12, y: 34}}});
     await mount();
 
     await act(async () => editor.replaceInput(mine.input, 'Imported diagram.txt.', {fontSize: 26}));
     expect(editor.settings.fontSize).toBe(26);
+    expect(editor.nodePositions).toEqual({Mine: {x: 12, y: 34}});
     expect(editor.backup?.state.settings.fontSize).toBe(defaultEditorState.settings.fontSize);
   });
 

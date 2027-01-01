@@ -176,7 +176,12 @@ export function SankeyProvider({children}: {children: ReactNode}) {
       // Replacing an empty or built-in diagram keeps an earlier backup of real work, now described by this message.
       setBackup(hasWork(state) ? {message, state} : backup && {...backup, message});
       setNotice(undefined);
-      setState({...state, input, settings: nextSettings, nodePositions: {}});
+      setState({
+        ...state,
+        input,
+        settings: nextSettings,
+        nodePositions: input === state.input ? state.nodePositions : {},
+      });
     },
     notice,
     showNotice: setNotice,
