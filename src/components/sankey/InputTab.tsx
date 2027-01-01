@@ -7,6 +7,7 @@ import {SyntaxGuide} from '@/components/sankey/SyntaxGuide';
 import {Button} from '@/components/ui/button';
 import {useSankey} from '@/lib/sankey-context';
 import {MAX_IMPORT_KB} from '@/lib/sankey/share-link';
+import {parseDiagramText} from '@/lib/sankey/text-file';
 import {useDebounced} from '@/lib/use-debounced';
 
 const ISSUE_DELAY_MS = 700;
@@ -42,7 +43,10 @@ export function InputTab() {
         ? ''
         : `, ignored ${ignored.length} other file${ignored.length === 1 ? '' : 's'}`;
     file.text().then(
-      (text) => replaceInput(text, `Imported ${file.name}${others}.`),
+      (text) => {
+        const imported = parseDiagramText(text);
+        replaceInput(imported.input, `Imported ${file.name}${others}.`, imported.settings);
+      },
       () => showNotice(`${file.name} could not be read.`),
     );
   }

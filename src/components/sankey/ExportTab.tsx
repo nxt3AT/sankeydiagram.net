@@ -34,6 +34,7 @@ import {
   hasClipboard,
 } from '@/lib/sankey/download';
 import {buildShareUrl} from '@/lib/sankey/share-link';
+import {formatDiagramText} from '@/lib/sankey/text-file';
 
 const SCALES = [1, 2, 3];
 const LONG_LINK_LENGTH = 2000;
@@ -150,8 +151,75 @@ function ShareLink() {
   );
 }
 
+function DownloadTextAction() {
+  const {input, settings} = useSankey();
+  const {status, busy, run} = useActionStatus();
+
+  return (
+    <div className='flex flex-col gap-1'>
+      <div className='flex w-full'>
+        <Button
+          variant='outline'
+          className='min-w-0 flex-1 justify-start rounded-r-none border-r-0 aria-disabled:opacity-50 focus-visible:z-10'
+          aria-disabled={busy || undefined}
+          onClick={() =>
+            run(() => exportAsTextFile(formatDiagramText(input, settings)), 'Downloaded')
+          }
+        >
+          {busy ? (
+            <Loader2 className='animate-spin' />
+          ) : status.type === 'done' ? (
+            <Check />
+          ) : (
+            <FileText />
+          )}
+          {status.type === 'done' ? status.label : 'Download text file'}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant='outline'
+                size='icon'
+                aria-label='More text file download options'
+                className='rounded-l-none focus-visible:z-10'
+                disabled={busy}
+              />
+            }
+          >
+            <ChevronDown className='text-muted-foreground' />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align='end' className='w-64'>
+            <DropdownMenuItem
+              className='flex-col items-start gap-0'
+              onClick={() =>
+                run(() => exportAsTextFile(formatDiagramText(input, settings)), 'Downloaded')
+              }
+            >
+              <span className='font-medium'>Download with settings</span>
+              <span className='text-muted-foreground text-xs'>
+                Includes changed settings in a header comment
+              </span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className='flex-col items-start gap-0'
+              onClick={() => run(() => exportAsTextFile(input), 'Downloaded')}
+            >
+              <span className='font-medium'>Download without settings</span>
+              <span className='text-muted-foreground text-xs'>
+                Diagram content only, no settings header
+              </span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      <ActionStatusMessage status={status} />
+    </div>
+  );
+}
+
 export function ExportTab() {
-  const {input, settings, diagram, svgRef} = useSankey();
+  const {settings, diagram, svgRef} = useSankey();
   const [chosenScale, setScale] = useState(2);
   const hasDiagram = diagram.flows.length > 0;
   const {canvasWidth, canvasHeight} = settings;
@@ -239,14 +307,7 @@ export function ExportTab() {
       </PanelSection>
 
       <PanelSection title='Data'>
-        <ActionButton
-          icon={FileText}
-          doneLabel='Downloaded'
-          variant='outline'
-          onAction={() => exportAsTextFile(input)}
-        >
-          Download text file
-        </ActionButton>
+        <DownloadTextAction />
       </PanelSection>
 
       <PanelSection title='Citation'>
