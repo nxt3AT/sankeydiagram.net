@@ -84,6 +84,76 @@ describe('backup persistence', () => {
     expect(editor.input).toBe('Mine [10] Work');
     expect(loadSession().backup).toBeUndefined();
   });
+
+  it('applies imported settings, resets unspecified ones, and restores previous settings from backup', async () => {
+    saveEditorState({
+      ...mine,
+      settings: {...defaultEditorState.settings, canvasTheme: 'dark', fontSize: 28},
+    });
+    await mount();
+
+    await act(async () =>
+      editor.replaceInput('other [1] diagram', 'Imported diagram.txt.', {
+        canvasWidth: 1600,
+        suffix: ' USD',
+      }),
+    );
+    expect(editor.input).toBe('other [1] diagram');
+    expect(editor.settings).toEqual({
+      ...defaultEditorState.settings,
+      canvasWidth: 1600,
+      suffix: ' USD',
+    });
+
+    await act(async () => editor.restoreBackup());
+    expect(editor.input).toBe('Mine [10] Work');
+    expect(editor.settings.canvasTheme).toBe('dark');
+    expect(editor.settings.fontSize).toBe(28);
+    expect(editor.settings.canvasWidth).toBe(defaultEditorState.settings.canvasWidth);
+  });
+
+  it('applies imported settings even when the diagram text is unchanged, keeping node positions', async () => {
+    saveEditorState({...mine, nodePositions: {Mine: {x: 12, y: 34}}});
+    await mount();
+
+    await act(async () => editor.replaceInput(mine.input, 'Imported diagram.txt.', {fontSize: 26}));
+    expect(editor.settings.fontSize).toBe(26);
+    expect(editor.nodePositions).toEqual({Mine: {x: 12, y: 34}});
+    expect(editor.backup?.state.settings.fontSize).toBe(defaultEditorState.settings.fontSize);
+  });
+
+  it('keeps existing settings when replacing input without imported settings', async () => {
+    saveEditorState({
+      ...mine,
+      settings: {...defaultEditorState.settings, canvasTheme: 'dark'},
+    });
+    await mount();
+
+    await act(async () => editor.replaceInput('plain [2] file', 'Imported plain.txt.'));
+    expect(editor.input).toBe('plain [2] file');
+    expect(editor.settings.canvasTheme).toBe('dark');
+  });
+
+  it('backs up customized settings on a built-in example when an import overwrites them, but not on content-only swaps', async () => {
+    saveEditorState({
+      ...defaultEditorState,
+      settings: {...defaultEditorState.settings, canvasTheme: 'dark', fontSize: 28},
+    });
+    await mount();
+
+    await act(async () => editor.replaceInput(examples[0].input, 'Loaded example.'));
+    expect(editor.backup).toBeUndefined();
+
+    await act(async () =>
+      editor.replaceInput('imported [1] flow', 'Imported diagram.txt.', {canvasWidth: 1600}),
+    );
+    expect(editor.backup?.state.settings.canvasTheme).toBe('dark');
+    expect(editor.backup?.state.settings.fontSize).toBe(28);
+
+    await act(async () => editor.restoreBackup());
+    expect(editor.settings.canvasTheme).toBe('dark');
+    expect(editor.settings.fontSize).toBe(28);
+  });
 });
 
 describe('two tabs', () => {

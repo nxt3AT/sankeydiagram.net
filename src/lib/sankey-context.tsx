@@ -19,7 +19,13 @@ import {
 import type {Backup, EditorState} from '@/lib/sankey/editor-state';
 import {parseDiagram} from '@/lib/sankey/parser';
 import type {ParsedDiagram} from '@/lib/sankey/parser';
-import {coerceSetting, defaultSettings} from '@/lib/sankey/settings';
+import {
+  coerceSetting,
+  defaultSettings,
+  nonDefaultSettings,
+  sanitizeSettings,
+  settingKeys,
+} from '@/lib/sankey/settings';
 import type {SettingKey, SankeySettings} from '@/lib/sankey/settings';
 
 const SAVE_DELAY_MS = 300;
@@ -31,8 +37,12 @@ interface SankeyEditor extends EditorState {
   setNodePosition: (name: string, x: number, y: number) => void;
   releaseNodePosition: (name: string) => void;
   resetNodePositions: () => void;
-  /** Swaps in a new diagram (settings stay). Whatever was there is kept as `backup` unless it was untouched. */
-  replaceInput: (input: string, message: string) => void;
+  /**
+   * Swaps in a new diagram. Keeps current settings unless `settings` is passed (e.g. from an
+   * imported file header), in which case unspecified settings reset to defaults. Whatever was there
+   * is kept as `backup` unless it was untouched.
+   */
+  replaceInput: (input: string, message: string, settings?: Partial<SankeySettings>) => void;
   /** The diagram that was replaced last. It survives reloads until dismissed or until the input is edited. */
   backup: Backup | undefined;
   /** A short message over the editor, e.g. about an import or share link that failed. Gone when the input changes or it is dismissed. */
@@ -161,12 +171,30 @@ export function SankeyProvider({children}: {children: ReactNode}) {
         ),
       })),
     resetNodePositions: () => setState((current) => ({...current, nodePositions: {}})),
-    replaceInput: (input, message) => {
-      if (input === state.input) return;
-      // Replacing an empty or built-in diagram keeps an earlier backup of real work, now described by this message.
-      setBackup(hasWork(state) ? {message, state} : backup && {...backup, message});
+    replaceInput: (input, message, importedSettings) => {
+      const nextSettings = importedSettings
+        ? {...defaultSettings, ...sanitizeSettings(importedSettings)}
+        : state.settings;
+      const settingsUnchanged = settingKeys.every(
+        (key) => nextSettings[key] === state.settings[key],
+      );
+      if (input === state.input && settingsUnchanged) return;
+      const overwritesCustomSettings =
+        !settingsUnchanged && Object.keys(nonDefaultSettings(state.settings)).length > 0;
+      // Replacing an empty or built-in diagram keeps an earlier backup of real work, now described
+      // by this message, unless this import would also overwrite customized settings.
+      setBackup(
+        hasWork(state) || overwritesCustomSettings
+          ? {message, state}
+          : backup && {...backup, message},
+      );
       setNotice(undefined);
-      setState({...state, input, nodePositions: {}});
+      setState({
+        ...state,
+        input,
+        settings: nextSettings,
+        nodePositions: input === state.input ? state.nodePositions : {},
+      });
     },
     notice,
     showNotice: setNotice,
