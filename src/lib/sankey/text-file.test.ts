@@ -49,6 +49,19 @@ describe('formatSettingsHeader', () => {
 });
 
 describe('formatDiagramText and parseDiagramText round trip', () => {
+  it('strips leading headers and exports only the current settings', () => {
+    const body = 'A [1] B\r\n// sankey-settings v1: font-size=14\r\n';
+    const input =
+      '// Budget\r\n// sankey-settings v1: canvas-theme=dark\r\n// sankey-settings v1: font-size=30\r\n' +
+      body;
+    const content = '// Budget\r\n' + body;
+    expect(formatDiagramText(input)).toBe(content);
+    expect(formatDiagramText(input, defaultSettings)).toBe(content);
+    expect(formatDiagramText(input, {fontSize: 26})).toBe(
+      '// sankey-settings v1: font-size=26\n' + content,
+    );
+  });
+
   it('omits the header when settings are absent or all default', () => {
     const input = 'Salary [100] Budget';
     expect(formatDiagramText(input)).toBe(input);

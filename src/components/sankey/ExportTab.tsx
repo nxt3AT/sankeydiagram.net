@@ -217,7 +217,7 @@ function DownloadTextAction() {
           label: 'Download without settings',
           description: 'Diagram content only, no settings header',
           doneLabel: 'Downloaded',
-          onAction: () => exportAsTextFile(input),
+          onAction: () => exportAsTextFile(formatDiagramText(input)),
         },
       ]}
     />

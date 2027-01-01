@@ -64,10 +64,11 @@ export function formatSettingsHeader(settings: Partial<SankeySettings>): string 
   return pairs.length > 0 ? `${SETTINGS_HEADER_PREFIX} ${pairs.join(', ')}` : undefined;
 }
 
-/** Prepends the versioned settings comment header to diagram text when any setting differs from default. */
+/** Remove existing headers before optionally writing the editor's current settings. */
 export function formatDiagramText(input: string, settings?: Partial<SankeySettings>): string {
+  const {input: content} = parseDiagramText(input);
   const header = settings ? formatSettingsHeader(settings) : undefined;
-  return header ? `${header}\n${input}` : input;
+  return header ? `${header}\n${content}` : content;
 }
 
 /**
